@@ -290,6 +290,24 @@ Confidence is calculated from detection count and cluster density:
 4. **Build setlist** — cluster and deduplicate detections, suppress known false positives, resolve overlaps, fill gaps with Unknown Track entries
 5. **Enrich and output** — add Spotify/YouTube/Discogs links, save JSON, Markdown, and HTML files
 
+### Shared recognition store and locking (worker)
+
+Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evidence in Postgres. Many recognize slots share one run. Each window's reservation and response live in its own `ops.segment_hits` row. The run-level counters (`requests`, cooldowns, `in_flight`/`in_flight_count`) live in `set_runs.source_metadata.shared_recognition`.
+
+- Only `begin`, `prepared` and `pause` lock the run row for the whole transaction. These are rare.
+- Per-window steps (`claim_lease`, `state`, `missing_indices`, `settle_lease`) use a fenced read and take no run lock.
+- `reserve` and `finish` lock only their lease and window. They then change the run counters with one atomic `UPDATE` that re-checks the fence and budget (`counter_sql`). `reserve` folds the window insert into the same statement. So the run row is locked for one statement plus the commit, and there is no read-modify-write.
+
+This removed the `shared_storage_error` lock and statement timeouts seen with about 14 slots per set (D06, Dec 2026). The same code runs against Neon and Hal's local D06 store, and it needs no migration.
+
+Tests that use real PostgreSQL binaries (any build; pgcrypto is optional):
+
+```bash
+export RECOGNITION_TEST_PG_BIN=/path/to/postgres/bin
+python scripts/test-recognition-locks-postgres.py        # lock timeout / rollback / fence semantics
+python scripts/test-recognition-contention-postgres.py   # 14 slots on one run, slow host; CONTENTION_SLOTS/WINDOWS/LATENCY
+```
+
 ## Artist Discovery Mode
 
 Pass a DJ name instead of a URL to auto-discover and process all their recorded sets:

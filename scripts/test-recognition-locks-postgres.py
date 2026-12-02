@@ -46,7 +46,9 @@ class Cursor:
             query = "SET LOCAL lock_timeout = '40ms'"
         self.cursor.execute(query, params)
         if self.harness.inject and self.harness.inject in query:
-            self.cursor.execute('SELECT pg_advisory_xact_lock(%s)', (KEY,))
+            # A separate cursor keeps the injected statement's result
+            # from replacing the caller's (e.g. an UPDATE ... RETURNING).
+            self.cursor.connection.execute('SELECT pg_advisory_xact_lock(%s)', (KEY,))
         return self
 
 class Connection:
@@ -133,8 +135,14 @@ class LockTests(unittest.TestCase):
             assert c.execute('SHOW listen_addresses').fetchone()['listen_addresses'] == ''
             print(c.execute('SELECT version() AS version').fetchone()['version'], flush=True)
             c.execute('CREATE ROLE set_list_worker')
+            # Minimal builds (e.g. the pgserver wheel behind Hal's D06 local
+            # store) lack pgcrypto; only a Yoon registry function uses it.
+            crypto = c.execute("SELECT 1 FROM pg_available_extensions WHERE name='pgcrypto'").fetchone()
             for file in sorted((ROOT / 'drizzle/migrations').glob('[0-9]*.sql')):
-                c.execute(file.read_text())
+                sql = file.read_text()
+                if not crypto:
+                    sql = 'SET check_function_bodies = off;\n' + sql.replace('CREATE EXTENSION IF NOT EXISTS pgcrypto;', '')
+                c.execute(sql)
 
     @classmethod
     def connect(cls):
@@ -152,21 +160,23 @@ class LockTests(unittest.TestCase):
             c.execute("INSERT INTO authn.users(id,email) VALUES('synthetic-owner','owner@example.invalid'),('synthetic-viewer','viewer@example.invalid')")
             now = c.execute('SELECT extract(epoch FROM clock_timestamp())::float8 AS now').fetchone()['now']
             common = dict(version=1, created_at=now, continuations=1, requests=0, throttle_requests=0, session_started=now, session_requests=0, next_allowed_at=0, review_required=False)
-            c.execute("INSERT INTO ops.submissions(id,requested_by,mode,status) VALUES(%s,'synthetic-owner','set','running')", (SUB,))
+            c.execute("INSERT INTO ops.submissions(id,requested_by,mode,status,visibility) VALUES(%s,'synthetic-owner','set','running','public')", (SUB,))
             state = dict(common, owner='9001:1', policy_version=3, request_limit=8, in_flight=False, in_flight_until=0, provider_next_allowed_at=0, geometry=dict(segment_duration=30, segment_overlap=15, segment_count=1))
             metadata = dict(active_workflow_run_id='9001', dispatch_generation='g', shared_recognition=state)
-            c.execute("INSERT INTO ops.set_runs(id,submission_id,requested_by,status,stage,source_url,source_metadata) VALUES(%s,%s,'synthetic-owner','recognizing','recognizing','local:synthetic',%s::jsonb)", (RUN, SUB, json.dumps(metadata)))
+            c.execute("INSERT INTO ops.set_runs(id,submission_id,requested_by,status,stage,source_url,publication_visibility,source_metadata) VALUES(%s,%s,'synthetic-owner','recognizing','recognizing','local:synthetic','public',%s::jsonb)", (RUN, SUB, json.dumps(metadata)))
             self.lease = c.execute('INSERT INTO ops.set_run_leases(set_run_id,slot_index,segment_start_index,segment_end_index,status,claimed_by) VALUES(%s,0,0,0,%s,%s) RETURNING id', (RUN, 'claimed', 'worker')).fetchone()['id']
         return Harness(self)
 
     def test_real_run_and_submission_lock_contention(self):
-        for table in ('set_runs', 'submissions'):
+        # A held run row still makes reserve() time out and replay; a held
+        # submission row no longer blocks it (the fence reads it unlocked).
+        for table, connections in (('set_runs', 2), ('submissions', 1)):
             with self.subTest(table=table):
                 h = self.fixture()
                 h.hold(table)
                 h.on_retry = lambda n: h.unblock()
                 self.assertTrue(h.reserve())
-                self.assertEqual(h.connections, 2)
+                self.assertEqual(h.connections, connections)
                 self.assertEqual(h.state()['requests'], 1)
                 self.assertEqual(len(h.hit()['attempts']), 1)
 
@@ -174,7 +184,7 @@ class LockTests(unittest.TestCase):
         with self.subTest():
             h = self.fixture()
             h.hold()
-            h.inject = 'UPDATE ops.set_runs SET source_metadata'
+            h.inject = 'UPDATE ops.set_runs r SET source_metadata'
 
             def retry(n):
                 self.assertEqual(h.state()['requests'], 0)
@@ -193,7 +203,7 @@ class LockTests(unittest.TestCase):
             ticket = h.reserve()
             h.connections = 0
             h.hold()
-            h.inject = 'UPDATE ops.set_runs SET source_metadata'
+            h.inject = 'UPDATE ops.set_runs r SET source_metadata'
             before = h.hit()
 
             def retry(n):
@@ -292,7 +302,7 @@ class LockTests(unittest.TestCase):
                 self.assertEqual(http.calls, 1)
                 h.connections = 0
                 h.hold()
-                h.inject = 'UPDATE ops.set_runs SET source_metadata'
+                h.inject = 'UPDATE ops.set_runs r SET source_metadata'
                 return h.store.finish(ticket, result, delay)
 
             async def run():

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 import math
+import re
 import time
 
 
@@ -56,6 +57,13 @@ class RequestBudgetExceeded(Exception):
 
 class RequestAuthorizationError(Exception):
     """The pre-transmission fence refused this request; no HTTP call was made."""
+
+
+def safe_cause(error):
+    """Name why the fence refused: the class, plus its reason only when that is
+    a constant code (lowercase snake_case), never free text that could be private."""
+    reason = str(error)
+    return f'{type(error).__name__}({reason})' if re.fullmatch(r'[a-z][a-z0-9_]{0,63}', reason) else type(error).__name__
 
 
 class RequestDeferred(RequestAuthorizationError):
@@ -157,8 +165,8 @@ class SingleAttemptHTTP:
                 self.before_request()
             except RequestDeferred:
                 raise
-            except Exception:
-                raise RequestAuthorizationError('recognition_request_not_authorized') from None
+            except Exception as error:
+                raise RequestAuthorizationError(f'recognition_request_not_authorized: {safe_cause(error)}') from None
         async with self.client.request('POST', url, **kwargs) as response:
             seconds, form = retry_after(response.headers.get('Retry-After'), self.wall_clock())
             if response.status != 200:

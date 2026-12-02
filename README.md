@@ -300,6 +300,10 @@ Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evide
 
 This removed the `shared_storage_error` lock and statement timeouts seen with about 14 slots per set (D06, Dec 2026). The same code runs against Neon and Hal's local D06 store, and it needs no migration.
 
+Measured on Hal's local D06 runs (Dec 2, 2026): at 10 lanes, 0 lock or statement timeouts and 0 slot deaths across 802 windows, and throughput rose from 30.8 to 35.9 windows/min. At 15 lanes the machine runs out of CPU (15 timeouts in 40 min, 3 restarted slots), so use 10 lanes there.
+
+When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.
+
 Tests that use real PostgreSQL binaries (any build; pgcrypto is optional):
 
 ```bash

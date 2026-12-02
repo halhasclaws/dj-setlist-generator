@@ -186,11 +186,24 @@ class Tests(unittest.TestCase):
             return await rec.transport.request('POST', 'https://provider.invalid/SECRET')
         rec.shazam.recognize = recognize
         output = StringIO()
-        with redirect_stdout(output), self.assertRaisesRegex(RequestAuthorizationError, '^recognition_request_not_authorized$'):
+        with redirect_stdout(output), self.assertRaisesRegex(RequestAuthorizationError, '^recognition_request_not_authorized: RuntimeError$'):
             asyncio.run(rec.recognize_batch([segment()], cleanup_files=False))
         self.assertEqual(order, ['signature', 'authorize'])
         self.assertEqual(http.calls, [])
         self.assertNotIn('PRIVATE', output.getvalue())
+
+    def test_refusal_keeps_a_constant_cause_code(self):
+        # A worker death says why the store refused (e.g. a lock timeout), not just that it did.
+        class RecognitionFence(RuntimeError):
+            pass
+        def authorize():
+            raise RecognitionFence('shared_storage_error')
+        rec, http = self.recognizer([Response()], single_attempt=True, before_request=authorize)
+        with self.assertRaisesRegex(RequestAuthorizationError,
+                                    '^recognition_request_not_authorized: RecognitionFence\\(shared_storage_error\\)$') as caught:
+            asyncio.run(rec.recognize_segment(segment()))
+        self.assertIsNone(caught.exception.__cause__)
+        self.assertEqual(http.calls, [])
 
     def test_expired_reservation_after_extraction_never_transmits(self):
         now, expiry = [0], 65

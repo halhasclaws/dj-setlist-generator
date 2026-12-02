@@ -205,8 +205,15 @@ A Vercel rollback restores web deployment/configuration captured by that build. 
 
 ## Deployment authorization
 
-- Preview deployments, Vercel environment changes, production deployments, aliases/domains, database migrations, workflow dispatches that process external media, and public actions require Russell’s approval immediately before the action.
-- Do not use `--prod`, `--yes`, `--force`, or inline environment values to bypass that approval.
+This is Russell Algeo's personal project, and he is its only user (see `CLAUDE.md`, "Deployment and approvals").
+
+- Agents working for Russell may commit, merge and push to the deploy branch `remote-deployment` and let it deploy, without asking him first.
+- After each push, tell Russell what was pushed: repo, branch, commit and a one-line summary. No approval is needed.
+- Still ask Russell first before:
+  - changing or deleting Production data, including database migrations on the Production Neon branch;
+  - force-pushing or rewriting history;
+  - anything that costs money.
+- Vercel environment variables, aliases/domains, credentials, public posts and other account or security changes are not covered by this permission; ask first, as before.
 - Do not use Vercel Cron for worker orchestration; GitHub Actions owns the 15-minute scheduler and long-running pipeline.
 - Do not pull remote environment values into local files without explicit approval of the destination and secret-handling risk.
 

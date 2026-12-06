@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { unstable_noStore as noStore } from "next/cache";
 import type { SessionActor } from "@/lib/auth/session";
 import type { ArchiveSetDetail } from "@/lib/archive/types";
-import { mapSetTrack, buildTimeline, buildJourneyPoints } from "@/lib/archive/set-projection";
+import { mapSetTrack, buildTimeline, buildJourneyPoints, expandProvisionalTracks } from "@/lib/archive/set-projection";
 import { getString } from "@/lib/archive/utils";
 import { formatDuration } from "@/lib/archive/utils";
 import { getDb } from "@/lib/db/client";
@@ -96,13 +96,14 @@ export async function getYoonSet(actor: SessionActor, slug: string) {
 export const yoonDisplayTitle = (title: string) => title.replace(/\s*\(provisional\)\s*/gi, " ").trim() || title;
 
 export function toYoonSetDetail(set: YoonSet): ArchiveSetDetail {
-  const tracks = set.tracks.map((track) => track.presentation ?? mapSetTrack({
+  // N04: split long Unknown entries at their provisional boundaries, as public sets do.
+  const tracks = expandProvisionalTracks(set.tracks.map((track) => track.presentation ?? mapSetTrack({
     position: track.position, displayArtist: track.artist, displayTitle: track.title,
     startTimeSeconds: track.startSeconds, endTimeSeconds: track.endSeconds, confidence: track.confidence,
     entryMetadata: { spotify_url: track.spotifyUrl }, trackMetadata: {}, trackId: null,
     trackSpotifyUrl: null, trackYoutubeUrl: null, trackDiscogsUrl: null, detectionCount: 0,
     clusterDensity: null, clusterSpan: null, sourceDeepLink: null,
-  }));
+  })));
   const identified = tracks.filter((track) => track.title !== "Unknown Track");
   return {
     id: set.id, slug: set.slug, title: set.title, artistName: set.performer, artists: [],

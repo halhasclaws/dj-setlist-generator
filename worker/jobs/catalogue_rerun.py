@@ -178,10 +178,7 @@ def outcomes(cur, limit: int = 40) -> list:
                (select count(*) from app.set_entries e where e.set_id = r.published_set_id
                  and e.track_id is not null) as after_ids,
                (select count(*) from app.set_entries e where e.set_id = r.published_set_id
-                 and e.metadata ? 'provisional_boundaries') as unknown_with_bounds,
-               (select count(*) from app.set_entries e where e.set_id = r.published_set_id
-                 and e.track_id is null and e.end_time_seconds - e.start_time_seconds >= 240) as long_unknowns,
-               (r.source_metadata ? 'boundary_curve') as curve
+                 and e.track_id is null and e.end_time_seconds - e.start_time_seconds >= 240) as long_unknowns
         from ops.set_runs r where r.source_metadata->>'catalogue_rerun' = %s
           and r.status in ('completed', 'failed', 'cancelled')
         order by r.updated_at desc limit %s""", (TAG, limit))

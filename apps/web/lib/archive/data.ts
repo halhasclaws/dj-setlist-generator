@@ -43,7 +43,7 @@ import type {
   ArchiveSetTrack,
 } from "@/lib/archive/types";
 import { pickFirstImageUrl } from "@/lib/archive/artist-visuals";
-import { mapSetTrack, buildTimeline, buildJourneyPoints, expandProvisionalTracks } from "@/lib/archive/set-projection";
+import { mapSetTrack, buildTimeline, buildJourneyPoints } from "@/lib/archive/set-projection";
 import {
   resolveSetVisualImageUrl,
 } from "@/lib/archive/set-images";
@@ -198,7 +198,7 @@ const getArchiveSetDetailUncached = async (slug: string): Promise<ArchiveSetDeta
       .orderBy(desc(setSourceLinks.isPrimary), asc(setSourceLinks.platform), asc(setSourceLinks.url)),
   ]);
 
-  const trackCards = expandProvisionalTracks(entryRows.map(mapSetTrack));
+  const trackCards = entryRows.map(mapSetTrack);
   const recognizedTracks = trackCards.filter((track) => track.title !== "Unknown Track");
   const setMetadata = asRecord(setRecord.metadata);
   const mixInfo = asRecord(setMetadata.mixInfo);

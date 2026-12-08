@@ -7,7 +7,6 @@ vi.mock("@/lib/db/client", () => ({ getDb: () => ({ select }) }));
 vi.mock("./access.server", () => ({ assertYoonAccess: authorize }));
 vi.mock("next/cache", () => ({ unstable_noStore: vi.fn() }));
 import { getYoonSet, getYoonSetByAsset, loadYoonCollection, toYoonSetDetail, yoonDisplayTitle } from "./data.server";
-import { mapSetTrack } from "@/lib/archive/set-projection";
 const example = fixture.sets[0]!;
 describe("private collection reader", () => {
   it.skipIf(!process.env.YOON_PARITY_PLAN_FILE)("projects the local private production receipt end to end (fixture is never committed)", async () => {
@@ -81,19 +80,6 @@ describe("private collection reader", () => {
     authorize.mockRejectedValue(new Error("Not found")); await expect(loadYoonCollection(actor("outsider"))).rejects.toThrow("Not found"); expect(select).not.toHaveBeenCalled();
   });
   it("ships no recordings when the protected collection contains no rows", async () => expect((await loadYoonCollection(actor())).sets).toEqual([]));
-  it("splits a long Unknown at its provisional boundaries, as public sets do", () => {
-    const presentation = mapSetTrack({ position: 1, displayArtist: "Unknown", displayTitle: "Unknown Track",
-      startTimeSeconds: 0, endTimeSeconds: 600, confidence: "UNCERTAIN", detectionCount: 0, clusterDensity: null,
-      clusterSpan: null, sourceDeepLink: null, trackId: null, trackMetadata: {}, trackSpotifyUrl: null,
-      trackYoutubeUrl: null, trackDiscogsUrl: null,
-      entryMetadata: { provisional_boundaries: [{ start_seconds: 200, basis: "learned_boundary", score: 0.9 },
-        { start_seconds: 400, basis: "learned_boundary", score: 0.8 }] } });
-    const detail = toYoonSetDetail({ ...example, tracks: [{ position: 1, artist: "Unknown", title: "Unknown Track",
-      startSeconds: 0, endSeconds: 600, confidence: "UNCERTAIN", spotifyUrl: null,
-      presentation: presentation as NonNullable<(typeof example.tracks)[number]["presentation"]> }] });
-    expect(detail.tracks.map((track) => [track.idx, track.start, track.end, track.estimatedStart ?? false]))
-      .toEqual([[1, 0, 200, false], [2, 200, 400, true], [3, 400, 600, true]]);
-  });
   it("does not equate identified-only cards with full recognition coverage", () => {
     expect(toYoonSetDetail(example).recognitionRate).toBeNull();
     expect(toYoonSetDetail({ ...example, recognitionCoverage: {

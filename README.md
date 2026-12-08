@@ -382,6 +382,16 @@ The Next.js app in `apps/web` renders the archive from normalized Neon data. Loc
 
 Use Node 24.x (`.nvmrc` pins 24.15.0) and pnpm 10.8.0. Vercel's project default still reports 20.x, but package engines override it to 24.x; verify the build log rather than relying on the default setting. Use the existing Vercel project rooted at `apps/web`, not the repository-root deployment wrappers.
 
+#### Link previews
+
+Shared links unfurl as a 1200x630 PNG card in iMessage, Slack and social apps.
+
+- **Set pages** (`/sets/<slug>`): the card shows the image from the top of the set page (`heroImageUrl`, else the set thumbnail) beside the set title, its artists, the number of identified tracks and the set length. The description tag reads like "Setlist for Baby Rollen, Wilba's set: 18 tracks identified, 1:58:00 set."
+- **Artist pages** (`/artists/<slug>`): the artist photo with the artist name, top genres, and set and track counts.
+- **Everything else**: the site card at `/social-card.png`.
+
+The cards are drawn by `app/sets/[slug]/opengraph-image.tsx`, `app/artists/[slug]/opengraph-image.tsx` (each with a matching `twitter-image.tsx`) and `app/social-card.png/route.tsx`, using `lib/social-card/`. Fonts are embedded in `lib/social-card/font-data.ts`. If artwork can't be downloaded within 4 seconds, or is a format the renderer can't draw (WebP, SVG), the card shows the SS mark instead. The old `public/set-signal-social-card.svg` is no longer used for previews, because iMessage and most apps don't show SVG preview images. Apps cache previews, so a link shared before a change may keep its old card.
+
 [DEPLOYMENT.md](DEPLOYMENT.md) records the Production and Preview branch/database map, completed media and OAuth checks, remaining test gaps, and the validation, reviewed production release, and rollback checklists. Preview workers run their development Git ref without merging into Production. Web rollback, worker rollback and database recovery are separate operations.
 
 ## File Structure

@@ -7,6 +7,8 @@ import { listUserSetListenProgress } from "@/lib/archive/listen-progress.server"
 import { listUserLikedSetIds } from "@/lib/archive/set-likes.server";
 import { buildArchiveMetadata } from "@/lib/archive/metadata";
 import { getSessionActor } from "@/lib/auth/session";
+import { buildSetSocialDescription } from "@/lib/social-card/content";
+import { socialPreview } from "@/lib/social-preview";
 
 type SetDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -19,10 +21,15 @@ export async function generateMetadata({ params }: SetDetailPageProps): Promise<
   const { slug } = await params;
   const { getArchiveSetDetailBySlug } = await loadArchiveData();
   const detail = await getArchiveSetDetailBySlug(slug);
+  if (!detail) {
+    return buildArchiveMetadata({ title: "Set Archive", description: socialPreview.description });
+  }
   return buildArchiveMetadata({
-    title: detail ? `${detail.title} | Set Signal Archive` : "Set Archive",
-    description: "React-rendered set archive page driven by normalized set and track rows.",
+    title: `${detail.title} | Set Signal Archive`,
+    socialTitle: detail.title,
+    description: buildSetSocialDescription(detail),
     canonicalPath: `/sets/${slug}`,
+    useRouteImage: true,
   });
 }
 

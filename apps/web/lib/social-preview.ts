@@ -6,7 +6,7 @@ export const socialPreview = {
   iconPath: "/set-signal-icon.svg",
   imageAlt: "Set Signal Archive social preview card",
   imageHeight: 630,
-  imagePath: "/set-signal-social-card.svg",
+  imagePath: "/social-card.png",
   imageWidth: 1200,
   siteName: "Set Signal Archive",
   title: "Set Signal Archive",

@@ -7,6 +7,8 @@ import { listUserSetListenProgress } from "@/lib/archive/listen-progress.server"
 import { buildArchiveMetadata } from "@/lib/archive/metadata";
 import type { ArchiveArtistSummary } from "@/lib/archive/types";
 import { getSessionActor } from "@/lib/auth/session";
+import { buildArtistSocialDescription } from "@/lib/social-card/content";
+import { socialPreview } from "@/lib/social-preview";
 
 type ArtistDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -49,12 +51,17 @@ const attachListenProgress = async (
 
 export async function generateMetadata({ params }: ArtistDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { getArchiveArtistIdentityBySlug } = await loadArchiveData();
-  const artist = await getArchiveArtistIdentityBySlug(slug);
+  const { getArchiveArtistSummaryBySlug } = await loadArchiveData();
+  const artist = await getArchiveArtistSummaryBySlug(slug);
+  if (!artist) {
+    return buildArchiveMetadata({ title: "Artist Archive", description: socialPreview.description });
+  }
   return buildArchiveMetadata({
-    title: artist ? `${artist.name} | Set Signal Archive` : "Artist Archive",
-    description: "React-rendered artist archive page driven by normalized sets and tracks.",
+    title: `${artist.name} | Set Signal Archive`,
+    socialTitle: artist.name,
+    description: buildArtistSocialDescription(artist),
     canonicalPath: `/artists/${slug}`,
+    useRouteImage: true,
   });
 }
 

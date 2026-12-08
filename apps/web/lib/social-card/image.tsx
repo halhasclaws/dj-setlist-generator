@@ -49,16 +49,39 @@ const sniffImageType = (bytes: Uint8Array) => {
   return null;
 };
 
+export type SocialCardImage = {
+  dataUrl: string;
+  /** A 4:3 YouTube thumbnail with black bars above and below its 16:9 frame. */
+  letterboxed: boolean;
+};
+
+const YOUTUBE_THUMBNAIL_HOSTS = new Set(["img.youtube.com", "i.ytimg.com", "i1.ytimg.com", "i2.ytimg.com", "i3.ytimg.com", "i4.ytimg.com"]);
+const YOUTUBE_THUMBNAIL_PATH = /^\/vi(?:_webp)?\/([\w-]{6,})\/[\w-]+\.(?:jpg|webp)$/;
+
 /**
- * Downloads a remote artwork image and returns it as a data URL the card renderer can draw.
- * Returns null for anything the renderer can't draw (WebP, SVG, errors, slow or huge files),
- * so the card falls back to the site mark instead of failing.
+ * Images to try for a card, best first. YouTube's usual hqdefault/sddefault thumbnails are
+ * 4:3 with black bars, so try the bar-free 1280x720 maxresdefault first and crop the bars
+ * off the others.
  */
-export const fetchSocialCardImage = async (imageUrl: string | null) => {
-  if (!imageUrl) {
-    return null;
+export const socialCardImageCandidates = (imageUrl: string) => {
+  try {
+    const url = new URL(imageUrl);
+    const match = url.pathname.match(YOUTUBE_THUMBNAIL_PATH);
+    if (YOUTUBE_THUMBNAIL_HOSTS.has(url.hostname) && match) {
+      const base = `https://i.ytimg.com/vi/${match[1]}`;
+      return [
+        { url: `${base}/maxresdefault.jpg`, letterboxed: false },
+        { url: `${base}/hqdefault.jpg`, letterboxed: true },
+      ];
+    }
+  } catch {
+    return [];
   }
 
+  return [{ url: imageUrl, letterboxed: false }];
+};
+
+const fetchImageDataUrl = async (imageUrl: string) => {
   let url: URL;
   try {
     url = new URL(imageUrl);
@@ -99,6 +122,28 @@ export const fetchSocialCardImage = async (imageUrl: string | null) => {
   } catch {
     return null;
   }
+};
+
+/**
+ * Downloads a set's or artist's artwork for the card. Returns null for anything the renderer
+ * can't draw (WebP, SVG, errors, slow or huge files), so the card shows the SS mark instead
+ * of failing.
+ */
+export const fetchSocialCardImage = async (
+  imageUrl: string | null,
+): Promise<SocialCardImage | null> => {
+  if (!imageUrl) {
+    return null;
+  }
+
+  for (const candidate of socialCardImageCandidates(imageUrl)) {
+    const dataUrl = await fetchImageDataUrl(candidate.url);
+    if (dataUrl) {
+      return { dataUrl, letterboxed: candidate.letterboxed };
+    }
+  }
+
+  return null;
 };
 
 const LogoMark = ({ size }: { size: number }) => {
@@ -161,7 +206,12 @@ const LogoMark = ({ size }: { size: number }) => {
 };
 
 /** Renders the 1200x630 PNG link-preview card for a set, an artist or the site. */
-export const renderSocialCard = (content: SocialCardContent, imageDataUrl: string | null) => {
+export const renderSocialCard = (content: SocialCardContent, image: SocialCardImage | null) => {
+  const imageDataUrl = image?.dataUrl ?? null;
+  // A 4:3 frame holding 16:9 video: scale it up so the 16:9 part fills the height
+  // (2% extra hides the dark edge JPEG leaves where the bars meet the picture).
+  const imageHeight = image?.letterboxed ? Math.round(((630 * 4) / 3) * 1.02) : 630;
+  const imageWidth = image?.letterboxed ? Math.round((imageHeight * 4) / 3) : 630;
   const title = truncateText(content.title, 110);
   const subtitle = content.subtitle ? truncateText(content.subtitle, 70) : null;
   const titleSize = socialCardTitleSize(title);
@@ -194,9 +244,16 @@ export const renderSocialCard = (content: SocialCardContent, imageDataUrl: strin
             <img
               alt=""
               src={imageDataUrl}
-              width={630}
-              height={630}
-              style={{ width: 630, height: 630, objectFit: "cover" }}
+              width={imageWidth}
+              height={imageHeight}
+              style={{
+                position: "absolute",
+                left: (630 - imageWidth) / 2,
+                top: (630 - imageHeight) / 2,
+                width: imageWidth,
+                height: imageHeight,
+                objectFit: "cover",
+              }}
             />
           ) : (
             <LogoMark size={360} />

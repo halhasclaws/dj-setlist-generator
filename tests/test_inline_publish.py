@@ -36,5 +36,51 @@ class InlinePublishClaimTests(unittest.TestCase):
                 event.assert_not_called()
 
 
+class LateLaneTests(unittest.TestCase):
+    published = {"status": "completed", "published_set_id": "set-1",
+                 "source_metadata": {"inline_publish_claim": {"workflow_run_id": "9001"}}}
+
+    def run_phase(self, run_row, error=None):
+        import asyncio
+
+        async def recognize(*_args, **_kwargs):
+            if error:
+                raise error
+            return {"lease_count": 1, "recognized_count": 1}
+
+        with patch.dict(os.environ, {"GITHUB_RUN_ID": "9001"}), \
+             patch.object(process_set, "_load_run", return_value=run_row), \
+             patch.object(process_set, "_recognize_phase", side_effect=recognize) as inner:
+            result = asyncio.run(process_set.recognize_phase("run", slot_index=8))
+        return result, inner
+
+    def test_lane_that_starts_after_publication_exits_cleanly(self):
+        result, inner = self.run_phase(self.published)
+        self.assertEqual(result, {"lease_count": 0, "recognized_count": 0})
+        inner.assert_not_called()
+
+    def test_fence_after_publication_by_another_lane_is_not_a_failure(self):
+        rows = iter([{"status": "recognizing", "source_metadata": {}}, self.published])
+        import asyncio
+
+        async def recognize(*_args, **_kwargs):
+            raise RuntimeError("shared_owner_or_scope_changed")
+
+        with patch.dict(os.environ, {"GITHUB_RUN_ID": "9001"}), \
+             patch.object(process_set, "_load_run", side_effect=lambda _id: next(rows)), \
+             patch.object(process_set, "_recognize_phase", side_effect=recognize):
+            result = asyncio.run(process_set.recognize_phase("run", slot_index=8))
+        self.assertEqual(result, {"lease_count": 0, "recognized_count": 0})
+
+    def test_errors_on_an_unpublished_run_still_fail(self):
+        with self.assertRaises(RuntimeError):
+            self.run_phase({"status": "recognizing", "source_metadata": {}}, error=RuntimeError("boom"))
+
+    def test_publication_by_another_workflow_still_fails(self):
+        other = dict(self.published, source_metadata={"inline_publish_claim": {"workflow_run_id": "7"}})
+        with self.assertRaises(RuntimeError):
+            self.run_phase(other, error=RuntimeError("fence"))
+
+
 if __name__ == "__main__":
     unittest.main()

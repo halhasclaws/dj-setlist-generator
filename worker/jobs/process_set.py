@@ -929,12 +929,42 @@ async def bootstrap_phase(set_run_id: str) -> dict[str, object]:
         return {}
 
 
+def _published_by_this_workflow(set_run_id: str) -> bool:
+    """True once another lane of this workflow run has published the set.
+
+    With in-job publishing the last lane to finish publishes straight away, so a
+    lane that starts late (a slow runner, a slow ffmpeg install) can find the
+    run already published. There is nothing left for it to do.
+    """
+    with suppress(Exception):
+        run_row = _load_run(set_run_id)
+        source_metadata = run_row.get("source_metadata") or {}
+        claim = source_metadata.get("inline_publish_claim") or {}
+        workflow_run_id = _workflow_run_id()
+        return bool(
+            run_row.get("published_set_id")
+            and run_row.get("status") == "completed"
+            and workflow_run_id
+            and str(claim.get("workflow_run_id") or "") == workflow_run_id
+        )
+    return False
+
+
 async def recognize_phase(set_run_id: str, *, slot_index: int) -> dict[str, int]:
+    idle = {"lease_count": 0, "recognized_count": 0}
+    if _published_by_this_workflow(set_run_id):
+        print("Set already published by another lane; nothing left for this lane")
+        return idle
     try:
         return await _recognize_phase(set_run_id, slot_index=slot_index)
     except RunCancelledError:
         _finish_cancelled(set_run_id)
-        return {"lease_count": 0, "recognized_count": 0}
+        return idle
+    except Exception:
+        if _published_by_this_workflow(set_run_id):
+            print("Set published by another lane while this lane was running; stopping")
+            return idle
+        raise
 
 
 async def publish_phase(set_run_id: str) -> str | None:

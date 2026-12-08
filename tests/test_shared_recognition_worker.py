@@ -186,3 +186,21 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
             await recognize_continuation(self.store,self.context,check_active=lambda:None)
         self.factory.assert_not_called()
         self.extract.assert_not_called()
+
+
+class AdmitSessionLengthTest(unittest.TestCase):
+    """The SQL admission and budget_reason() must use the same session length,
+    including one set after import (Hal's D06 runner hook). A stale 3600 s in the
+    SQL refused every request after an hour while the Python check passed, so
+    refused() reported a fence and every lane died (D06, 2026-12-08)."""
+
+    def test_admit_sql_follows_session_length_set_after_import(self):
+        import worker.jobs.shared_recognition as module
+        original = module.WORKFLOW_SECONDS
+        try:
+            module.WORKFLOW_SECONDS = 601200
+            self.assertIn("::float8+601200", module.admit_sql())
+            self.assertNotIn("::float8+3600 ", module.admit_sql() + ' ')
+        finally:
+            module.WORKFLOW_SECONDS = original
+        self.assertIn(f"::float8+{original}", module.admit_sql())

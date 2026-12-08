@@ -104,6 +104,17 @@ def budget_reason(state, now, *, request=True):
     return None
 
 
+def admit_sql():
+    """The atomic admission check, mirroring budget_reason(). Built per call so
+    it reads WORKFLOW_SECONDS when used: a session length set after import (Hal's
+    D06 runner sets it from its hooks) must reach the SQL as well as the Python
+    check, or the two disagree and refused() reports a fence instead of a pause."""
+    return ("coalesce(({s}->>'review_required')::boolean,false)=false"
+            " AND ({s}->>'requests')::int-coalesce(({s}->>'throttle_requests')::int,0)<({s}->>'request_limit')::int"
+            f" AND {{now}}+{REQUEST_SECONDS}<({{s}}->>'session_started')::float8+{WORKFLOW_SECONDS}"
+            " AND {now}>=coalesce(({s}->>'provider_next_allowed_at')::float8,0)")
+
+
 class RecognitionStore:
     def __init__(self, run_id, *, connect=None, workflow_id=None, attempt=None, generation=None):
         from worker.db import connect as default_connect
@@ -358,11 +369,6 @@ class RecognitionStore:
     # begun by this code; the scan covers state written by an older release.
     IN_FLIGHT_SCAN = ("(SELECT count(*)::int FROM ops.segment_hits h WHERE h.set_run_id=r.id "
                       "AND h.raw_data->'shared_recognition'->>'in_flight'='true')")
-    ADMIT = ("coalesce(({s}->>'review_required')::boolean,false)=false"
-             " AND ({s}->>'requests')::int-coalesce(({s}->>'throttle_requests')::int,0)<({s}->>'request_limit')::int"
-             f" AND {{now}}+{REQUEST_SECONDS}<({{s}}->>'session_started')::float8+{WORKFLOW_SECONDS}"
-             " AND {now}>=coalesce(({s}->>'provider_next_allowed_at')::float8,0)")
-
     def refused(self, cur):
         """Why the atomic admission refused: the same checks on fresh state."""
         cur.execute(f'''SELECT r.source_metadata,extract(epoch FROM clock_timestamp())::float8 AS db_now
@@ -433,7 +439,7 @@ class RecognitionStore:
                 ('in_flight_until',f"greatest(coalesce(({{s}}->>'in_flight_until')::float8,0),{{now}}+{REQUEST_SECONDS})"),
                 ('reason',"CASE WHEN {s}->>'reason'='recognition_no_progress' THEN 'null'::jsonb"
                           " ELSE coalesce({s}->'reason','null'::jsonb) END"),
-            ],admit=self.ADMIT)
+            ],admit=admit_sql())
             token=str(uuid.uuid4())
             data.update(version=VERSION,policy_version=POLICY_VERSION,valid=False,in_flight=True,attempts=attempts)
             step=state['geometry']['segment_duration']-state['geometry']['segment_overlap']

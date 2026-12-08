@@ -312,6 +312,8 @@ The Dec 8 `resume-when-due` job is gone, because no 429 leaves the run waiting o
 
 When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.
 
+The SQL admission check in `reserve()` (`admit_sql()`) is built at call time from `WORKFLOW_SECONDS`, the same value `budget_reason()` uses. Until Dec 8, 2026 it was built once at import, so Hal's D06 runner, which raises the session length from its hooks after import, kept a 3600 s limit in the SQL only. After one hour of a session the SQL refused every request, `refused()` found no Python-side reason and raised `RecognitionFence(shared_owner_or_scope_changed)`, and every lane died at once as `recognition_request_not_authorized`. It showed up whenever a set needed more than an hour, which became most sets once Shazam's 429 rate rose on Dec 7 (about 30% → 55–60% of requests).
+
 Tests that use real PostgreSQL binaries (any build; pgcrypto is optional):
 
 ```bash

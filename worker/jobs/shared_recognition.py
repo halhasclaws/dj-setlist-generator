@@ -490,8 +490,12 @@ class RecognitionStore:
                 changes.append(('throttle_requests',"coalesce(({s}->>'throttle_requests')::int,0)+1"))
                 # Lane-isolated exponential backoff: count only this job's own
                 # consecutive 429s on the window, never another runner's.
-                mine = [a for a in attempts if a.get('owner') == self.identity]
-                delay_seconds = max(delay_seconds, throttle_delay(throttle_streak(mine), result.retry_after_seconds))
+                # Throttle passes (GitHub runners) keep the lane's own ladder
+                # step instead: the window waits 1, 2, 4 min, then goes to the
+                # back of the batch with no wait, and the ladder restarts.
+                if not Config.THROTTLE_PASS_LADDER_SECONDS:
+                    mine = [a for a in attempts if a.get('owner') == self.identity]
+                    delay_seconds = max(delay_seconds, throttle_delay(throttle_streak(mine), result.retry_after_seconds))
                 if Config.SHARED_PROVIDER_COOLDOWN:
                     changes.append(('provider_next_allowed_at',
                                     "greatest(coalesce(({s}->>'provider_next_allowed_at')::float8,0),{now}+%s::float8)"))
@@ -580,6 +584,16 @@ async def recognize_continuation(store, context, *, check_active, slot_index=0):
     reason='workflow_time_budget'
     lease=None
     recognizer=None
+    ladder=Config.THROTTLE_PASS_LADDER_SECONDS
+    reserved=0
+    def reserve(segment,lease_id):
+        nonlocal reserved
+        ticket=store.reserve(segment['index'],lease_id,worker_name)
+        reserved+=1
+        return ticket
+    def received(result):
+        nonlocal recognized
+        if valid_result(result): recognized+=int(result.recognized)
     try:
         while True:
             check_active()
@@ -587,24 +601,36 @@ async def recognize_continuation(store, context, *, check_active, slot_index=0):
             if not lease: break
             now,state=store.state()
             remaining=state['session_started']+WORKFLOW_SECONDS-now
+            deadline=time.monotonic()+max(0,remaining-REQUEST_SECONDS)
             recognizer=TrackRecognizer(
-                before_attempt=lambda segment:store.reserve(segment['index'],lease['id'],worker_name),
+                before_attempt=lambda segment,lease_id=lease['id']:reserve(segment,lease_id),
                 on_attempt=lambda result,ticket,delay:store.finish(ticket,result,delay),
                 max_retry_seconds=max(0,remaining-REQUEST_SECONDS),
-                continuation_deadline=time.monotonic()+max(0,remaining-REQUEST_SECONDS))
-            missing=store.missing_indices(lease)
+                continuation_deadline=deadline,
+                throttle_ladder=ladder)
             # Retain every completed window, including holes within an old lease.
-            ranges=[]
-            for index in missing:
-                if ranges and index==ranges[-1][1]+1: ranges[-1]=(ranges[-1][0],index)
-                else: ranges.append((index,index))
-            for start,end in ranges:
-                def received(result):
-                    nonlocal recognized
-                    if valid_result(result): recognized+=int(result.recognized)
-                await recognize_segment_range(context,start_index=start,end_index=end,
-                                               on_result=received,recognizer=recognizer)
-            check_active()
+            # With throttle passes, a window still throttled after its waits goes
+            # to the back of the batch: the next pass retries every window still
+            # missing, each from the first wait, until the batch is done or the
+            # job deadline. No round cap. A pass that sends no request (run
+            # paused, budget spent, no time left) ends the lane's work on it.
+            passes=0
+            while True:
+                missing=store.missing_indices(lease)
+                if not missing or (passes and not ladder) or time.monotonic()>=deadline:
+                    break
+                before=reserved
+                ranges=[]
+                for index in missing:
+                    if ranges and index==ranges[-1][1]+1: ranges[-1]=(ranges[-1][0],index)
+                    else: ranges.append((index,index))
+                for start,end in ranges:
+                    await recognize_segment_range(context,start_index=start,end_index=end,
+                                                   on_result=received,recognizer=recognizer)
+                passes+=1
+                check_active()
+                if reserved==before:
+                    break
             if not store.settle_lease(lease,worker_name):
                 reason='recognition_retry_pending';break
             completed+=1

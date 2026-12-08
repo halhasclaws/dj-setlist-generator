@@ -32,7 +32,8 @@ class TrackRecognizer:
 
     def __init__(self, checkpoint_manager=None, *, single_attempt=False,
                  max_attempts=None, max_retry_seconds=300, before_request=None,
-                 before_attempt=None, on_attempt=None, quiet=False, continuation_deadline=None):
+                 before_attempt=None, on_attempt=None, quiet=False, continuation_deadline=None,
+                 throttle_ladder=None, throttle_jitter=None):
         self.checkpoint_manager = checkpoint_manager
         self.single_attempt = single_attempt
         self._legacy_before_request = before_request
@@ -45,6 +46,11 @@ class TrackRecognizer:
         self.max_attempts = max(1, Config.MAX_RETRIES if max_attempts is None else max_attempts)
         self.max_retry_seconds = max(0, max_retry_seconds)
         self.continuation_deadline = continuation_deadline
+        # Throttle passes: per-window waits on 429, then back of the batch.
+        self.throttle_ladder = tuple(throttle_ladder or ())
+        self.throttle_jitter = max(0.0, Config.THROTTLE_PASS_JITTER_SECONDS
+                                   if throttle_jitter is None else throttle_jitter)
+        self.throttle_deferrals = 0
         # Same retry curve and per-process concurrency as the production runner.
         # Explicit attempts make each HTTP failure visible to durable adapters.
         self.retry_options = JitterRetry(
@@ -241,7 +247,19 @@ class TrackRecognizer:
             else:
                 consecutive_throttles = 0
             if can_retry:
-                if result.http_status == 429:
+                if result.http_status == 429 and self.throttle_ladder:
+                    # Throttle passes: this window alone waits its ladder step
+                    # (the lane's other request keeps going). Past the last step
+                    # it goes to the back of the batch: it returns unfinished,
+                    # never as a no-match, and a later pass restarts the ladder.
+                    attempt = 0
+                    if consecutive_throttles <= len(self.throttle_ladder):
+                        delay = (self.throttle_ladder[consecutive_throttles - 1]
+                                 + random.uniform(0, self.throttle_jitter))
+                    else:
+                        can_retry = False
+                        self.throttle_deferrals += 1
+                elif result.http_status == 429:
                     # Actual throttles have no lifetime attempt cap. Durable
                     # adapters return the persisted streak's delay below.
                     quota_exhausted = True

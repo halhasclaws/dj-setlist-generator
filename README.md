@@ -308,6 +308,16 @@ Each recognize slot is a lane, one GitHub runner with its own IP, as on Hal's lo
 - A window's cooldown and 429 streak count only the current job's attempts, so a fresh job on a fresh runner never inherits an earlier runner's backoff.
 - A lane's session runs 5 h 40 min (`WORKFLOW_SECONDS`, or `RECOGNITION_SESSION_SECONDS`), inside the recognize job's 355-minute timeout and GitHub's 6 h job limit. That limit is the only fallback: when a lane's next wait would pass it, the lane stops, and after the last lane ends `finalize` requeues the run and dispatches a fresh job straight away.
 
+**Throttle passes on GitHub runners (from Dec 8, 2026, evening).** The hour-long doubling waits left one stuck window blocking a lane for hours (Baby Rollen's set sat at 316 of 343 windows). Shazam's data showed a retry within a few minutes succeeds about half the time, while waits over 10 minutes rarely help. So `process-set.yml` sets `THROTTLE_PASS_LADDER_SECONDS=60,120,240` and `THROTTLE_PASS_JITTER_SECONDS=10`:
+
+- On a 429 that window alone waits about 1 minute plus a few random seconds, then 2, then 4. The lane's other request keeps going.
+- Still throttled at about 7 minutes, the window goes to the back of the lane's batch as a normal window. The lane works through the rest of the batch, then a new pass tries each window still missing, starting again at 1 minute.
+- There is no cap on passes and no special case when only throttled windows remain. A pass that sends no request (run paused, budget spent) ends the lane's work on that batch, so it never spins.
+- Only the job deadline ends a lane. Its unfinished batch is settled as failed with every finished window kept, `finalize` requeues it, and the fresh job's waits start again at 1 minute.
+- A throttled window is still never a result: it stays unfinished and missing, never a no-match.
+
+With the setting empty (the default, and Hal's local runner) the doubling backoff above is unchanged.
+
 The Dec 8 `resume-when-due` job is gone, because no 429 leaves the run waiting on a cooldown any more. The durable per-window evidence from Nov 10 stays: every attempt and response is recorded, a request with an unknown outcome is never resent, and a throttled window is retried, never saved as a no-match.
 
 When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.

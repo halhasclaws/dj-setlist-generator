@@ -490,9 +490,9 @@ class RecognitionStore:
                 changes.append(('throttle_requests',"coalesce(({s}->>'throttle_requests')::int,0)+1"))
                 # Lane-isolated exponential backoff: count only this job's own
                 # consecutive 429s on the window, never another runner's.
-                # Throttle passes (GitHub runners) keep the lane's own ladder
-                # step instead: the window waits 1, 2, 4 min, then goes to the
-                # back of the batch with no wait, and the ladder restarts.
+                # Throttle passes (GitHub runners) keep the lane's own step
+                # instead: 60 s after each of up to 5 tries, then back of the
+                # batch, due again 60 s later, and the tries start over.
                 if not Config.THROTTLE_PASS_LADDER_SECONDS:
                     mine = [a for a in attempts if a.get('owner') == self.identity]
                     delay_seconds = max(delay_seconds, throttle_delay(throttle_streak(mine), result.retry_after_seconds))

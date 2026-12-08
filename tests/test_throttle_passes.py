@@ -1,4 +1,4 @@
-"""Throttle passes (GitHub runners): 1, 2, 4 min waits, then back of the batch.
+"""Throttle passes (GitHub runners): up to 5 tries 60 s apart, then back of the batch.
 
 Offline only: the provider call, extraction and store are synthetic.
 """
@@ -14,7 +14,7 @@ from worker.jobs.shared_recognition import (recognize_continuation, audio_finger
     valid_result, REQUEST_SECONDS)
 from worker.pipeline.models import Recognition
 
-LADDER = (60.0, 120.0, 240.0)
+LADDER = (60.0, 60.0, 60.0, 60.0, 60.0)
 
 
 def throttled(i=0):
@@ -50,15 +50,17 @@ class RecognizerLadderTests(unittest.IsolatedAsyncioTestCase):
             out = await rec.recognize_segment_with_backoff({'index': 0, 'timestamp': 0, 'file': Path('/x')})
         return out, [s for s in sleeps if s]
 
-    async def test_four_throttles_wait_1_2_4_then_back_of_batch(self):
-        rec, seen = self.recognizer([throttled()] * 4, throttle_ladder=LADDER, throttle_jitter=10)
+    async def test_five_tries_60s_apart_then_back_of_batch(self):
+        rec, seen = self.recognizer([throttled()] * 6, throttle_ladder=LADDER, throttle_jitter=10)
         out, sleeps = await self.run_with_sleeps(rec)
-        self.assertEqual(len(sleeps), 3)
-        for slept, base in zip(sleeps, LADDER):
-            self.assertTrue(base <= slept <= base + 10, (slept, base))
-        # The give-up attempt asks for no wait, so a later pass may retry at once.
-        self.assertEqual(seen[:3], sleeps)
-        self.assertEqual(seen[3], 0)
+        # Five tries, four in-place waits, then back of the batch.
+        self.assertEqual(len(seen), 5)
+        self.assertEqual(len(sleeps), 4)
+        for slept in sleeps:
+            self.assertTrue(60 <= slept <= 70, slept)
+        # The last wait becomes the window's cooldown before the next pass.
+        self.assertEqual(seen[:4], sleeps)
+        self.assertTrue(60 <= seen[4] <= 70, seen[4])
         # Unfinished and never a no-match.
         self.assertEqual(out.http_status, 429)
         self.assertFalse(valid_result(out))
@@ -70,7 +72,7 @@ class RecognizerLadderTests(unittest.IsolatedAsyncioTestCase):
         rec, _ = self.recognizer([throttled(), throttled(), matched()], throttle_ladder=LADDER,
                                  throttle_jitter=0)
         out, sleeps = await self.run_with_sleeps(rec)
-        self.assertEqual(sleeps, [60.0, 120.0])
+        self.assertEqual(sleeps, [60.0, 60.0])
         self.assertTrue(valid_result(out))
         self.assertEqual(rec.throttle_deferrals, 0)
 

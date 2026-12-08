@@ -165,15 +165,15 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
     check(a2.missing_indices(lease2)==[0])
     with connect() as conn, conn.cursor() as cur:
         check(not a2.complete(cur,a2.state()[1]))
-    # Throttle passes (GitHub runners): a 429 keeps the lane's own ladder step
-    # (1, 2, 4 min), never the doubling streak; the 4th 429 sends the window to
-    # the back of the batch with no wait, so the next pass may retry it at once.
-    # Through all of it the window stays failed, missing and never a no-match.
+    # Throttle passes (GitHub runners): a 429 keeps the lane's own step (60 s
+    # after each of up to 5 tries), never the doubling streak (which would be
+    # 120, 240, 480 ... s). Through all of it the window stays failed, missing
+    # and never a no-match.
     from config import Config
     plain=Recognition(0,None,None,None,None,False,0,was_rate_limited=True,
                       error_type='RateLimited',http_status=429)
-    with patch.object(Config,'THROTTLE_PASS_LADDER_SECONDS',(60.0,120.0,240.0)):
-        for step in (65.0,125.0,245.0,0.0):
+    with patch.object(Config,'THROTTLE_PASS_LADDER_SECONDS',(60.0,)*5):
+        for step in (61.0,)*5:
             reset_clock()
             query("UPDATE ops.segment_hits SET raw_data=jsonb_set(raw_data,'{shared_recognition,next_allowed_at}','0') WHERE set_run_id=%s AND segment_index=0",(RUN,))
             t=a2.reserve(0,lease2['id'],'worker2')
@@ -184,7 +184,9 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
         check(a2.missing_indices(lease2)==[0])
         passed=query('SELECT raw_data FROM ops.segment_hits WHERE set_run_id=%s AND segment_index=0',(RUN,))[0]['raw_data']['shared_recognition']
         check(passed.get('valid') is not True and 'response' not in passed)
-        # Back of the batch: the next pass's first try is admitted without a wait.
+        # Back of the batch: due again after the last wait, then admitted.
+        denies(lambda:a2.reserve(0,lease2['id'],'worker2'))
+        query("UPDATE ops.segment_hits SET raw_data=jsonb_set(raw_data,'{shared_recognition,next_allowed_at}','0') WHERE set_run_id=%s AND segment_index=0",(RUN,))
         again=a2.reserve(0,lease2['id'],'worker2')
     a2.finish(again,result(0))
     check(a2.settle_lease(lease2,'worker2'))
@@ -195,7 +197,7 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
     hits=query('SELECT * FROM ops.segment_hits WHERE set_run_id=%s ORDER BY segment_index',(RUN,))
     check(valid_coverage(hits,3,versioned=True,step=15))
     evidence=hits[0]['raw_data']['shared_recognition']
-    check(len(evidence['attempts'])==18 and evidence['attempts'][0]['outcome']=='failed')
+    check(len(evidence['attempts'])==19 and evidence['attempts'][0]['outcome']=='failed')
     check(evidence['attempts'][-1]['outcome']=='valid')
     denies(lambda:query('UPDATE ops.segment_hits SET raw_data=%s::jsonb WHERE set_run_id=%s AND segment_index=1',('{}',RUN)))
     denies(lambda:query('DELETE FROM ops.segment_hits WHERE set_run_id=%s',(RUN,)))

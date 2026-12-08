@@ -248,15 +248,15 @@ class TrackRecognizer:
                 consecutive_throttles = 0
             if can_retry:
                 if result.http_status == 429 and self.throttle_ladder:
-                    # Throttle passes: this window alone waits its ladder step
-                    # (the lane's other request keeps going). Past the last step
-                    # it goes to the back of the batch: it returns unfinished,
-                    # never as a no-match, and a later pass restarts the ladder.
+                    # Throttle passes: one try per ladder step. After each 429
+                    # this window alone waits that step (the lane's other request
+                    # keeps going). After the last try it goes to the back of the
+                    # batch: it returns unfinished, never as a no-match, with the
+                    # last step as its cooldown, and a later pass starts again.
                     attempt = 0
-                    if consecutive_throttles <= len(self.throttle_ladder):
-                        delay = (self.throttle_ladder[consecutive_throttles - 1]
-                                 + random.uniform(0, self.throttle_jitter))
-                    else:
+                    step = self.throttle_ladder[min(consecutive_throttles, len(self.throttle_ladder)) - 1]
+                    delay = step + random.uniform(0, self.throttle_jitter)
+                    if consecutive_throttles >= len(self.throttle_ladder):
                         can_retry = False
                         self.throttle_deferrals += 1
                 elif result.http_status == 429:

@@ -230,11 +230,12 @@ jobs:
       SHARED_PROVIDER_COOLDOWN: "false"
       # A lane's own cooldowns are always waited out in the job, never handed off.
       IN_JOB_COOLDOWN_MAX_SECONDS: "21600"
-      # A throttled window waits about 1, 2 and 4 minutes (plus a few random
-      # seconds); still throttled, it goes to the back of the lane's batch and
-      # a later pass starts its waits again at 1 minute. Only the job deadline
-      # ends a lane; its unfinished batch then goes back to the queue.
-      THROTTLE_PASS_LADDER_SECONDS: "60,120,240"
+      # A throttled window gets up to 5 tries, 60 s (plus a few random seconds)
+      # apart; still throttled at about 5 minutes, it goes back in the lane's
+      # queue as a normal window and a later pass gives it 5 more tries. Only
+      # the job deadline ends a lane; its unfinished batch then goes back to
+      # the queue.
+      THROTTLE_PASS_LADDER_SECONDS: "60,60,60,60,60"
       THROTTLE_PASS_JITTER_SECONDS: "10"
       CONCURRENT_RECOGNITIONS: "2"
       RECOGNITION_SLOT_COUNT: ${{ needs.bootstrap.outputs.effective_slot_count }}

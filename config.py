@@ -75,11 +75,11 @@ class Config:
     # When false, a 429 cools down only the throttled slot (its own runner/IP) and
     # that window; other slots keep recognizing. Preview tuning flag.
     SHARED_PROVIDER_COOLDOWN = os.getenv('SHARED_PROVIDER_COOLDOWN', 'true').strip().lower() != 'false'
-    # Throttle passes (GitHub runners only). When set, e.g. "60,120,240", a window
-    # that gets HTTP 429 waits each of these (plus up to THROTTLE_PASS_JITTER_SECONDS
-    # of random extra) and tries again. If it is still throttled after the last wait,
-    # it goes to the back of its lane's batch as a normal window: the lane works
-    # through the rest, then a later pass tries it again from the first wait.
+    # Throttle passes (GitHub runners only). One try per entry, e.g. "60,60,60,60,60"
+    # is up to 5 tries: after each HTTP 429 the window waits that many seconds (plus
+    # up to THROTTLE_PASS_JITTER_SECONDS of random extra). After the last try it goes
+    # to the back of its lane's batch as a normal window, due again after the last
+    # wait: the lane works through the rest, then a later pass starts it over.
     # Passes repeat until the batch is done or the job deadline ends the job.
     # Empty (the default, used by the local runner) keeps the doubling backoff.
     THROTTLE_PASS_LADDER_SECONDS = tuple(float(x) for x in

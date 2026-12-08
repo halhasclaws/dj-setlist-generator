@@ -153,7 +153,18 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
     # (fresh runner) does not inherit another runner's backoff.
     check(query("SELECT (raw_data->'shared_recognition'->>'next_allowed_at')::float8 > extract(epoch FROM now()) AS later FROM ops.segment_hits WHERE set_run_id=%s AND segment_index=0",(RUN,))[0]['later'])
     a2=store(workflow='9003');check(a2.begin()['throttle_requests']==13)
+    # Regression (lane isolation): after 13 throttled attempts and a job change,
+    # window 0 is still not a result. It holds no response, is not valid, stays
+    # missing, and the set is not complete, so it can never read as a no-match.
+    throttled=query('SELECT * FROM ops.segment_hits WHERE set_run_id=%s ORDER BY segment_index',(RUN,))
+    evidence=throttled[0]['raw_data']['shared_recognition']
+    check(evidence.get('valid') is not True and 'response' not in evidence)
+    check(all(x['outcome']=='failed' for x in evidence['attempts']))
+    check(not valid_coverage(throttled,3,versioned=True,step=15))
     lease2=a2.claim_lease('worker2')
+    check(a2.missing_indices(lease2)==[0])
+    with connect() as conn, conn.cursor() as cur:
+        check(not a2.complete(cur,a2.state()[1]))
     again=a2.reserve(0,lease2['id'],'worker2');a2.finish(again,result(0))
     check(a2.settle_lease(lease2,'worker2'))
     check(a2.claim_lease('worker2') is None)

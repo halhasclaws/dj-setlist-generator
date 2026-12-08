@@ -302,6 +302,8 @@ This removed the `shared_storage_error` lock and statement timeouts seen with ab
 
 Measured on Hal's local D06 runs (Dec 2, 2026): at 10 lanes, 0 lock or statement timeouts and 0 slot deaths across 802 windows, and throughput rose from 30.8 to 35.9 windows/min. At 15 lanes the machine runs out of CPU (15 timeouts in 40 min, 3 restarted slots), so use 10 lanes there.
 
+A run that pauses behind a Shazam cooldown is continued by `/api/internal/scheduler` once the cooldown ends. GitHub fires the 15-minute scheduler cron hours late on this repo, so `process-set.yml` has a `resume-when-due` job: after `finalize`, if the run is queued and paused with at most about an hour left, it sleeps until the cooldown ends and calls the scheduler once. Longer waits, and runs that are not paused, are left to the cron. Verified on Production on Dec 8, 2026: a pause at 12:49 AM ET resumed at 1:16 AM, when its cooldown ended.
+
 When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.
 
 Tests that use real PostgreSQL binaries (any build; pgcrypto is optional):

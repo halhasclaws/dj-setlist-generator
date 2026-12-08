@@ -234,9 +234,9 @@ jobs:
       # apart; still throttled after the 5th, it goes back in the lane's queue
       # as a normal window and a later pass gives it 5 more tries. Only the job
       # deadline ends a lane; its unfinished batch then goes back to the queue.
-      # 30 s is a trial from Dec 8, 2026 (60 s before): to go back, set this
-      # to "60,60,60,60,60".
-      THROTTLE_PASS_LADDER_SECONDS: "30,30,30,30,30"
+      # 30 s was tried on Dec 8, 2026 and was no faster: twice the throttled
+      # requests for the same time per window (see README), so 60 s stays.
+      THROTTLE_PASS_LADDER_SECONDS: "60,60,60,60,60"
       THROTTLE_PASS_JITTER_SECONDS: "10"
       CONCURRENT_RECOGNITIONS: "2"
       RECOGNITION_SLOT_COUNT: ${{ needs.bootstrap.outputs.effective_slot_count }}

@@ -318,6 +318,15 @@ Each recognize slot is a lane, one GitHub runner with its own IP, as on Hal's lo
 
 With the setting empty (the default, and Hal's local runner) the doubling backoff above is unchanged.
 
+**30 s trial (from Dec 8, 2026, night).** The 60 s waits worked on 8 live sets (3,411 windows, 1,981 throttles): a retry after the wait succeeded 83% of the time, then 74%, 67% and 65% on tries 3 to 5, and only 8 windows needed a second pass. No wait shorter than 60 s had been measured, so the ladder is now `30,30,30,30,30` as a trial. To go back, set `THROTTLE_PASS_LADDER_SECONDS` in `process-set.yml` to `60,60,60,60,60`.
+
+**In-job publishing (from Dec 8, 2026, night, Production only).** Each set's process-set run has its own publish job, but GitHub runs at most 20 jobs at once across all runs, and a new job queues behind every job queued before it. With 8 sets running, finished sets waited up to 44 minutes for a runner to publish. Now the recognition lane that finishes last publishes the set on the runner it already holds:
+
+- After its recognition step, every lane runs `--phase claim-publish`. One conditional update on `ops.set_runs` (`claim_inline_publish()`) succeeds only when every lease is completed, the run is unpublished, not cancelled and owned by this workflow run, and no lane of this workflow run has claimed yet. Concurrent claims serialise on the row lock, so exactly one lane wins; the claim is kept in `source_metadata.inline_publish_claim`.
+- Only the winning lane installs the publish dependencies and runs `--phase publish`, the same command as the publish job. The Spotify and Discogs keys are set on that step alone, so the recognition step never sees them.
+- All three steps are `continue-on-error`, so a publishing problem never fails the recognition job. The separate `publish` job still runs after every lane: it publishes as before if the lane didn't, and only repeats the post-publish bookkeeping when the set is already published.
+- Preview keeps the separate publish job only, because its callbacks need a GitHub OIDC token that recognition jobs don't get.
+
 The Dec 8 `resume-when-due` job is gone, because no 429 leaves the run waiting on a cooldown any more. The durable per-window evidence from Nov 10 stays: every attempt and response is recorded, a request with an unknown outcome is never resent, and a throttled window is retried, never saved as a no-match.
 
 When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.

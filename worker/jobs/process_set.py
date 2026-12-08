@@ -15,6 +15,7 @@ from worker.callbacks import post_callback
 from worker.config import get_settings
 from worker.db import (
     cancel_set_run,
+    claim_inline_publish,
     claim_next_lease,
     claim_workflow_run,
     complete_lease,
@@ -944,6 +945,34 @@ async def publish_phase(set_run_id: str) -> str | None:
         return None
 
 
+def claim_publish_phase(set_run_id: str, *, slot_index: int) -> bool:
+    """Ask whether this recognition lane is the one that publishes the set.
+
+    Only lanes of the workflow run that owns the set run can claim, and only once
+    every lease is completed. Losing lanes, or any error, leave publishing to the
+    workflow's separate publish job, which runs after every lane has finished.
+    """
+    workflow_run_id = _workflow_run_id()
+    if not workflow_run_id:
+        return False
+    try:
+        claimed = claim_inline_publish(set_run_id, workflow_run_id=workflow_run_id, slot_index=slot_index)
+    except Exception as error:  # noqa: BLE001 - the publish job is the fallback
+        print(f"Inline publish claim skipped: {type(error).__name__}")
+        return False
+    if claimed:
+        with suppress(Exception):
+            run_row = _load_run(set_run_id)
+            insert_worker_event(
+                submission_id=str(run_row["submission_id"]),
+                set_run_id=set_run_id,
+                event_type="set_run.publish.inline_claimed",
+                message="Last recognition lane claimed publishing",
+                details={"phase": "publish", "slot_index": slot_index, "workflow_run_id": workflow_run_id},
+            )
+    return claimed
+
+
 def finalize_phase(
     set_run_id: str,
     *,
@@ -1003,7 +1032,7 @@ def main() -> None:
     parser.add_argument("--set-run-id", required=True)
     parser.add_argument(
         "--phase",
-        choices=["bootstrap", "boundaries", "recognize", "publish", "finalize", "run"],
+        choices=["bootstrap", "boundaries", "recognize", "claim-publish", "publish", "finalize", "run"],
         default="run",
     )
     parser.add_argument("--slot-index", type=int)
@@ -1027,6 +1056,17 @@ def main() -> None:
         if args.slot_index is None:
             raise SystemExit("--slot-index is required for recognize phase")
         asyncio.run(recognize_phase(args.set_run_id, slot_index=args.slot_index))
+        return
+
+    if args.phase == "claim-publish":
+        if args.slot_index is None:
+            raise SystemExit("--slot-index is required for claim-publish phase")
+        claimed = claim_publish_phase(args.set_run_id, slot_index=args.slot_index)
+        output_path = os.getenv("GITHUB_OUTPUT")
+        if output_path:
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write(f"claimed={'true' if claimed else 'false'}\n")
+        print(f"Inline publish claimed: {claimed}")
         return
 
     if args.phase == "publish":

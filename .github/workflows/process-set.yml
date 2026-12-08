@@ -230,12 +230,13 @@ jobs:
       SHARED_PROVIDER_COOLDOWN: "false"
       # A lane's own cooldowns are always waited out in the job, never handed off.
       IN_JOB_COOLDOWN_MAX_SECONDS: "21600"
-      # A throttled window gets up to 5 tries, 60 s (plus a few random seconds)
-      # apart; still throttled at about 5 minutes, it goes back in the lane's
-      # queue as a normal window and a later pass gives it 5 more tries. Only
-      # the job deadline ends a lane; its unfinished batch then goes back to
-      # the queue.
-      THROTTLE_PASS_LADDER_SECONDS: "60,60,60,60,60"
+      # A throttled window gets up to 5 tries, 30 s (plus a few random seconds)
+      # apart; still throttled after the 5th, it goes back in the lane's queue
+      # as a normal window and a later pass gives it 5 more tries. Only the job
+      # deadline ends a lane; its unfinished batch then goes back to the queue.
+      # 30 s is a trial from Dec 8, 2026 (60 s before): to go back, set this
+      # to "60,60,60,60,60".
+      THROTTLE_PASS_LADDER_SECONDS: "30,30,30,30,30"
       THROTTLE_PASS_JITTER_SECONDS: "10"
       CONCURRENT_RECOGNITIONS: "2"
       RECOGNITION_SLOT_COUNT: ${{ needs.bootstrap.outputs.effective_slot_count }}
@@ -268,6 +269,41 @@ jobs:
 
       - name: Recognize lease slot
         run: python -m worker.jobs.process_set --phase recognize --set-run-id "${{ github.event.inputs.set_run_id }}" --slot-index "${{ matrix.slot_index }}"
+
+      # In-job publishing (Production): the lane that finishes last publishes the
+      # set on the runner it already holds, so a finished set never queues for a
+      # fresh runner behind other sets' lanes. One database claim lets exactly one
+      # lane through; every other lane exits here. The publish keys exist only in
+      # the publish step below, never in the recognition step above. Any failure
+      # here leaves the set to the separate publish job, which runs after every
+      # lane and does only bookkeeping when the set is already published.
+      - id: inline_publish_claim
+        name: Claim publishing if this is the last lane
+        if: ${{ success() && github.event.inputs.deployment_target == 'production' }}
+        continue-on-error: true
+        run: python -m worker.jobs.process_set --phase claim-publish --set-run-id "${{ github.event.inputs.set_run_id }}" --slot-index "${{ matrix.slot_index }}"
+
+      - name: Install publish dependencies
+        if: ${{ steps.inline_publish_claim.outputs.claimed == 'true' }}
+        continue-on-error: true
+        run: python -m pip install -r requirements-publish.txt
+
+      - name: Publish set run
+        if: ${{ steps.inline_publish_claim.outputs.claimed == 'true' }}
+        continue-on-error: true
+        env:
+          SET_LIST_ACTIVE_SET_RUN_ID: ${{ github.event.inputs.set_run_id }}
+          SET_LIST_RESUME_MODE: ${{ github.event.inputs.resume_mode }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REDIRECT_URI: ${{ secrets.SPOTIFY_REDIRECT_URI }}
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          DISCOGS_CONSUMER_KEY: ${{ secrets.DISCOGS_CONSUMER_KEY }}
+          DISCOGS_CONSUMER_SECRET: ${{ secrets.DISCOGS_CONSUMER_SECRET }}
+          ENABLE_DISCOGS: "true"
+          # Same rules as the publish job below.
+          CLUSTERING_PROFILE: offset_agreement
+        run: python -m worker.jobs.process_set --phase publish --set-run-id "${{ github.event.inputs.set_run_id }}"
 
   publish:
     permissions:

@@ -218,4 +218,25 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
     pending=b.claim_lease('other2')
     query("UPDATE ops.set_runs SET cancel_requested_at=now() WHERE id=%s",(OTHER,))
     denies(lambda:b.reserve(2,pending['id'],'other2'))
+# In-job publishing: exactly one lane of the owning workflow run claims, and
+# only once every lease is completed.
+import worker.db as worker_db
+with patch.object(worker_db,'fetch_one',lambda sql,params=():(query(sql,params) or [None])[0]):
+    query("UPDATE ops.set_runs SET status='recognizing',stage='recognizing',cancel_requested_at=null,published_set_id=null,source_metadata=(source_metadata-'inline_publish_claim')||jsonb_build_object('active_workflow_run_id','9001') WHERE id=%s",(RUN,))
+    first_lease=query("SELECT id FROM ops.set_run_leases WHERE set_run_id=%s ORDER BY segment_start_index LIMIT 1",(RUN,))[0]['id']
+    query("UPDATE ops.set_run_leases SET status='completed' WHERE set_run_id=%s",(RUN,))
+    query("UPDATE ops.set_run_leases SET status='claimed' WHERE id=%s",(first_lease,))
+    check(not worker_db.claim_inline_publish(RUN,workflow_run_id='9001',slot_index=0))  # a lane is still working
+    query("UPDATE ops.set_run_leases SET status='failed' WHERE id=%s",(first_lease,))
+    check(not worker_db.claim_inline_publish(RUN,workflow_run_id='9001',slot_index=0))  # a failed lease never publishes in place
+    query("UPDATE ops.set_run_leases SET status='completed' WHERE id=%s",(first_lease,))
+    check(not worker_db.claim_inline_publish(RUN,workflow_run_id='9999',slot_index=0))  # not the owning workflow run
+    check(worker_db.claim_inline_publish(RUN,workflow_run_id='9001',slot_index=3))
+    check(not worker_db.claim_inline_publish(RUN,workflow_run_id='9001',slot_index=5))  # one winner per workflow run
+    claim=query("SELECT source_metadata->'inline_publish_claim' AS c FROM ops.set_runs WHERE id=%s",(RUN,))[0]['c']
+    check(claim['workflow_run_id']=='9001' and claim['slot_index']==3)
+    query("UPDATE ops.set_runs SET source_metadata=source_metadata||jsonb_build_object('active_workflow_run_id','9010') WHERE id=%s",(RUN,))
+    check(worker_db.claim_inline_publish(RUN,workflow_run_id='9010',slot_index=0))  # a later workflow run may claim again
+    query("UPDATE ops.set_runs SET source_metadata=(source_metadata-'inline_publish_claim')||jsonb_build_object('active_workflow_run_id','9011'),cancel_requested_at=now() WHERE id=%s",(RUN,))
+    check(not worker_db.claim_inline_publish(RUN,workflow_run_id='9011',slot_index=0))  # cancelled runs never claim
 print(json.dumps({'done':True,'checks':checks}),file=sys.__stdout__,flush=True)

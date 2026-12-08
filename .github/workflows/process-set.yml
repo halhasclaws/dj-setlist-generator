@@ -384,3 +384,68 @@ jobs:
             "publishResult": "${{ needs.publish.result }}"
           }
           JSON
+
+  # GitHub runs the 15-minute scheduler cron late (often hours late on this repo), and a
+  # parked shared-recognition run only continues once the scheduler sees it due. So when
+  # this workflow ends with the run queued behind a cooldown of at most an hour, wait it
+  # out here and ask the scheduler once. One idle runner per parked continuation, nothing
+  # recurring: a run that is not queued, already due or waiting longer is left to the cron.
+  resume-when-due:
+    permissions:
+      contents: read
+      id-token: write
+    if: ${{ always() && github.event.inputs.resume_mode != 'publish_only' }}
+    needs:
+      - finalize
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      DATABASE_URL_DIRECT: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_DATABASE_URL_DIRECT' || 'DEVELOPMENT_DATABASE_URL_DIRECT'] }}
+      APP_BASE_URL: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_APP_BASE_URL' || 'DEVELOPMENT_APP_BASE_URL'] }}
+      INTERNAL_WORKER_SHARED_SECRET: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'INTERNAL_WORKER_SHARED_SECRET' || 'DEVELOPMENT_INTERNAL_WORKER_SHARED_SECRET'] }}
+      WORKER_DEPLOYMENT_TARGET: ${{ (github.event.inputs.deployment_target == 'production') && 'production' || 'development' }}
+      WORKER_EXPECTED_PREVIEW_ORIGIN: https://dj-setlist-generator-listened-preview.vercel.app
+      WORKER_VERCEL_OIDC_AUDIENCE: ${{ !(github.event.inputs.deployment_target == 'production') && format('https://github.com/{0}', github.repository_owner) || '' }}
+      SET_RUN_ID: ${{ github.event.inputs.set_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check callback isolation
+        run: python3 -m worker.callbacks --check
+
+      - id: due
+        name: Read the run's cooldown
+        run: |
+          python3 -m pip install --quiet 'psycopg[binary]>=3.2.1'
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os
+          from psycopg import connect
+          from psycopg.rows import dict_row
+
+          with connect(os.environ["DATABASE_URL_DIRECT"], autocommit=True, row_factory=dict_row) as conn, conn.cursor() as cur:
+              cur.execute(
+                  """
+                  select status,
+                         (source_metadata->'shared_recognition'->>'paused')::boolean as paused,
+                         (source_metadata->'shared_recognition'->>'next_allowed_at')::float8
+                           - extract(epoch from clock_timestamp()) as wait
+                  from ops.set_runs where id = %s
+                  """,
+                  (os.environ["SET_RUN_ID"],),
+              )
+              row = cur.fetchone()
+          wait = (row or {}).get("wait")
+          due = bool(row and row["status"] == "queued" and row["paused"] and wait is not None and 0 < wait <= 3900)
+          print(f"wait_seconds={int(wait) + 20 if due else 0}")
+          PY
+
+      - name: Wait out the cooldown, then run the scheduler once
+        if: ${{ steps.due.outputs.wait_seconds != '0' }}
+        run: |
+          echo "Run is parked; resuming in ${{ steps.due.outputs.wait_seconds }} s"
+          sleep "${{ steps.due.outputs.wait_seconds }}"
+          python3 -m worker.callbacks /api/internal/scheduler </dev/null

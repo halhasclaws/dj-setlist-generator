@@ -117,7 +117,8 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
     check(not a.settle_lease(lease,'worker0'))
     a.pause('recognition_retry_pending')
     state_a=a.state()[1]
-    check(state_a['next_allowed_at']>0 and state_a['paused'])
+    # A 429 stays on its window and lane: it never pushes back the whole run.
+    check(state_a['next_allowed_at']<=a.state()[0] and state_a['paused'])
     check('spacing_seconds' not in state_a)
     # New v2 runs are not blocked by another run's active HTTP request.
     check(query("SELECT ops.shared_recognition_dispatchable(%s,'{}'::jsonb) AS ok",(str(uuid.uuid4()),))[0]['ok'])
@@ -148,7 +149,9 @@ with patch('socket.socket.connect',side_effect=AssertionError('network forbidden
     query("UPDATE ops.set_run_leases SET status='pending' WHERE set_run_id=%s AND status='failed'",(RUN,))
     query("UPDATE ops.set_runs SET source_metadata=jsonb_set(source_metadata,'{active_workflow_run_id}',to_jsonb('9003'::text)) WHERE id=%s",(RUN,))
     reset_clock()
-    query("UPDATE ops.segment_hits SET raw_data=jsonb_set(raw_data,'{shared_recognition,next_allowed_at}','0') WHERE set_run_id=%s AND segment_index=0",(RUN,))
+    # The window's cooldown from workflow 9002 is not reset here: a fresh job
+    # (fresh runner) does not inherit another runner's backoff.
+    check(query("SELECT (raw_data->'shared_recognition'->>'next_allowed_at')::float8 > extract(epoch FROM now()) AS later FROM ops.segment_hits WHERE set_run_id=%s AND segment_index=0",(RUN,))[0]['later'])
     a2=store(workflow='9003');check(a2.begin()['throttle_requests']==13)
     lease2=a2.claim_lease('worker2')
     again=a2.reserve(0,lease2['id'],'worker2');a2.finish(again,result(0))

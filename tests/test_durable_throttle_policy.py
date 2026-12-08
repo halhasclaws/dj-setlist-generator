@@ -38,7 +38,8 @@ class PolicyTests(TestCase):
         s=dict(policy_version=3,throttle_policy_version=3,requests=90000,throttle_requests=89999,
                continuations=900,created_at=1,session_started=1000000,request_limit=8)
         self.assertIsNone(budget_reason(s,1000001))
-        self.assertEqual(budget_reason(s,1003600),'workflow_time_budget')
+        from worker.jobs.shared_recognition import WORKFLOW_SECONDS
+        self.assertEqual(budget_reason(s,1000000+WORKFLOW_SECONDS),'workflow_time_budget')
 
     def test_in_flight_budget_is_provisional(self):
         s=dict(policy_version=3,requests=8,throttle_requests=0,in_flight=True,

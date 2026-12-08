@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 from worker.jobs.shared_recognition import (budget_reason, valid_coverage, valid_result,
-    recognize_continuation, audio_fingerprint, RecognitionPause, CooldownPending)
+    recognize_continuation, audio_fingerprint, RecognitionPause, CooldownPending, WORKFLOW_SECONDS)
 from worker.pipeline.models import Recognition
 from config import Config
 
@@ -24,7 +24,7 @@ class PolicyTests(unittest.TestCase):
         for patch_,now,expected in [({},150,None),({'requests':100},150,'lifetime_request_budget'),
                 ({'continuations':257},150,'continuation_budget'),
                 ({'session_requests':240},150,None),
-                ({},3635,'workflow_time_budget'),({},604900,'lifetime_time_budget')]:
+                ({},100+WORKFLOW_SECONDS-65,'workflow_time_budget'),({},604900,'lifetime_time_budget')]:
             self.assertEqual(budget_reason(dict(state(),**patch_),now),expected)
 
     def test_failure_not_no_match_and_exact_coverage(self):
@@ -175,7 +175,7 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         calls=[]
         def reserve(*a):
             calls.append(a); raise CooldownPending(5)
-        self.saved['session_started']=150-3600+65+3  # ~3 s of job budget left
+        self.saved['session_started']=150-WORKFLOW_SECONDS+65+3  # ~3 s of job budget left
         counts,http,rec=await self._run_with_reserve(reserve)
         self.assertEqual(len(calls),1)
         self.assertEqual(rec.cooldown_waits,0)

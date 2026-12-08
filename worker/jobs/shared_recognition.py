@@ -24,7 +24,10 @@ from recognition_retry_policy import (POLICY_VERSION, RetryDirective, actual_thr
     non_throttle_attempts, throttle_streak, throttle_delay, effective_requests)
 
 VERSION = 1
-WORKFLOW_SECONDS = 3600
+# One recognition session. A lane waits out Shazam cooldowns in place for the
+# whole session, so it runs close to GitHub's 6 h job limit (the recognize job's
+# timeout is 355 min); only then does the run hand off to a fresh job.
+WORKFLOW_SECONDS = int(os.getenv('RECOGNITION_SESSION_SECONDS', str(5 * 3600 + 40 * 60)))
 CONTINUATIONS = 256
 WINDOW_ATTEMPTS = 8
 MAX_REQUESTS = 8192
@@ -410,7 +413,11 @@ class RecognitionStore:
                 raise RequestAuthorizationError('shared_window_not_admissible')
             if non_throttle_attempts(attempts)>=WINDOW_ATTEMPTS:
                 raise RecognitionPause('window_attempt_budget')
-            cooldown_until = max(data.get('next_allowed_at',0), state.get('provider_next_allowed_at',0))
+            # A window's cooldown belongs to the lane that earned it. A later job
+            # (fresh runner, fresh IP) does not inherit another runner's backoff.
+            own = bool(attempts) and attempts[-1].get('owner') == self.identity
+            cooldown_until = max(data.get('next_allowed_at',0) if own else 0,
+                                 state.get('provider_next_allowed_at',0))
             if row['db_now'] < cooldown_until:
                 raise CooldownPending(cooldown_until - row['db_now'])
             # One statement counts the request on the run (atomically, with
@@ -475,7 +482,10 @@ class RecognitionStore:
             params=[]
             if result.http_status == 429:
                 changes.append(('throttle_requests',"coalesce(({s}->>'throttle_requests')::int,0)+1"))
-                delay_seconds = max(delay_seconds, throttle_delay(throttle_streak(attempts), result.retry_after_seconds))
+                # Lane-isolated exponential backoff: count only this job's own
+                # consecutive 429s on the window, never another runner's.
+                mine = [a for a in attempts if a.get('owner') == self.identity]
+                delay_seconds = max(delay_seconds, throttle_delay(throttle_streak(mine), result.retry_after_seconds))
                 if Config.SHARED_PROVIDER_COOLDOWN:
                     changes.append(('provider_next_allowed_at',
                                     "greatest(coalesce(({s}->>'provider_next_allowed_at')::float8,0),{now}+%s::float8)"))
@@ -492,10 +502,11 @@ class RecognitionStore:
             # counts the others; the counter subtracts this reservation.
             left=(f"CASE WHEN {{s}}->>'in_flight_count' IS NULL THEN {self.IN_FLIGHT_SCAN}"
                   f" ELSE greatest(({{s}}->>'in_flight_count')::int-1,0) END")
+            # A throttle stays on its window and lane: the run's next_allowed_at
+            # is no longer pushed back, so one runner's 429 never parks the set
+            # or delays the other runners.
             changes+=[('in_flight_count',left),('in_flight',f"{left}>0"),
-                      ('in_flight_until',f"CASE WHEN {left}>0 THEN coalesce(({{s}}->>'in_flight_until')::float8,0) ELSE 0 END"),
-                      ('next_allowed_at',"greatest(coalesce(({s}->>'next_allowed_at')::float8,0),{now}+%s::float8)")]
-            params.append(delay)
+                      ('in_flight_until',f"CASE WHEN {left}>0 THEN coalesce(({{s}}->>'in_flight_until')::float8,0) ELSE 0 END")]
             reason=None
             if result.retry_after_format=='invalid':
                 reason='retry_after_needs_review';changes.append(('review_required','true'))

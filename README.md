@@ -292,7 +292,7 @@ Confidence is calculated from detection count and cluster density:
 
 ### Shared recognition store and locking (worker)
 
-Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evidence in Postgres. Many recognize slots share one run. Each window's reservation and response live in its own `ops.segment_hits` row. The run-level counters (`requests`, cooldowns, `in_flight`/`in_flight_count`) live in `set_runs.source_metadata.shared_recognition`.
+Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evidence in Postgres. Many recognize slots share one run. Each window's reservation and response live in its own `ops.segment_hits` row. The run-level counters (`requests`, `throttle_requests`, `in_flight`/`in_flight_count`) live in `set_runs.source_metadata.shared_recognition`.
 
 - Only `begin`, `prepared` and `pause` lock the run row for the whole transaction. These are rare.
 - Per-window steps (`claim_lease`, `state`, `missing_indices`, `settle_lease`) use a fenced read and take no run lock.
@@ -302,7 +302,13 @@ This removed the `shared_storage_error` lock and statement timeouts seen with ab
 
 Measured on Hal's local D06 runs (Dec 2, 2026): at 10 lanes, 0 lock or statement timeouts and 0 slot deaths across 802 windows, and throughput rose from 30.8 to 35.9 windows/min. At 15 lanes the machine runs out of CPU (15 timeouts in 40 min, 3 restarted slots), so use 10 lanes there.
 
-A run that pauses behind a Shazam cooldown is continued by `/api/internal/scheduler` once the cooldown ends. GitHub fires the 15-minute scheduler cron hours late on this repo, so `process-set.yml` has a `resume-when-due` job: after `finalize`, if the run is queued and paused with at most about an hour left, it sleeps until the cooldown ends and calls the scheduler once. Longer waits, and runs that are not paused, are left to the cron. Verified on Production on Dec 8, 2026: a pause at 12:49 AM ET resumed at 1:16 AM, when its cooldown ended.
+Each recognize slot is a lane, one GitHub runner with its own IP, as on Hal's local runner. Since Dec 8, 2026 a lane waits out Shazam's 429s in place with its own exponential backoff (60 s doubling to 1 h per wait, with no limit on 429 retries). Lanes are isolated:
+
+- A 429 sets a cooldown on its own window and the lane's own recognizer only. It no longer pushes back the run's `next_allowed_at`, so it never parks the set or delays other lanes.
+- A window's cooldown and 429 streak count only the current job's attempts, so a fresh job on a fresh runner never inherits an earlier runner's backoff.
+- A lane's session runs 5 h 40 min (`WORKFLOW_SECONDS`, or `RECOGNITION_SESSION_SECONDS`), inside the recognize job's 355-minute timeout and GitHub's 6 h job limit. That limit is the only fallback: when a lane's next wait would pass it, the lane stops, and after the last lane ends `finalize` requeues the run and dispatches a fresh job straight away.
+
+The Dec 8 `resume-when-due` job is gone, because no 429 leaves the run waiting on a cooldown any more. The durable per-window evidence from Nov 10 stays: every attempt and response is recorded, a request with an unknown outcome is never resent, and a throttled window is retried, never saved as a no-match.
 
 When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.
 

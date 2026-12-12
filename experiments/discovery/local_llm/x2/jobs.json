@@ -3,7 +3,7 @@
 {
 "model": "gemma3-4b",
 "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 3
@@ -11,7 +11,7 @@
 {
 "model": "gemma3-4b",
 "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 3
@@ -19,7 +19,7 @@
 {
 "model": "gemma3-4b",
 "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 3
@@ -27,7 +27,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 5
@@ -35,7 +35,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 5
@@ -43,7 +43,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 5
@@ -51,7 +51,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 3,
 "shards": 5
@@ -59,7 +59,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 4,
 "shards": 5
@@ -67,7 +67,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 9
@@ -75,7 +75,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 9
@@ -83,7 +83,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 9
@@ -91,7 +91,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 3,
 "shards": 9
@@ -99,7 +99,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 4,
 "shards": 9
@@ -107,7 +107,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 5,
 "shards": 9
@@ -115,7 +115,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 6,
 "shards": 9
@@ -123,7 +123,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 7,
 "shards": 9
@@ -131,7 +131,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 8,
 "shards": 9
@@ -139,7 +139,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 9
@@ -147,7 +147,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 9
@@ -155,7 +155,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 9
@@ -163,7 +163,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 3,
 "shards": 9
@@ -171,7 +171,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 4,
 "shards": 9
@@ -179,7 +179,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 5,
 "shards": 9
@@ -187,7 +187,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 6,
 "shards": 9
@@ -195,7 +195,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 7,
 "shards": 9
@@ -203,7 +203,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
+"profile": "opus-web",
 "prompt": "v2",
 "shard": 8,
 "shards": 9
@@ -211,7 +211,7 @@
 {
 "model": "gemma3-4b",
 "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 3
@@ -219,7 +219,7 @@
 {
 "model": "gemma3-4b",
 "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 3
@@ -227,7 +227,7 @@
 {
 "model": "gemma3-4b",
 "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 3
@@ -235,7 +235,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 5
@@ -243,7 +243,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 5
@@ -251,7 +251,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 5
@@ -259,7 +259,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 3,
 "shards": 5
@@ -267,7 +267,7 @@
 {
 "model": "qwen2.5-7b",
 "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 4,
 "shards": 5
@@ -275,7 +275,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 9
@@ -283,7 +283,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 9
@@ -291,7 +291,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 9
@@ -299,7 +299,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 3,
 "shards": 9
@@ -307,7 +307,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 4,
 "shards": 9
@@ -315,7 +315,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 5,
 "shards": 9
@@ -323,7 +323,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 6,
 "shards": 9
@@ -331,7 +331,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 7,
 "shards": 9
@@ -339,7 +339,7 @@
 {
 "model": "qwen3-4b",
 "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 8,
 "shards": 9
@@ -347,7 +347,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 0,
 "shards": 9
@@ -355,7 +355,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 1,
 "shards": 9
@@ -363,7 +363,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 2,
 "shards": 9
@@ -371,7 +371,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 3,
 "shards": 9
@@ -379,7 +379,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 4,
 "shards": 9
@@ -387,7 +387,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 5,
 "shards": 9
@@ -395,7 +395,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 6,
 "shards": 9
@@ -403,7 +403,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 7,
 "shards": 9
@@ -411,1047 +411,7 @@
 {
 "model": "gemma3-12b",
 "url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "none",
-"prompt": "v2",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 0,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 1,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 2,
-"shards": 3
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 0,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 1,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 2,
-"shards": 3
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 0,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 1,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 2,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 3,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 4,
-"shards": 5
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "short",
-"prompt": "v2",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 0,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 1,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 2,
-"shards": 3
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 0,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 1,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 2,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 3,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 4,
-"shards": 5
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "qwen2.5-7b",
-"prompt": "v2",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 0,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 1,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 2,
-"shards": 3
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 0,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 1,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 2,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 3,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 4,
-"shards": 5
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "hunter",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 0,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 1,
-"shards": 3
-},
-{
-"model": "gemma3-4b",
-"url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 2,
-"shards": 3
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 0,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 1,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 2,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 3,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 4,
-"shards": 5
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "gemma3-12b",
-"url": "https://huggingface.co/unsloth/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf",
-"profile": "sonnet-web",
-"prompt": "confirmer",
-"shard": 8,
-"shards": 9
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 0,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 1,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 2,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 3,
-"shards": 5
-},
-{
-"model": "qwen2.5-7b",
-"url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 4,
-"shards": 5
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 0,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 1,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 2,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 3,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 4,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 5,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 6,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
-"prompt": "v2",
-"shard": 7,
-"shards": 9
-},
-{
-"model": "qwen3-4b",
-"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-"profile": "stored",
+"profile": "haiku-web",
 "prompt": "v2",
 "shard": 8,
 "shards": 9

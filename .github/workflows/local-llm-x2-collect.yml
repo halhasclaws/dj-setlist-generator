@@ -1,0 +1,46 @@
+name: local-llm-x2-collect
+
+# Experiment (Dec 2026): copies finished shard results from running local-llm-x2
+# runs onto this branch, so partial results can be read before a run ends.
+# Run ids come from experiments/discovery/local_llm/x2/collect.txt.
+on:
+  push:
+    branches: [experiment/discovery-search]
+    paths:
+      - experiments/discovery/local_llm/x2/collect.txt
+  workflow_dispatch:
+
+concurrency:
+  group: local-llm-x2-collect
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download finished shard results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          for run in $(grep -oE '[0-9]{6,}' experiments/discovery/local_llm/x2/collect.txt); do
+            for id in $(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[]|select(.name|startswith("x2-"))|.id'); do
+              gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id/zip" > "dl/$id.zip" && unzip -oq "dl/$id.zip" -d "dl/$id" || true
+            done
+          done
+      - name: Commit results to the experiment branch
+        run: |
+          mkdir -p experiments/discovery/local_llm/x2/results
+          find dl -name '*.json' -exec cp {} experiments/discovery/local_llm/x2/results/ \;
+          git config user.name "discovery-experiment-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add experiments/discovery/local_llm/x2/results || true
+          if git diff --cached --quiet; then echo "no results"; exit 0; fi
+          git commit -m "experiment: x2 partial local model results"
+          for i in 1 2 3 4 5; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 10; done
+          exit 1

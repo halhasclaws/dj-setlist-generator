@@ -30,8 +30,11 @@ from psycopg.rows import dict_row
 TAG = os.getenv('RERUN_TAG', 'd06')
 # The pipeline publishes under the canonical SoundCloud URL (https://soundcloud.com/..., share
 # params stripped). A set stored under another form would get a second page, so it is skipped.
+# The normalizers keep a playlist-context `in` param, URL-encoded (`?in=user%2Fsets%2Fname`); a URL
+# stored in exactly that form is canonical too, so it is allowed (unencoded `?in=a/b` still is not).
 URL_OK = """(s.source_url not ilike '%%soundcloud%%'
-               or (s.source_url ~ '^https://soundcloud\\.com/[^?#]*$'))"""
+               or (s.source_url ~ '^https://soundcloud\\.com/[^?#]*$')
+               or (s.source_url ~ '^https://soundcloud\\.com/[^?#]*\\?in=[^&#/]*$'))"""
 SUBMISSION_NAME = f'Catalogue re-run ({TAG.upper()})'
 
 

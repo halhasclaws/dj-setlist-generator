@@ -1,0 +1,94 @@
+name: local-llm-x2
+
+# Experiment (Dec 2026): free local models on the GitHub runner judge the labelled
+# discovery backtest sets, for each artist profile and prompt listed in jobs.json.
+# Uses no secrets and no database. Results are committed to this experiment branch.
+on:
+  push:
+    branches: [experiment/discovery-search]
+    paths:
+      - experiments/discovery/local_llm/x2/jobs.json
+  workflow_dispatch:
+
+concurrency:
+  group: local-llm-x2
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "matrix=$(python3 -c 'import json;print(json.dumps(json.load(open("experiments/discovery/local_llm/x2/jobs.json"))))')" >> "$GITHUB_OUTPUT"
+
+  judge:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine
+        run: nproc; free -g; df -h .
+      - name: Build llama.cpp
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp llama
+          cmake -S llama -B llama/build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build llama/build -j "$(nproc)" --target llama-server > /dev/null
+          SERVER=$(find "$PWD/llama/build" -type f -name llama-server | head -1)
+          echo "SERVER=$SERVER" >> "$GITHUB_ENV"
+          echo "LIBDIR=$(dirname "$SERVER")" >> "$GITHUB_ENV"
+      - name: Get model
+        run: curl -fsSL --retry 3 -o model.gguf "${{ matrix.url }}" && ls -la model.gguf
+      - name: Start llama-server
+        run: |
+          export LD_LIBRARY_PATH="$LIBDIR:${LD_LIBRARY_PATH:-}"
+          nohup "$SERVER" -m model.gguf -c 8192 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > server.log 2>&1 &
+          for i in $(seq 1 180); do curl -fs http://127.0.0.1:8080/health && exit 0; sleep 2; done
+          cat server.log; exit 1
+      - name: Judge
+        env:
+          MODEL_NAME: ${{ matrix.model }}
+          PROFILE: ${{ matrix.profile }}
+          PROMPT: ${{ matrix.prompt }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ matrix.shards }}
+        run: python3 experiments/discovery/local_llm/x2/run_x2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x2-${{ matrix.model }}-${{ matrix.profile }}-${{ matrix.prompt }}-${{ matrix.shard }}
+          path: experiments/discovery/local_llm/x2/results/
+          if-no-files-found: ignore
+
+  collect:
+    needs: judge
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          pattern: x2-*
+      - name: Commit results to the experiment branch
+        run: |
+          mkdir -p experiments/discovery/local_llm/x2/results
+          find dl -name '*.json' -exec cp {} experiments/discovery/local_llm/x2/results/ \;
+          git config user.name "discovery-experiment-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add experiments/discovery/local_llm/x2/results || true
+          if git diff --cached --quiet; then echo "no results"; exit 0; fi
+          git commit -m "experiment: x2 local model results (run ${{ github.run_id }})"
+          for i in 1 2 3 4 5; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 10; done
+          exit 1

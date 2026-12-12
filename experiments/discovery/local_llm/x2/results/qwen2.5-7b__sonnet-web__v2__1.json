@@ -1,0 +1,1843 @@
+{
+"model": "qwen2.5-7b",
+"profile": "sonnet-web",
+"prompt": "v2",
+"shard": 1,
+"shards": 5,
+"verdicts": {
+"6472f47e": {
+"v": "reject",
+"kind": "set",
+"r": "Namesake of the artist"
+},
+"717422b5": {
+"v": "keep",
+"kind": "set",
+"r": "Live set from fabric club"
+},
+"da700015": {
+"v": "keep",
+"kind": "set",
+"r": "Live set from Rinse FM"
+},
+"bbb83f04": {
+"v": "reject",
+"kind": "track",
+"r": "Track from Fur:ther Sessions"
+},
+"5e970df1": {
+"v": "keep",
+"kind": "set",
+"r": "Live set from Rinse FM"
+},
+"b9636ecd": {
+"v": "reject",
+"kind": "talk",
+"r": "Talk show with Bradley Zero"
+},
+"4877eca2": {
+"v": "keep",
+"kind": "set",
+"r": "Ambient Sauna set"
+},
+"cdf1a8ad": {
+"v": "keep",
+"kind": "set",
+"r": "Live set from Rinse FM"
+},
+"1105ae4d": {
+"v": "keep",
+"kind": "set",
+"r": "Live set from Rinse FM"
+},
+"23e881c6": {
+"v": "reject",
+"kind": "talk",
+"r": "Podcast with Do\u00fcbious"
+},
+"d9a331b3": {
+"v": "reject",
+"kind": "set",
+"r": "Namesake: Also is a different artist."
+},
+"46068349": {
+"v": "reject",
+"kind": "set",
+"r": "Live set: Namesake: Appleblim and Cocktail Party Effect are performing, but the title suggests it's a live set at Sneaker Social Club."
+},
+"4503a849": {
+"v": "reject",
+"kind": "set",
+"r": "Namesake: Appleblim is performing, but the title suggests it's a podcast."
+},
+"bf87bcc6": {
+"v": "reject",
+"kind": "set",
+"r": "Namesake: Appleblim is performing, but the title suggests it's a podcast."
+},
+"ae976adc": {
+"v": "keep",
+"kind": "set",
+"r": "Set: Appleblim is DJing."
+},
+"c21f12da": {
+"v": "keep",
+"kind": "set",
+"r": "Set: Appleblim is DJing."
+},
+"55f4ffaf": {
+"v": "reject",
+"kind": "talk",
+"r": "Talk: Red Bull Music Academy lecture."
+},
+"2220f8a1": {
+"v": "keep",
+"kind": "set",
+"r": "Set: Appleblim is DJing."
+},
+"65c852d7": {
+"v": "keep",
+"kind": "set",
+"r": "Set: Appleblim is DJing."
+},
+"a3099f13": {
+"v": "reject",
+"kind": "set",
+"r": "Podcast: I Love: Dubstep - Appleblim is performing, but the title suggests it's a podcast."
+},
+"b5180bb4": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Dekmantel Festival"
+},
+"f4e02dc9": {
+"v": "keep",
+"kind": "set",
+"r": "Boiler Room set in Melbourne"
+},
+"83952902": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Movement Selects mix, not a live set"
+},
+"344e3229": {
+"v": "keep",
+"kind": "set",
+"r": "Resident Advisor live set in Japan"
+},
+"b88657c7": {
+"v": "reject",
+"kind": "track",
+"r": "Fabriclive mix, not a live set"
+},
+"2c48795a": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at The Shrine"
+},
+"d236275c": {
+"v": "keep",
+"kind": "set",
+"r": "Rinse FM live set with Ben UFO"
+},
+"8caa1b80": {
+"v": "keep",
+"kind": "set",
+"r": "Boiler Room set in London"
+},
+"62b1443f": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Love International Festival"
+},
+"ae080b41": {
+"v": "reject",
+"kind": "talk",
+"r": "Future Dekmantel Festival, no date"
+},
+"71d5bcf0": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"47bd730d": {
+"v": "reject",
+"kind": "set",
+"r": "Date in the future, not a current recording."
+},
+"68244fd6": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"cbcc7804": {
+"v": "reject",
+"kind": "track",
+"r": "Title names Ben UFO as the artist, but it's a track."
+},
+"79f6ea68": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"3189ab6c": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"72715e1f": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"537fa0bb": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"031e66cd": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ben UFO as the DJ."
+},
+"2941f891": {
+"v": "reject",
+"kind": "set",
+"r": "No clear information about the content, but the title suggests a future event."
+},
+"1d10f679": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ."
+},
+"d2661bb6": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ."
+},
+"f8064ad4": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ and includes 'djset' in the description."
+},
+"5d48c6eb": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ."
+},
+"6d3a0f79": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ."
+},
+"b7f7fc2d": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ and includes 'Djoon' in the description."
+},
+"b282d22f": {
+"v": "reject",
+"kind": "set",
+"r": "Date in the future, but title mentions Black Loops as the DJ."
+},
+"8fe34abc": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ."
+},
+"7f61e913": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as one of the DJs."
+},
+"c6ffd4c1": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Black Loops as the DJ."
+},
+"9f59d0c0": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as the guest DJ."
+},
+"8bb1c4e6": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as the guest DJ."
+},
+"cfe5f51c": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as the DJ."
+},
+"fd085236": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as the DJ."
+},
+"50046ae7": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as part of the b2b set."
+},
+"b57eac95": {
+"v": "reject",
+"kind": "track",
+"r": "Title does not clearly name Black Loops as the DJ."
+},
+"c160f86c": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as the DJ."
+},
+"58ea368a": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as part of the b2b set."
+},
+"c68f647a": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Black Loops as the DJ."
+},
+"2b83f47b": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title names Black Loops among many artists, not as the DJ."
+},
+"536e58fe": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions Boogie Blind but it's an interview episode."
+},
+"33e9aba8": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Boogie Blind and it's a DJ set."
+},
+"fa02b53a": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Boogie Blind and it's a mix from Blackout Radio Croatia."
+},
+"5f84364c": {
+"v": "reject",
+"kind": "track",
+"r": "Title mentions Boogie Blind but it's a full mixtape, not a DJ set."
+},
+"abf8085a": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Boogie Blind and it's a live DJ set."
+},
+"d58d8f53": {
+"v": "reject",
+"kind": "set",
+"r": "Title mentions Boogie Blind but it's a live set by someone else."
+},
+"203d991e": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Boogie Blind and it's a DJ set."
+},
+"33c60480": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title mentions Boogie Blind but it's a mix by someone else."
+},
+"7d95e94a": {
+"v": "reject",
+"kind": "track",
+"r": "Title mentions Boogie Blind but it's a full mixtape, not a DJ set."
+},
+"8f51e918": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Boogie Blind and it's an episode from Road Podcast."
+},
+"340842cb": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Eastern Electrics Festival UK"
+},
+"17b50e75": {
+"v": "reject",
+"kind": "track",
+"r": "Track from Obsession strings of life, not a DJ set"
+},
+"f3112d2d": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Club La Gare"
+},
+"82c7165f": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Guest Chez Damier in a mix with dESUS, not a solo set"
+},
+"d865f0d1": {
+"v": "reject",
+"kind": "track",
+"r": "DJ Set by Kai Galactic, not Chez Damier"
+},
+"05434e90": {
+"v": "reject",
+"kind": "talk",
+"r": "Live radio session with Ron Trent"
+},
+"adaac28c": {
+"v": "keep",
+"kind": "set",
+"r": "Full Circle mix with Chez Damier and Ralph Lawson"
+},
+"604333af": {
+"v": "reject",
+"kind": "talk",
+"r": "Interview about Chez Damier"
+},
+"7be40dc9": {
+"v": "reject",
+"kind": "talk",
+"r": "Red Bull Music Academy lecture about Chez Damier"
+},
+"ac7f9946": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at FREAKIN (Ziggys Nightclub)"
+},
+"183022e2": {
+"v": "reject",
+"kind": "track",
+"r": "Title mentions D'Julz as a guest but the mix is with Subb-an and Victor."
+},
+"a76db9b4": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a live set by D'Julz."
+},
+"4e55787f": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a set by D'Julz."
+},
+"a27e9976": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a b2b set by D'Julz and Sebo K."
+},
+"2ee3ff98": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a guest mix by D'Julz."
+},
+"a755c209": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a set by D'Julz."
+},
+"4067ea49": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a set by D'Julz."
+},
+"a88b3760": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a set by D'Julz."
+},
+"e9af6682": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a set by D'Julz."
+},
+"5685403a": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly indicates a live set by D'Julz."
+},
+"ce9b6a34": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions DJ Pipe but it's a radio show, not a DJ set."
+},
+"1c8d1f81": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a radio show from The Lot Radio."
+},
+"a181089c": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a radio show from Room 303 Radio."
+},
+"691dd658": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a club set from Operator."
+},
+"7dcc7e9a": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a festival set from Dimensions Festival."
+},
+"4f3d1d03": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a collaborative set from themuddshow."
+},
+"4291b641": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a radio show from The Ghost."
+},
+"067d58f5": {
+"v": "reject",
+"kind": "namesake",
+"r": "Title mentions DJ Pipe but it's a live set by DJ Pipe Sandoval, not DJ Pipe."
+},
+"1fea8465": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions DJ Pipe and it's a radio show from Submid."
+},
+"77a99756": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions DJ Pipe but it's a talk show about DJ Pipe, not a DJ set."
+},
+"87d00187": {
+"v": "reject",
+"kind": "set",
+"r": "Namesake: Different person with the same name."
+},
+"8d2d30b4": {
+"v": "keep",
+"kind": "set",
+"r": "Performs as: Daniel Bell"
+},
+"cda9ba99": {
+"v": "reject",
+"kind": "talk",
+"r": "Talk: Interview with a professor."
+},
+"0ad36f55": {
+"v": "keep",
+"kind": "set",
+"r": "Performs as: Daniel Bell"
+},
+"137bbe21": {
+"v": "keep",
+"kind": "set",
+"r": "Performs as: Daniel Bell"
+},
+"f0355eae": {
+"v": "keep",
+"kind": "set",
+"r": "Performs as: Daniel Bell"
+},
+"baff7b59": {
+"v": "keep",
+"kind": "set",
+"r": "Performs as: Daniel Bell"
+},
+"4e296bd6": {
+"v": "reject",
+"kind": "talk",
+"r": "Talk: Interview with a professor."
+},
+"ec05af56": {
+"v": "keep",
+"kind": "set",
+"r": "Performs as: Daniel Bell"
+},
+"ba33e0a7": {
+"v": "reject",
+"kind": "track",
+"r": "Track: Mix made by Daniel Bell."
+},
+"af338bba": {
+"v": "keep",
+"kind": "set",
+"r": "B2b set with other artists"
+},
+"59de86b9": {
+"v": "keep",
+"kind": "set",
+"r": "Livestream performance"
+},
+"7ad7272c": {
+"v": "keep",
+"kind": "set",
+"r": "Live set"
+},
+"8875f877": {
+"v": "keep",
+"kind": "set",
+"r": "Podcast mix featuring Desert Sound Colony"
+},
+"565821fc": {
+"v": "reject",
+"kind": "talk",
+"r": "Interview or talk show"
+},
+"0aedbdba": {
+"v": "keep",
+"kind": "set",
+"r": "Live set"
+},
+"88dc1cad": {
+"v": "keep",
+"kind": "set",
+"r": "Podcast mix featuring Desert Sound Colony"
+},
+"86502462": {
+"v": "keep",
+"kind": "set",
+"r": "Podcast mix featuring Desert Sound Colony"
+},
+"b18d8695": {
+"v": "keep",
+"kind": "set",
+"r": "Podcast mix featuring Desert Sound Colony"
+},
+"cebf8a61": {
+"v": "keep",
+"kind": "set",
+"r": "Live set"
+},
+"82945818": {
+"v": "reject",
+"kind": "talk",
+"r": "This is an interview and talk show, not a DJ set."
+},
+"26cfbe53": {
+"v": "keep",
+"kind": "set",
+"r": "This is a behind-the-scenes video of Diamond D DJing, likely a set."
+},
+"868e614f": {
+"v": "keep",
+"kind": "set",
+"r": "This is a long-form show featuring multiple DJs, including Diamond D."
+},
+"258f77f3": {
+"v": "reject",
+"kind": "talk",
+"r": "This is an interview and talk show, not a DJ set."
+},
+"7a178f3f": {
+"v": "reject",
+"kind": "namesake",
+"r": "Namesake: Different person with the same name."
+},
+"f839b736": {
+"v": "keep",
+"kind": "set",
+"r": "DJ set: Floating Points playing a mix."
+},
+"5b8bf208": {
+"v": "reject",
+"kind": "talk",
+"r": "Talk: Medina Deejays talking about Floating Points."
+},
+"efff72db": {
+"v": "reject",
+"kind": "track",
+"r": "Track: Full album of a collaboration."
+},
+"33d34cca": {
+"v": "keep",
+"kind": "set",
+"r": "DJ set: Floating Points DJ mix."
+},
+"1e8fbbbb": {
+"v": "keep",
+"kind": "set",
+"r": "DJ set: Floating Points playing on NTS Radio."
+},
+"f5053648": {
+"v": "keep",
+"kind": "set",
+"r": "Mix series: Compilation of Floating Points tracks."
+},
+"191cc97e": {
+"v": "keep",
+"kind": "set",
+"r": "Live set: Floating Points performing live at Primavera Sound 2025."
+},
+"1a525f98": {
+"v": "reject",
+"kind": "track",
+"r": "Track: Full album of a track by Floating Points."
+},
+"07426265": {
+"v": "reject",
+"kind": "talk",
+"r": "Talk: Hidden By Sound Podcast with multiple artists including Floating Points."
+},
+"2d91349e": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as a guest DJ"
+},
+"eb09170a": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as part of a b2b set"
+},
+"1d935486": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as the DJ"
+},
+"c1221e2b": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as part of a b2b set"
+},
+"c0e0c91d": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as the DJ"
+},
+"50feca8f": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as part of a show"
+},
+"b78b70ff": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as one of the artists"
+},
+"30b48e72": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as part of a mix"
+},
+"1425756d": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fort Romeau as the DJ"
+},
+"6047180d": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"ded1cc6d": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"e41f65e8": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"84e52c21": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"d8fc1562": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"51e30549": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"199cd9e1": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"e518fe0c": {
+"v": "unsure",
+"kind": "set",
+"r": "Title names Francis Harris & Anthony Collins as performers, but the channel is unknown."
+},
+"dd53a569": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"b2a31ca2": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"3efc598a": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Frank & Tony as performers."
+},
+"444a7c40": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Fred Everything and Ralph Lawson as performers."
+},
+"55c4a996": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Live in Montreal' and is uploaded by 'Mixtape Magic'."
+},
+"bae5fe20": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Live At Cercle, Quebec City' and is uploaded by 'fredeverything'."
+},
+"4fb8e0f0": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Lazy Days Recordings 20th Anniversary with AtJazz and Fred Everything'."
+},
+"248dd21b": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Fred Everything Defected Broadcasting House Show'."
+},
+"969c7301": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Fred Everything Live Session Maison Vol 5'."
+},
+"da4ae11f": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Fred Everything' as a guest on 'KaySoul show'."
+},
+"4aa44f45": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Fred Everything Mix for The Shelter Liverpool radio show'."
+},
+"eeb9aae2": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'DJ Set 01 [2001]' and is uploaded by 'polarbear'."
+},
+"bed1493c": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'guest Fred Everything' and is uploaded by 'FIRES L.A. Radio'."
+},
+"c4461199": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Fred Everything and mentions Lazydaze, which is a series of DJ sets."
+},
+"f5a5bd34": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Fred Everything and mentions a podcast mix."
+},
+"062910a3": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Fred Everything and mentions a live performance from Sans Soleil, Montreal."
+},
+"a11ce268": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Paper-Cuts, Miscellania"
+},
+"d82dd860": {
+"v": "keep",
+"kind": "set",
+"r": "Mix series episode by BUTTER SESSIONS"
+},
+"8c6d7906": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Dimensions Festival"
+},
+"1a89172c": {
+"v": "keep",
+"kind": "set",
+"r": "Essential Mix by Guy Contact"
+},
+"2211ba52": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at System X ONO"
+},
+"a0e1d35e": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Refuge Worldwide, Berlin"
+},
+"15034aa6": {
+"v": "keep",
+"kind": "set",
+"r": "Mix by Neurocrank featuring Guy Contact"
+},
+"6ac308fc": {
+"v": "keep",
+"kind": "set",
+"r": "Live set by Guy Contact at Skylab Radio"
+},
+"81511c7a": {
+"v": "keep",
+"kind": "set",
+"r": "Mix by Rinse France featuring Guy Contact"
+},
+"493cf7a5": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions Korsakow but the context is a talk show, not a DJ set."
+},
+"82734d87": {
+"v": "reject",
+"kind": "namesake",
+"r": "Title mentions Rimsky-Korsakow, not Korsakow. Rimsky-Korsakow is a different person."
+},
+"58311758": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Korsakow and is a SoundCloud mix."
+},
+"b4a809b7": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Korsakow and is a SoundCloud mix."
+},
+"e265483a": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions Korsakow but the context is a talk show, not a DJ set."
+},
+"5db8a8d9": {
+"v": "reject",
+"kind": "namesake",
+"r": "Title mentions Rimsky-Korsakow, not Korsakow. Rimsky-Korsakow is a different person."
+},
+"d7e4fd47": {
+"v": "reject",
+"kind": "track",
+"r": "Title mentions Korsakow but the context is a mix by RoanDZ, not a DJ set."
+},
+"560fe5bc": {
+"v": "reject",
+"kind": "namesake",
+"r": "Title mentions Rimsky-Korsakow, not Korsakow. Rimsky-Korsakow is a different person."
+},
+"a983f0ec": {
+"v": "reject",
+"kind": "set",
+"r": "Title does not clearly name Phil Weeks."
+},
+"29e3c97e": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"26c799d2": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"af7f6110": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"2f672e74": {
+"v": "reject",
+"kind": "talk",
+"r": "Title names Arturo Garces, not Phil Weeks."
+},
+"89dba21f": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"83eaea86": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"1da75bc6": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"16ef413e": {
+"v": "reject",
+"kind": "talk",
+"r": "Title names C.J. Larsen, not Phil Weeks."
+},
+"7273ea10": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly names Phil Weeks."
+},
+"f460db06": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions Phil Weeks but it's a podcast, not a DJ set."
+},
+"0b3abcf6": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and it's a live set."
+},
+"15fed1f3": {
+"v": "reject",
+"kind": "track",
+"r": "This is an EP, not a DJ set."
+},
+"2a5cdaba": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and it's a live set."
+},
+"311d5367": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and it's a live set at Watergate in Berlin."
+},
+"505a2d8e": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions Phil Weeks but it's a podcast, not a DJ set."
+},
+"8f639631": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and it's a podcast about his performance at Rex Club."
+},
+"6a5e6bc8": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and it's a live set."
+},
+"83cac749": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and it's a live set at Music is 4 Lovers in San Diego."
+},
+"c79b2a43": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a Rinse FM podcast featuring Phil Weeks, not a DJ set."
+},
+"afc08bfd": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on Soundcloud."
+},
+"7d11efa5": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is from Moxy Muzik/Fabric London."
+},
+"b35f1bcf": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on YouTube."
+},
+"bbe4a35d": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on YouTube."
+},
+"e296df7b": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on YouTube."
+},
+"851d84cd": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on Soundcloud."
+},
+"9f5ec552": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on YouTube."
+},
+"f7e15f8b": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on Soundcloud."
+},
+"352fc79c": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Phil Weeks and is on Soundcloud."
+},
+"85ed6aa3": {
+"v": "reject",
+"kind": "talk",
+"r": "Title mentions Phil Weeks but is a podcast guest mix."
+},
+"f623ab16": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Raresh and is a mix."
+},
+"24baff4c": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Raresh and is a b2b set."
+},
+"c0c81496": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Raresh and is a b2b set."
+},
+"a7fe765f": {
+"v": "reject",
+"kind": "talk",
+"r": "Different person with the same name."
+},
+"e68f220e": {
+"v": "reject",
+"kind": "talk",
+"r": "Different person with the same name."
+},
+"e426e57f": {
+"v": "reject",
+"kind": "talk",
+"r": "Different person with the same name."
+},
+"29dedf2a": {
+"v": "reject",
+"kind": "talk",
+"r": "Different person with the same name."
+},
+"80df34d2": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Raresh and is a b2b set."
+},
+"cf285393": {
+"v": "reject",
+"kind": "talk",
+"r": "Different person with the same name."
+},
+"7a899358": {
+"v": "reject",
+"kind": "talk",
+"r": "Different person with the same name."
+},
+"14aef4e2": {
+"v": "keep",
+"kind": "set",
+"r": "This is a full mix album by Raresh."
+},
+"c9af8640": {
+"v": "reject",
+"kind": "namesake",
+"r": "This is a different person with the same name, Raresh Rush, not the artist in question."
+},
+"3757d32b": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a future event, not a recording of Raresh DJing or playing live."
+},
+"d131f1a8": {
+"v": "keep",
+"kind": "set",
+"r": "This is a live performance by Raresh and his collaborators."
+},
+"8f8231fa": {
+"v": "keep",
+"kind": "set",
+"r": "This is a live performance by Raresh."
+},
+"227cd023": {
+"v": "reject",
+"kind": "tracklist",
+"r": "This is a tracklist of various artists, not a recording of Raresh DJing or playing live."
+},
+"583f1f2a": {
+"v": "keep",
+"kind": "set",
+"r": "This is a b2b set by Raresh with another artist."
+},
+"9aaccd7f": {
+"v": "reject",
+"kind": "track",
+"r": "This is a track by Raresh Rush, not the artist in question."
+},
+"e3ab5182": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos"
+},
+"216a9594": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos"
+},
+"5c79df73": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos and specifies Panorama Bar, Berghain"
+},
+"bcf49379": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos and Umho (likely a b2b partner)"
+},
+"9799790c": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title mentions Ricardo Villalobos but is a tracklist"
+},
+"a519574c": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos"
+},
+"7204c3b7": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos"
+},
+"6d812644": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos"
+},
+"7fbd8ef0": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos and Awakenings Festival"
+},
+"ad2ff3d7": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Ricardo Villalobos and Luciano"
+},
+"24f3db66": {
+"v": "keep",
+"kind": "set",
+"r": "DJ set at a festival"
+},
+"d5a8e83d": {
+"v": "keep",
+"kind": "set",
+"r": "Show with long tracks"
+},
+"ae7bfd1b": {
+"v": "reject",
+"kind": "track",
+"r": "Track remix"
+},
+"e998ce5c": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set"
+},
+"13f95dd1": {
+"v": "reject",
+"kind": "track",
+"r": "Unreleased edit"
+},
+"8f474262": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at a club"
+},
+"2d473cc1": {
+"v": "keep",
+"kind": "set",
+"r": "Live set with another DJ"
+},
+"5de00b7e": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at a party"
+},
+"8f9ab5dd": {
+"v": "keep",
+"kind": "set",
+"r": "Live session on radio"
+},
+"5c88830e": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set with another DJ"
+},
+"8a82114e": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Paradigm Festival 2025"
+},
+"27eb2368": {
+"v": "reject",
+"kind": "talk",
+"r": "Sinead O'Connor performing live"
+},
+"470bf1bc": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Guest mix by Sinead McCarthy"
+},
+"720061a1": {
+"v": "reject",
+"kind": "track",
+"r": "Sinead O'Connor's solo track"
+},
+"91fa2254": {
+"v": "reject",
+"kind": "talk",
+"r": "Sinead O'Connor speaking at a talk show"
+},
+"84e57df3": {
+"v": "reject",
+"kind": "set",
+"r": "DJ set by Sin\u00e9ad McCarthy"
+},
+"054b3b98": {
+"v": "reject",
+"kind": "talk",
+"r": "Sinead O'Connor performing live"
+},
+"d40265a9": {
+"v": "reject",
+"kind": "talk",
+"r": "Full TV concert by Sinead O'Connor"
+},
+"0321762b": {
+"v": "reject",
+"kind": "talk",
+"r": "Sinead Bovell speaking at a talk show"
+},
+"74849402": {
+"v": "reject",
+"kind": "talk",
+"r": "Podcast featuring Sin\u00e9ad Walsh"
+},
+"f03d7795": {
+"v": "reject",
+"kind": "talk",
+"r": "Not a DJ set or live performance."
+},
+"8f614fea": {
+"v": "reject",
+"kind": "talk",
+"r": "Not a DJ set or live performance."
+},
+"7a651b3c": {
+"v": "reject",
+"kind": "talk",
+"r": "Not a DJ set or live performance."
+},
+"cc892c15": {
+"v": "keep",
+"kind": "set",
+"r": "A DJ set at WOMEN.LIFE.FREEDOM."
+},
+"55fa64b9": {
+"v": "reject",
+"kind": "talk",
+"r": "A talk show about Sinead O'Connor, not Sin\u00e9ad the DJ."
+},
+"2fc57cba": {
+"v": "reject",
+"kind": "talk",
+"r": "A talk show about Sinead O'Connor, not Sin\u00e9ad the DJ."
+},
+"7ababc78": {
+"v": "keep",
+"kind": "set",
+"r": "A live performance with Sin\u00e9ad."
+},
+"baa2cbdb": {
+"v": "reject",
+"kind": "tracklist",
+"r": "A playlist by do.something., not a DJ set or live performance."
+},
+"7de0b592": {
+"v": "keep",
+"kind": "set",
+"r": "A DJ set with Sin\u00e9ad."
+},
+"abdfc4f8": {
+"v": "reject",
+"kind": "talk",
+"r": "A podcast episode featuring Sin\u00e9ad."
+},
+"67cf6bc5": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is on Rinse France."
+},
+"0ec16b67": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is from Studio Namsan."
+},
+"40d77509": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is from Rollover Milano."
+},
+"9db325b3": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is a Boiler Room set."
+},
+"02cbc6fa": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is from Rainbow Serpent Festival 2015."
+},
+"510d387f": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is from Rainbow Disco Club."
+},
+"4e16c83f": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is a Juno Plus Podcast."
+},
+"74b04680": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title mentions Tornado Wallace but is a compilation mix."
+},
+"11513c3d": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is a Live from the Adriatic 2024 set."
+},
+"ac72c04a": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions Tornado Wallace and is a Butter Sessions mix."
+},
+"1b7628b8": {
+"v": "keep",
+"kind": "set",
+"r": "Names match and it's a DJ set."
+},
+"418882e1": {
+"v": "keep",
+"kind": "set",
+"r": "Names match and it's a DJ set featuring Joost van Bellen."
+},
+"3e03009b": {
+"v": "keep",
+"kind": "set",
+"r": "Names match and it's a guest mix by Joost van Bellen."
+},
+"f419d8f8": {
+"v": "reject",
+"kind": "talk",
+"r": "Names do not match and it's a podcast."
+},
+"6b51652e": {
+"v": "reject",
+"kind": "talk",
+"r": "Names do not match and it's a podcast."
+},
+"efc67a7a": {
+"v": "keep",
+"kind": "set",
+"r": "Names match and it's a DJ set."
+},
+"892d855a": {
+"v": "reject",
+"kind": "set",
+"r": "Names do not match and it's a festival recording."
+},
+"64d80bcb": {
+"v": "reject",
+"kind": "set",
+"r": "Names do not match and it's a festival recording."
+},
+"2a137184": {
+"v": "keep",
+"kind": "set",
+"r": "Names match and it's a DJ set featuring Joost van Bellen."
+},
+"43907e68": {
+"v": "reject",
+"kind": "talk",
+"r": "Names do not match and it's a podcast."
+}
+},
+"timings": [
+{
+"n": 10,
+"sec": 92.6,
+"usage": {
+"completion_tokens": 322,
+"prompt_tokens": 1074,
+"total_tokens": 1396,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 123.7,
+"usage": {
+"completion_tokens": 470,
+"prompt_tokens": 1011,
+"total_tokens": 1481,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 92.5,
+"usage": {
+"completion_tokens": 338,
+"prompt_tokens": 946,
+"total_tokens": 1284,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 98.2,
+"usage": {
+"completion_tokens": 421,
+"prompt_tokens": 962,
+"total_tokens": 1383,
+"prompt_tokens_details": {
+"cached_tokens": 653
+}
+}
+},
+{
+"n": 10,
+"sec": 120.5,
+"usage": {
+"completion_tokens": 443,
+"prompt_tokens": 1146,
+"total_tokens": 1589,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 103.7,
+"usage": {
+"completion_tokens": 437,
+"prompt_tokens": 1199,
+"total_tokens": 1636,
+"prompt_tokens_details": {
+"cached_tokens": 852
+}
+}
+},
+{
+"n": 10,
+"sec": 129.0,
+"usage": {
+"completion_tokens": 476,
+"prompt_tokens": 1094,
+"total_tokens": 1570,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 130.1,
+"usage": {
+"completion_tokens": 437,
+"prompt_tokens": 1257,
+"total_tokens": 1694,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 131.0,
+"usage": {
+"completion_tokens": 455,
+"prompt_tokens": 1057,
+"total_tokens": 1512,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 120.2,
+"usage": {
+"completion_tokens": 416,
+"prompt_tokens": 1163,
+"total_tokens": 1579,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 118.7,
+"usage": {
+"completion_tokens": 400,
+"prompt_tokens": 1356,
+"total_tokens": 1756,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 111.8,
+"usage": {
+"completion_tokens": 385,
+"prompt_tokens": 1247,
+"total_tokens": 1632,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 4,
+"sec": 57.7,
+"usage": {
+"completion_tokens": 197,
+"prompt_tokens": 864,
+"total_tokens": 1061,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 112.6,
+"usage": {
+"completion_tokens": 435,
+"prompt_tokens": 1019,
+"total_tokens": 1454,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 95.7,
+"usage": {
+"completion_tokens": 330,
+"prompt_tokens": 1200,
+"total_tokens": 1530,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 97.6,
+"usage": {
+"completion_tokens": 345,
+"prompt_tokens": 1115,
+"total_tokens": 1460,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 128.5,
+"usage": {
+"completion_tokens": 497,
+"prompt_tokens": 1046,
+"total_tokens": 1543,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 3,
+"sec": 34.5,
+"usage": {
+"completion_tokens": 153,
+"prompt_tokens": 832,
+"total_tokens": 985,
+"prompt_tokens_details": {
+"cached_tokens": 735
+}
+}
+},
+{
+"n": 9,
+"sec": 98.3,
+"usage": {
+"completion_tokens": 372,
+"prompt_tokens": 985,
+"total_tokens": 1357,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 8,
+"sec": 112.0,
+"usage": {
+"completion_tokens": 432,
+"prompt_tokens": 981,
+"total_tokens": 1413,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 109.5,
+"usage": {
+"completion_tokens": 399,
+"prompt_tokens": 1116,
+"total_tokens": 1515,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 111.7,
+"usage": {
+"completion_tokens": 468,
+"prompt_tokens": 1120,
+"total_tokens": 1588,
+"prompt_tokens_details": {
+"cached_tokens": 765
+}
+}
+},
+{
+"n": 10,
+"sec": 101.3,
+"usage": {
+"completion_tokens": 429,
+"prompt_tokens": 1077,
+"total_tokens": 1506,
+"prompt_tokens_details": {
+"cached_tokens": 765
+}
+}
+},
+{
+"n": 10,
+"sec": 125.3,
+"usage": {
+"completion_tokens": 413,
+"prompt_tokens": 1390,
+"total_tokens": 1803,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 8,
+"sec": 95.9,
+"usage": {
+"completion_tokens": 386,
+"prompt_tokens": 1342,
+"total_tokens": 1728,
+"prompt_tokens_details": {
+"cached_tokens": 1045
+}
+}
+},
+{
+"n": 10,
+"sec": 122.3,
+"usage": {
+"completion_tokens": 439,
+"prompt_tokens": 1234,
+"total_tokens": 1673,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 93.9,
+"usage": {
+"completion_tokens": 380,
+"prompt_tokens": 1282,
+"total_tokens": 1662,
+"prompt_tokens_details": {
+"cached_tokens": 865
+}
+}
+},
+{
+"n": 10,
+"sec": 121.4,
+"usage": {
+"completion_tokens": 421,
+"prompt_tokens": 1307,
+"total_tokens": 1728,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 104.6,
+"usage": {
+"completion_tokens": 437,
+"prompt_tokens": 1300,
+"total_tokens": 1737,
+"prompt_tokens_details": {
+"cached_tokens": 982
+}
+}
+},
+{
+"n": 10,
+"sec": 123.0,
+"usage": {
+"completion_tokens": 463,
+"prompt_tokens": 1074,
+"total_tokens": 1537,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 125.0,
+"usage": {
+"completion_tokens": 441,
+"prompt_tokens": 1339,
+"total_tokens": 1780,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+}
+]
+}

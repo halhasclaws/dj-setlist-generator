@@ -1,0 +1,920 @@
+{
+"model": "qwen3-4b",
+"profile": "sonnet-web",
+"prompt": "v2",
+"shard": 8,
+"shards": 9,
+"verdicts": {
+"b5c6ef66": {
+"v": "reject",
+"kind": "set",
+"r": "Title is a 'cover mix' featuring Paul Woolford & Appleblim, indicating a curated track selection rather than a live DJ set or performance. No indication of Appleblim playing live or DJing in a set format."
+},
+"39b25b8f": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Ben UFO' as guest in a mix by Ahadadream on Pete Tong's Radio 1 show. This is a guest mix, so it's a recorded DJ set where Ben UFO plays."
+},
+"a4386f4e": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly states 'Rally Festival 2025 (Visionaire stage)' and lists Ben UFO as performer. This is a festival live set."
+},
+"2852b0c1": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Ben UFO - Club Qu [CQ2]' \u2014 this appears to be a set recorded at Club Qu, likely a live DJ set. The format suggests a club recording."
+},
+"8b85ff74": {
+"v": "keep",
+"kind": "set",
+"r": "Title is a b2b set at S\u00f3nar Festival with Helena Hauff, clearly a live DJ set featuring Ben UFO."
+},
+"9d20625f": {
+"v": "keep",
+"kind": "set",
+"r": "Boiler Room episode features Ben UFO in a takeover with other artists \u2014 a live DJ set on a radio show."
+},
+"a60b3300": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Hessle Audio feat. Ben UFO' recorded live at Oil, Shenzhen \u2014 this is a live recording where Ben UFO is featured, likely as a DJ set."
+},
+"d7990094": {
+"v": "keep",
+"kind": "set",
+"r": "Title is a 'Rinse FM - Hessle Audio Special' featuring multiple artists including Ben UFO. This is a multi-artist mix show, but Ben UFO is listed as a performer. It's a curated DJ set, not a talk or track."
+},
+"ad9cc8e0": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title says 'Radio 1 guest mix for Ahadadream' \u2014 this is a mix made by Ahadadream, not a set by Ben UFO. Ben UFO is not performing here; it's a guest mix where their music is played, not a DJ set they performed."
+},
+"1f7e87b8": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Ben UFO (Live from Unsound Festival)' \u2014 clearly a live performance at a festival, so a live DJ set."
+},
+"7edf3028": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Hessle Audio presents Ben UFO B2B Pearson Sound' \u2014 a live b2b set at a festival or event, clearly a DJ set."
+},
+"9f59d0c0": {
+"v": "keep",
+"kind": "set",
+"r": "Guestmix on Rinse FM with Black Loops as performer; profile confirms Shadow Child guest mix."
+},
+"8bb1c4e6": {
+"v": "keep",
+"kind": "set",
+"r": "Title states 'Guest mix From Black Loops' \u2014 indicates a DJ mix created by Black Loops."
+},
+"cfe5f51c": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly titled 'Black Loops at Music is 4 Lovers' with date and location; profile confirms performance at this event."
+},
+"fd085236": {
+"v": "keep",
+"kind": "set",
+"r": "Toy Tonics Podcast NR 11 is listed in profile as a podcast featuring Black Loops."
+},
+"50046ae7": {
+"v": "keep",
+"kind": "set",
+"r": "b2b set with Litmus at Shelter Amsterdam; profile includes b2b sets and Shelter is a known venue."
+},
+"b57eac95": {
+"v": "reject",
+"kind": "track",
+"r": "Title is 'Hype Mix 07' \u2014 a standalone mix, not a live or radio performance; profile does not list such a mix."
+},
+"c160f86c": {
+"v": "keep",
+"kind": "set",
+"r": "Aterral Mix 02 features Black Loops; profile lists Aterral mixes as part of their activity."
+},
+"58ea368a": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set with Demi Riquisimo at Balamii, a monthly residency; profile confirms this format."
+},
+"c68f647a": {
+"v": "keep",
+"kind": "set",
+"r": "Live performance at Djoon Paris, confirmed in profile as a venue they play at."
+},
+"2b83f47b": {
+"v": "reject",
+"kind": "talk",
+"r": "Podcast titled 'Retromigration' with multiple artists; appears to be a talk or discussion, not a DJ set."
+},
+"22010891": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Chez Damier as the performer in a mix for Back to Basics, a known event he has played at."
+},
+"088a6f1f": {
+"v": "reject",
+"kind": "set",
+"r": "This is a set 'after' Chez Damier, not a recording of him performing."
+},
+"52fb1666": {
+"v": "keep",
+"kind": "set",
+"r": "A 'Livingroom Session' with Chez Damier at Kasheme Zurich \u2014 a live performance recorded at a venue he's associated with."
+},
+"ff0ca833": {
+"v": "reject",
+"kind": "talk",
+"r": "Podcast format \u2014 not a music performance."
+},
+"a4328383": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly titled 'Live The Bus 1994' \u2014 a known live performance from the profile."
+},
+"1bc98761": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Chez Damier is listed as a guest (ft.), not the main performer; set by Toru S."
+},
+"f4269a48": {
+"v": "keep",
+"kind": "set",
+"r": "Listed among multiple DJs in a Detroit scene set \u2014 likely a collaborative live set."
+},
+"855495d1": {
+"v": "reject",
+"kind": "talk",
+"r": "Podcast format \u2014 not a music performance."
+},
+"c61af2ab": {
+"v": "reject",
+"kind": "set",
+"r": "Chez Damier is a guest, not the main performer \u2014 not a recording of him playing."
+},
+"2e056989": {
+"v": "reject",
+"kind": "talk",
+"r": "Podcast format \u2014 not a music performance."
+},
+"00571fb7": {
+"v": "reject",
+"kind": "track",
+"r": "Title lists D'Julz and Phil Weeks as performers in a 'For Study & Gaming' mix. Though context is unclear, it's a mix with D'Julz as a named contributor. However, the description suggests it's for study/gaming, which implies it's not a live or DJ set. Also, no indication of a DJ set or performance. Likely a tracklist or compilation, not a set."
+},
+"3527614e": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'D'Julz - Redbull Music Academy Radio Mix'. This is a radio mix, and D'Julz is explicitly named as the mixer. Radio mixes are considered recordings of DJing, even if not live. Fits profile of DJ sets or mixes."
+},
+"911ae968": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'Soundwall Podcast 08: D'Julz'. This is a podcast episode where D'Julz is featured. The format is a podcast, and the title indicates he is the subject. If it's a podcast, it's likely a discussion or interview, not a music set. No indication of music playback or DJing."
+},
+"69257136": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Cadenza Podcast | 060 - D'Julz (Source)'. This is a podcast episode, and the (Source) tag suggests it's a recording of a DJ set. Cadenza has a podcast series where DJs play sets. Given D'Julz is listed as a participant, and it's a podcast, it's likely a live or recorded DJ set. Matches profile of hosting or playing sets."
+},
+"3c1288ba": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'FG DJ Radio 2004: Sound of D'Julz'. This is a radio show from Radio FG, where D'Julz is the subject. The title suggests a radio broadcast of his music or style. Radio FG is mentioned in the profile as a station he was resident on. This is a radio recording, not a live set or podcast. Still, it's a DJ set broadcast, so it counts as a recording of DJing."
+},
+"e2f0cdb6": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Bastille Circus Episode 2 with Amnaye & D'julz (D'julz Set)'. The title explicitly says 'D'julz Set', indicating a live DJ set. It's a live performance with Amnaye. This matches the profile of live sets at events. Clearly a live set."
+},
+"5439d4a9": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'D'JULZ et SALVATORE FREDA au Cercle de Lausanne le 29 10 2004 soir\u00e9e The Futur Sound of Lausanne'. This is a live event with D'Julz and Salvatore Freda. The date and venue confirm a live performance. Clearly a live set."
+},
+"bc17a307": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'XLR8R Podcast 476: D'Julz'. This is a podcast where D'Julz is the subject. No indication of music being played. Likely an interview or talk. Podcasts without music playback are talks, not DJ sets."
+},
+"70e8a2ab": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'GEDA LIVE DJ SET @ CLOSING HI BEACH PARTY W/ Cassy D'julz AnjaSchneider'. The title explicitly states 'LIVE DJ SET' and includes D'julz as a performer. This is a live set at a beach party with Cassy. Matches profile of live performances."
+},
+"fd5588f1": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"bfaf745f": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Daniel Bell as the performer at The Stillery, Nashville \u2014 a known venue in the profile. This is a live set."
+},
+"42d3aaf4": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Daniel Bell at Tresor Berlin in 2003 \u2014 explicitly listed in the profile as a known performance (12 Years Tresor 2003)."
+},
+"2bd88ef1": {
+"v": "unsure",
+"kind": "set",
+"r": "Location (Aalborg) is not mentioned in the profile, and no known performance there is listed. Though the name is present, the venue is outside the known performance list, making it uncertain."
+},
+"ab61b1a1": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a podcast episode about Black entrepreneurship \u2014 a talk, not a music set. Profile explicitly identifies this Daniel Bell as a podcaster, not a DJ."
+},
+"43c03210": {
+"v": "keep",
+"kind": "set",
+"r": "Profile confirms Daniel Bell performed at Closer (Lisnyi Prychal) in 2014. Title names him as a performer at that event."
+},
+"1631528b": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Floating Points live at Corsica Studios 2021' \u2014 clearly a live set at a venue. Matches profile of live performances at Corsica Studios."
+},
+"d7493c6b": {
+"v": "reject",
+"kind": "talk",
+"r": "Title includes 'Floating Points' but in a context of a talk-style discussion ('Self-Education and F***ing Floating Points') \u2014 this is a talk show, not a music set. Also, Eduardo Rafael is the host, not a DJ performance."
+},
+"451017a3": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'THUMP Sessions Floating Points Live HD' \u2014 'Live HD' suggests a live DJ set. THUMP Sessions is a known DJ mix series, and Floating Points is listed as performing. Matches profile of live sets."
+},
+"0a398a06": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Floating Points w/Four Tet & Caribou (@NTS radio)' \u2014 clearly a b2b set on NTS Radio, which is a known platform for Floating Points' live DJ sets. Profile confirms NTS b2b shows."
+},
+"e397588f": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Floating Points w/Four Tet & Caribou (@NTS radio)' \u2014 same as above. This is a live b2b set on NTS Radio, which is part of the artist's known activity."
+},
+"ece29212": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'Reflections - Mojave Desert Continuous Mix' by Floating Points \u2014 this is a mix, but the title doesn't indicate it's a live set or DJ performance. It's a mix, possibly a curated selection, not a live set. Profile doesn't list mix series like this as live sets."
+},
+"4883529a": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Floating Points & MCDE at Dimensions Festival 2014' \u2014 clearly a live performance at a festival, which matches profile of festival dates (e.g., Dimensions)."
+},
+"c2692e0e": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'FLOATING POINTS - Rough Trade Exclusive Bonus Mix' \u2014 this is a mix, not a live set. The term 'Bonus Mix' suggests a pre-recorded mix, not a live performance. Profile doesn't list such mix as live."
+},
+"9b3f8ef7": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Boiler Zoom: Floating Points featuring KDV Dance Ensemble & Friends' \u2014 'Boiler Room' is a live DJ platform, and 'featuring' ensemble suggests a live performance. Profile confirms Boiler Room appearances. This is a live set with live musicians."
+},
+"c80f5d38": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"2d91349e": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'Pional b2b Fort Romeau' \u2014 clearly a b2b set where Fort Romeau is playing. This is a live set at Lost Village, which matches the profile's mention of Lost Village 2019 and live performances."
+},
+"eb09170a": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Live from the Village - Pional b2b Fort Romeau' \u2014 explicitly a live b2b set with Fort Romeau. Matches profile's reference to Lost Village 2019 and live performances."
+},
+"1d935486": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Fort Romeau Boiler Room X Bowers & Wilkins Primavera Sound DJ Set' \u2014 explicitly names Fort Romeau in a Boiler Room and Primavera Sound set, both mentioned in the profile. This is a DJ set."
+},
+"c1221e2b": {
+"v": "keep",
+"kind": "set",
+"r": "Title: 'LIVE SET @ Avant Garde, Bankside Vaults w/ John Talabot, Roman Flugel, Fort Romeau' \u2014 clearly a live set at Avant Garde Bankside Vaults with Fort Romeau, which is listed in the profile as a performance with John Talabot and Roman Fl\u00fcgel."
+},
+"c0e0c91d": {
+"v": "keep",
+"kind": "set",
+"r": "Title: 'Fort Romeau @ DGTL Amsterdam 2017' \u2014 directly names Fort Romeau at DGTL Amsterdam, which is listed in the profile as a festival appearance."
+},
+"50feca8f": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is a podcast titled 'Daft Punk - Soul Central - ... - Fort Romeau' \u2014 this is a music podcast hosted by Kono Vidovic, featuring multiple artists. Fort Romeau is listed as one of the featured artists, but it's not a DJ set or live performance. It's a podcast episode where music is played, but not a DJ set or live performance. The format is a talk-style podcast with music segments, not a DJ set. This is a mix of music and commentary, so it's not a performance."
+},
+"b78b70ff": {
+"v": "keep",
+"kind": "set",
+"r": "Title: 'John Digweed - Transitions 769 (with Fort Romeau)' \u2014 clearly a live set with John Digweed and Fort Romeau. This is a b2b or collaborative set, which fits the profile's mention of collaborations with John Talabot and others. It's a live performance."
+},
+"30b48e72": {
+"v": "keep",
+"kind": "set",
+"r": "Title: 'Fort Romeau - Junction 2' \u2014 explicitly a set at Resident Advisor's Junction 2, which is listed in the profile as RA.807 and a known venue. This is a DJ set."
+},
+"1425756d": {
+"v": "reject",
+"kind": "talk",
+"r": "Title: '808 Radio #449 / Actress x Suzanne Ciani, Fort Romeau, Fireground\u2026 / Radio CLM \u2013 25/4/2026' \u2014 this is a radio show with multiple artists. Fort Romeau is listed among others, but it's not a DJ set or live performance. It's a radio broadcast with music segments, likely a mix or curated playlist. The format is a radio show, not a live DJ set. Also, the date (2026) is in the future, but per instructions, we ignore dates. However, the format is not a performance \u2014 it's a radio show where music is played, not a DJ set. This is a tracklist-style mix, not a live or DJ set. Therefore, it's not a recording of Fort Romeau DJing."
+},
+"6047180d": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"d3bf6ac7": {
+"v": "keep",
+"kind": "set",
+"r": "Fred Everything is a participant in the Lazy Days Podcast, which is explicitly mentioned in the profile as a series he hosted and appeared in."
+},
+"e23bf8d9": {
+"v": "keep",
+"kind": "set",
+"r": "Part of the Lazy Days Podcast series, where Fred Everything is named as a participant. Confirmed in profile."
+},
+"d545338e": {
+"v": "unsure",
+"kind": "set",
+"r": "Title says 'Mixed by Fred Everything', which suggests production or curation, not live performance. No indication of live DJing or set. Not clearly a performance."
+},
+"d1233eff": {
+"v": "reject",
+"kind": "set",
+"r": "Fred Everything is listed in a vinyl mix with others; format is a mix, not a live set. No indication of him performing live or as a DJ set."
+},
+"f58520fb": {
+"v": "keep",
+"kind": "set",
+"r": "Explicit b2b set with Atjazz, which is confirmed in the profile as a collaboration. Format is live DJ set."
+},
+"92ed63be": {
+"v": "keep",
+"kind": "set",
+"r": "A mix titled 'guest mix by Fred Everything' \u2013 implies he curated or produced a mix, not a live performance. Profile confirms he has made mixes."
+},
+"4e4b418c": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly labeled 'LIVE AT STEREO' and matches a known performance location (Stereo Montreal) where he opened for Honey Dijon. Confirmed in profile."
+},
+"d6a12c94": {
+"v": "reject",
+"kind": "set",
+"r": "Fred Everything is listed as a guest in a mix, not as a performer. 'ft.' indicates feature, not performance. This is a mix with others."
+},
+"9b0f4888": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly labeled 'Live @ Pik Nic Electronik', a venue where he has performed. Celebrates his career and is a live set."
+},
+"a3e6000e": {
+"v": "keep",
+"kind": "set",
+"r": "Part of the Lazy Days Podcast series, where Fred Everything is a participant. Confirmed in profile."
+},
+"cce49a66": {
+"v": "keep",
+"kind": "set",
+"r": "Title indicates Gene On Earth is the main act performing a live opening set at StereoBar, Montreal. This is a live DJ set."
+},
+"b718a06b": {
+"v": "unsure",
+"kind": "set",
+"r": "Title is generic: 'Gene on Earth' with no context of performance, mix, or show. Duration and format are unclear; could be a track or mix without clear set context."
+},
+"c7f3bb68": {
+"v": "keep",
+"kind": "set",
+"r": "Clear b2b set with Gene on Earth and Dyed Soundorom at After Caposile, a known event in the profile. Confirmed live performance."
+},
+"93813adb": {
+"v": "keep",
+"kind": "set",
+"r": "Gene On Earth is listed in the title of a show (themuddshow), which is a known platform where they perform. This is a live or broadcasted set."
+},
+"f8a30311": {
+"v": "keep",
+"kind": "set",
+"r": "RA.721 is explicitly mentioned in the artist profile as a Resident Advisor feature. This is a mix or radio show episode where Gene on Earth is featured."
+},
+"d1128344": {
+"v": "keep",
+"kind": "set",
+"r": "O.Bee performs at Yoyaku, a venue listed in profile; title names O.Bee as performer in a live set."
+},
+"6f5e3da5": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set with Tomas Station at Garden, Musile di Piave \u2014 confirmed venue and partnership in profile."
+},
+"ec738370": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly titled 'O.bee B2B Tomas Station' at H\u00d6R Berlin \u2014 H\u00d6R is listed in profile as a venue."
+},
+"f0ab3fab": {
+"v": "keep",
+"kind": "set",
+"r": "Can You Jigit? is a show O.Bee hosts; listed in profile with co-performers."
+},
+"4039c193": {
+"v": "keep",
+"kind": "set",
+"r": "O.BEE Boiler Room Istanbul DJ Set \u2014 Boiler Room Istanbul is listed as a performance venue."
+},
+"f14de3a3": {
+"v": "keep",
+"kind": "set",
+"r": "Live from Dimensions Festival \u2014 Dimensions is listed in profile as a festival where O.Bee performs."
+},
+"d42eb715": {
+"v": "keep",
+"kind": "set",
+"r": "Can You Jigit? with O.BEE and Y Bulbul \u2014 O.Bee is a host and performer on this show."
+},
+"ba1dfd6a": {
+"v": "reject",
+"kind": "talk",
+"r": "NewSpeak Radio Show is not mentioned in profile; no evidence O.Bee performs on this show."
+},
+"2514ccc6": {
+"v": "keep",
+"kind": "set",
+"r": "O.bee & Tomas Station at Outro Lado \u2014 Waking Life is listed in profile; venue and partnership confirmed."
+},
+"0042e2e4": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"b7189368": {
+"v": "keep",
+"kind": "set",
+"r": "Title is a podcast with Phil Weeks and Didier Allyne, labeled as a P&D B2B for Rex Club. This is a live-style podcast featuring a DJ set, consistent with the profile of Phil Weeks performing at Rex Club. Even though it's a podcast, it includes a live DJ set component and is explicitly a B2B set."
+},
+"2f131f9b": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Phil Weeks Live (03.04.2020)' with duration and clearly labeled as a live set. Matches the profile of Phil Weeks performing live at a club or event. No ambiguity in the title indicating a live performance."
+},
+"0fefeb45": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'Phil Weeks Christallization Podcast' \u2014 the word 'podcast' suggests a talk or interview format, not a music set. Even though it features Phil Weeks, it's not a DJ set or live performance. This is a talk-style episode, not a music performance."
+},
+"9c0fcbfa": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'Robsoul 15 Years Vol.3 (2010 - 2014)' \u2014 this appears to be a retrospective compilation or documentary, not a live set. The date range (2010\u20132014) suggests archival content, possibly a mix or retrospective, not a live performance by Phil Weeks. Also, it's not clearly labeled as a live set or DJ set."
+},
+"52d391b6": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Phil Weeks Live @ H2O - 23.06.2012' \u2014 explicitly labeled as a live set at H2O Club. Matches the profile of Phil Weeks performing live at a club. The venue and format are consistent with his known performances."
+},
+"de1c711c": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Phil Weeks - Pimpcast Episode #1 - Recorded Live @ Paradox - Egg London' \u2014 explicitly states 'recorded live' and includes a live performance context. Pimpcast is a live DJ set series, so this is a live DJ set by Phil Weeks."
+},
+"162142c2": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Phil Weeks Making a Beat Live on MPC3000 (Full Uncut)' \u2014 explicitly states 'Making a Beat Live on MPC3000', which is a live production session where he plays live on hardware. This is a live performance, not a track or mix."
+},
+"086dcc51": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Phil Weeks @ Lovefest - Serbia' \u2014 clearly indicates a live performance at a festival. Matches the profile of Phil Weeks performing at events like Lovefest, which is consistent with his tour history."
+},
+"84b00b8b": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'Tech House | Best of PHIL WEEKS & ROBSOUL RECORDS | Club Music Mix' \u2014 this is a curated mix of tracks, not a live set. The title says 'Best of' and 'Club Music Mix', indicating it's a compilation, not a live performance. Phil Weeks is featured, but not performing live."
+},
+"35827f46": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'Phil Weeks \u2013 Deep House Mix | Beats & Beyond #020' \u2014 this is a mix episode for a magazine or show (Beats & Beyond). It's a pre-recorded mix, not a live set. The format is a mix, not a live performance."
+},
+"f623ab16": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Raresh as the main artist in a promo mix for fabric 78, a known DJ mix series. Fits profile."
+},
+"24baff4c": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly names Raresh b2b Cap at Playa9, which is a known collaboration in the profile."
+},
+"c0c81496": {
+"v": "keep",
+"kind": "set",
+"r": "Names Raresh b2b Arapu at Monteoru, which is explicitly mentioned in the profile (Raresh & Arapu at Monteoru)."
+},
+"a7fe765f": {
+"v": "reject",
+"kind": "talk",
+"r": "Names 'Raresh Rush', which is a different person (nameake) as per profile. Not Raresh."
+},
+"e68f220e": {
+"v": "reject",
+"kind": "talk",
+"r": "Names 'Raresh Rush' \u2013 nameake. Not Raresh."
+},
+"e426e57f": {
+"v": "unsure",
+"kind": "track",
+"r": "Title has 'RARESH' but event 'After Caposile' is not mentioned in profile. No clear performance context or collaboration. Uncertain if it's a live set or mix by Raresh."
+},
+"29dedf2a": {
+"v": "reject",
+"kind": "track",
+"r": "Names 'Raresh Rush' \u2013 nameake. Not Raresh."
+},
+"80df34d2": {
+"v": "keep",
+"kind": "set",
+"r": "Names Raresh b2b Cap at Playa9, which is a known collaboration in profile."
+},
+"cf285393": {
+"v": "reject",
+"kind": "talk",
+"r": "Names 'Raresh Rush' \u2013 nameake. Not Raresh."
+},
+"7a899358": {
+"v": "keep",
+"kind": "set",
+"r": "Names 'Praslesh (Raresh & Praslea)' at Dommune, which is a known collaboration in profile (Praslesh at Dommune 2017)."
+},
+"052820dc": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly named as performer at Kristal Glam Club, Bucharest (Romania), part of known Romanian scene (Sunwaves, Sunrise)."
+},
+"d3d65944": {
+"v": "unsure",
+"kind": "set",
+"r": "No evidence of performance in Chicago; not in known venues or collaborations. Profile does not mention Chicago."
+},
+"282fac45": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a podcast, not a music performance or DJ set."
+},
+"bc4584fa": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Tresor Closing 2005, confirmed in profile (Tresor closing 2005)."
+},
+"4dfe452a": {
+"v": "keep",
+"kind": "set",
+"r": "Live b2b set at Love Parade, Berlin with Luciano, a known collaboration in profile."
+},
+"0bd6ca11": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Awakenings Festival, Amsterdam, explicitly mentioned in profile."
+},
+"3f0234e4": {
+"v": "keep",
+"kind": "set",
+"r": "B2b set at Love Park Hanau, mentioned in profile as 'Love Family Park'."
+},
+"b5d4a325": {
+"v": "unsure",
+"kind": "set",
+"r": "Event name 'Taka Taka CoCoon' is unclear; no known venue or context; likely mislabeling or typo."
+},
+"d1bb3e46": {
+"v": "unsure",
+"kind": "set",
+"r": "No clear venue or performance context; likely a mislabeled or unrelated clip."
+},
+"12339779": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"7b3e5422": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Ricardo Villalobos and Franco Cinelli as performers in a house music DJ set."
+},
+"111e8a4c": {
+"v": "keep",
+"kind": "set",
+"r": "Title is a mix titled 'Ricardo Villalobos Mix' by Sound of Frankfurt, a mix series."
+},
+"9fc3887c": {
+"v": "keep",
+"kind": "set",
+"r": "Live b2b set at Cocoon Closing Party, Amnesia Ibiza, confirmed in profile."
+},
+"89bbf81e": {
+"v": "keep",
+"kind": "set",
+"r": "Ricardo Villalobos performing at a festival with Raresh, a known partner, in profile."
+},
+"4e5baeaf": {
+"v": "keep",
+"kind": "set",
+"r": "Deep Mix on Moscow Radio, a radio mix, with Villalobos as performer."
+},
+"43f9a5d5": {
+"v": "keep",
+"kind": "set",
+"r": "Live warm-up set at TRAUM, titled as 'Ricardo Villalobos Night'."
+},
+"c4836a5d": {
+"v": "keep",
+"kind": "set",
+"r": "Live b2b set with Richie Hawtin at Estacion Mapocho, Santiago, confirmed in profile."
+},
+"e000c58e": {
+"v": "keep",
+"kind": "set",
+"r": "Live performance at Awakenings Festival, confirmed in profile."
+},
+"0ceb0a17": {
+"v": "keep",
+"kind": "set",
+"r": "Live b2b set with DJ Karotte, titled as 'Live Mix', indicating a live performance."
+},
+"e0f15400": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"5fed148c": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly names Taylor Houseman as a performer in a Mindfruit SD stream, which is a known collective they are tied to. Format is a live stream, consistent with their DJing style. No indication of talk, track, or tracklist. Not a namesake or unrelated field."
+},
+"904c23a0": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Van Bellen as performer in a special event (Amsterdam Pride) with MARY GO WILD, which is listed in profile as a show he appears on."
+},
+"20cb3068": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Van Bellen as performer at the 50 Jaar Melkweg Marathon, which is listed in profile as a venue where he has performed."
+},
+"2ae4144b": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a Buddhist talk by Dhammika hosted by Paul van Bellen, a different person with the same name (windsurfing videographer), not a DJ."
+},
+"74ff3c76": {
+"v": "reject",
+"kind": "track",
+"r": "This is a windsurfing movie by Paul van Bellen, a different person with the same name, not a music performance."
+},
+"847c31c0": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly states Joost van Bellen performing at a festival, even if not explicitly listed in profile. It's a live set at a music event, and within his active period."
+},
+"675a4cc1": {
+"v": "keep",
+"kind": "set",
+"r": "Profile lists DJ Marcello and Joost van Bellen at De Waakzaamheid 1993 as an early collaboration, so this is a known live set."
+},
+"b24fce17": {
+"v": "keep",
+"kind": "set",
+"r": "Van Bellen is listed as performing at RAUW Classics Night, which is a known event in the profile (RAUW guests include Disc Twins)."
+},
+"cfdaf04d": {
+"v": "keep",
+"kind": "set",
+"r": "Profile lists Van Bellen on TM Radio Altruism Show as a guest mix, so this is a radio mix where he performed."
+},
+"92071b83": {
+"v": "keep",
+"kind": "set",
+"r": "Profile lists 'Dance Department Nr. 92' as a guest mix with special guest Joost van Bellen, so this is a guest mix featuring him."
+}
+},
+"timings": [
+{
+"n": 1,
+"sec": 88.6,
+"usage": {
+"completion_tokens": 495,
+"prompt_tokens": 728,
+"total_tokens": 1223,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 170.6,
+"usage": {
+"completion_tokens": 874,
+"prompt_tokens": 1011,
+"total_tokens": 1885,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 388.4,
+"usage": {
+"completion_tokens": 1744,
+"prompt_tokens": 1199,
+"total_tokens": 2943,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 315.9,
+"usage": {
+"completion_tokens": 1461,
+"prompt_tokens": 1213,
+"total_tokens": 2674,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 234.0,
+"usage": {
+"completion_tokens": 1144,
+"prompt_tokens": 1092,
+"total_tokens": 2236,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 5,
+"sec": 212.5,
+"usage": {
+"completion_tokens": 1017,
+"prompt_tokens": 1223,
+"total_tokens": 2240,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 173.3,
+"usage": {
+"completion_tokens": 879,
+"prompt_tokens": 1027,
+"total_tokens": 1906,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 237.6,
+"usage": {
+"completion_tokens": 1118,
+"prompt_tokens": 1200,
+"total_tokens": 2318,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 321.5,
+"usage": {
+"completion_tokens": 1523,
+"prompt_tokens": 1086,
+"total_tokens": 2609,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 5,
+"sec": 220.9,
+"usage": {
+"completion_tokens": 1118,
+"prompt_tokens": 950,
+"total_tokens": 2068,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 361.4,
+"usage": {
+"completion_tokens": 1652,
+"prompt_tokens": 1106,
+"total_tokens": 2758,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 238.9,
+"usage": {
+"completion_tokens": 1111,
+"prompt_tokens": 1087,
+"total_tokens": 2198,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 311.1,
+"usage": {
+"completion_tokens": 1337,
+"prompt_tokens": 1390,
+"total_tokens": 2727,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 383.4,
+"usage": {
+"completion_tokens": 1688,
+"prompt_tokens": 1247,
+"total_tokens": 2935,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 422.4,
+"usage": {
+"completion_tokens": 1881,
+"prompt_tokens": 1253,
+"total_tokens": 3134,
+"prompt_tokens_details": {
+"cached_tokens": 872
+}
+}
+},
+{
+"n": 1,
+"sec": 55.3,
+"usage": {
+"completion_tokens": 311,
+"prompt_tokens": 604,
+"total_tokens": 915,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 9,
+"sec": 419.1,
+"usage": {
+"completion_tokens": 1840,
+"prompt_tokens": 1285,
+"total_tokens": 3125,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+}
+]
+}

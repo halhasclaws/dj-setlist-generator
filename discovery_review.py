@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -199,6 +200,8 @@ def build_profile(
         "- namesakes: other people with the name, each with what tells them apart (genre, country, job)."
     )
     data = _run_claude(prompt, PROFILE_SCHEMA, PROFILE_MODEL, ("WebSearch",) if web else ())
+    related = {_base_name(r) for r in data.get("related_acts", [])}
+    data["aliases"] = [a for a in data.get("aliases", []) if _base_name(a) not in related]
     data["profile"] = (
         data["profile"]
         + "\nPerforms as: " + ", ".join(dict.fromkeys([artist, *aliases, *data.get("aliases", [])]))
@@ -211,6 +214,11 @@ def build_profile(
             "sets for a member): " + "; ".join(data["related_acts"])
         )
     return data
+
+
+def _base_name(name: str) -> str:
+    """'Jump Source (with Patrick Holland)' -> 'jump source', so an alias that names a related act can be dropped."""
+    return re.sub(r"\s*[\(\[].*$", "", name).strip().lower()
 
 
 def _judge(artist: str, profile: str, candidates: Sequence[Candidate], idx: Sequence[int], model: str) -> dict[int, Verdict]:

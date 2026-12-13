@@ -29,6 +29,14 @@ class BuildProfileTests(unittest.TestCase):
         self.assertIn("Related acts whose sets are not this artist's sets", out["profile"])
         self.assertIn("Priori (member)", out["profile"])
 
+    def test_alias_that_names_a_related_act_is_dropped(self):
+        fake = {"profile": "Montreal DJ.", "aliases": ["Francis Oak", "Jump Source (with Patrick Holland)"],
+                "home_signals": [], "namesakes": [], "related_acts": ["Jump Source", "Ntel"]}
+        with patch.object(dr, "_run_claude", return_value=dict(fake)):
+            out = dr.build_profile("Priori", [], [], web=False)
+        self.assertIn("Performs as: Priori, Francis Oak\n", out["profile"])
+        self.assertEqual(["Francis Oak"], out["aliases"])
+
     def test_judge_prompt_rejects_related_acts(self):
         seen = []
 

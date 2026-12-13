@@ -189,6 +189,11 @@ NTFY_TOPIC=                           # Set to your ntfy.sh topic to enable push
 DISCOVERY_RESULTS_PER_QUERY=20        # Results fetched per search query
 MIN_SET_DURATION_MINUTES=20           # Minimum set duration to include
 MAX_SETS_PER_ARTIST=0                 # Max sets per artist (0 = no limit)
+DISCOVERY_AI_REVIEW=auto              # auto = AI review when the claude CLI is installed, off = never
+DISCOVERY_DEEP_SOUNDCLOUD=auto        # deeper SoundCloud searches; auto = only when the AI review runs
+DISCOVERY_PROFILE_MODEL=sonnet        # writes the artist profile the review judges against
+DISCOVERY_REVIEW_MODEL=haiku          # judges every candidate
+DISCOVERY_ESCALATE_MODEL=opus         # second look at the candidates Haiku is unsure about (off = none)
 ```
 
 ### Recognition Settings
@@ -354,8 +359,15 @@ python main.py "Dyed Soundorom"
 The tool will:
 1. Search YouTube and SoundCloud for recorded sets (Boiler Room, HOR, Cercle, etc.)
 2. Filter by minimum duration (`MIN_SET_DURATION_MINUTES`)
-3. Process each set through the full pipeline
-4. Generate a combined artist summary (`artist_summary.md`, `artist_summary.html`)
+3. AI review (when the `claude` CLI is installed): Sonnet writes a short profile of the artist,
+   Haiku judges each candidate against it (keep, reject or unsure), and Opus takes a second
+   look at the ones Haiku is unsure about. Rejected candidates (namesakes, talks, single tracks,
+   other people's mixes) are dropped; unsure ones stay queued for review. In the GitHub
+   `discover-artist` workflow this runs on the `ANTHROPIC_API_KEY` secret, about $0.13 per
+   1,000 candidates. A Dec 2026 backtest on 1,433 labelled candidates caught 96% of wrong sets
+   and rejected 4 of 1,181 real ones.
+4. Process each set through the full pipeline
+5. Generate a combined artist summary (`artist_summary.md`, `artist_summary.html`)
 
 Limit the number of sets processed with `MAX_SETS_PER_ARTIST` in `.env`.
 

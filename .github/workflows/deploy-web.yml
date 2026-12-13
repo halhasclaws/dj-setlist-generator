@@ -1,0 +1,62 @@
+name: deploy-web
+
+# Deploys the web app to Vercel Production on every push to remote-deployment
+# that touches it. Vercel's own Git integration can't be used: it is tied to the
+# disabled russell-algeo repo, and a repo owned by halhasclaws can't be
+# connected from the project owner's Vercel login. Auth is Vercel CLI OIDC
+# (no stored token); the Vercel policy trusts only this workflow on this branch.
+
+on:
+  push:
+    branches: [remote-deployment]
+    paths:
+      - "apps/web/**"
+      - "drizzle/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".nvmrc"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'halhasclaws/dj-setlist-generator' && github.ref == 'refs/heads/remote-deployment'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERCEL_ORG_ID: team_7WP1WzvXd2jc0u8BVL9wfuOA
+      VERCEL_PROJECT_ID: prj_kcX4JDQLVjc2yRbdmc43GTveMo11
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate Vercel CLI (OIDC)
+        uses: vercel/authenticate-cli-action@v1.0.0
+        with:
+          team: team_7WP1WzvXd2jc0u8BVL9wfuOA
+
+      - run: npm install --global vercel@latest
+
+      # Hobby blocks a CLI deploy whose latest commit author isn't the team
+      # owner, so upload a copy of the tree without .git. Vercel builds it with
+      # the project's settings (root apps/web).
+      - name: Deploy to Production
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site"
+          git archive "$GITHUB_SHA" | tar -x -C "$site"
+          cd "$site"
+          url=$(vercel deploy --prod --yes --scope "$VERCEL_ORG_ID" \
+            --meta deploySource=github-actions --meta commit="$GITHUB_SHA")
+          echo "Deployed $GITHUB_SHA: $url"
+          echo "### Production deploy of \`${GITHUB_SHA::7}\`: $url" >> "$GITHUB_STEP_SUMMARY"

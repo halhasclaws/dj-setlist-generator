@@ -414,6 +414,8 @@ The Next.js app in `apps/web` renders the archive from normalized Neon data. Loc
 
 Use Node 24.x (`.nvmrc` pins 24.15.0) and pnpm 10.8.0. Vercel's project default still reports 20.x, but package engines override it to 24.x; verify the build log rather than relying on the default setting. Use the existing Vercel project rooted at `apps/web`, not the repository-root deployment wrappers.
 
+Production deploys on its own: a push to `remote-deployment` that changes the web app runs `.github/workflows/deploy-web.yml`, which signs in to Vercel through GitHub (no stored token) and deploys that commit to https://dj-setlist-generator.vercel.app. Vercel's own Git integration no longer works for this repository; see [How Production deploys](DEPLOYMENT.md#how-production-deploys-since-2026-12-13).
+
 #### Link previews
 
 Shared links unfurl as a 1200x630 PNG card in iMessage, Slack and social apps.

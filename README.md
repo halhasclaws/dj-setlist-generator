@@ -290,6 +290,59 @@ Confidence is calculated from detection count and cluster density:
 4. **Build setlist** — cluster and deduplicate detections, suppress known false positives, resolve overlaps, fill gaps with Unknown Track entries
 5. **Enrich and output** — add Spotify/YouTube/Discogs links, save JSON, Markdown, and HTML files
 
+### Shared recognition store and locking (worker)
+
+Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evidence in Postgres. Many recognize slots share one run. Each window's reservation and response live in its own `ops.segment_hits` row. The run-level counters (`requests`, `throttle_requests`, `in_flight`/`in_flight_count`) live in `set_runs.source_metadata.shared_recognition`.
+
+- Only `begin`, `prepared` and `pause` lock the run row for the whole transaction. These are rare.
+- Per-window steps (`claim_lease`, `state`, `missing_indices`, `settle_lease`) use a fenced read and take no run lock.
+- `reserve` and `finish` lock only their lease and window. They then change the run counters with one atomic `UPDATE` that re-checks the fence and budget (`counter_sql`). `reserve` folds the window insert into the same statement. So the run row is locked for one statement plus the commit, and there is no read-modify-write.
+
+This removed the `shared_storage_error` lock and statement timeouts seen with about 14 slots per set (D06, Dec 2026). The same code runs against Neon and Hal's local D06 store, and it needs no migration.
+
+Measured on Hal's local D06 runs (Dec 2, 2026): at 10 lanes, 0 lock or statement timeouts and 0 slot deaths across 802 windows, and throughput rose from 30.8 to 35.9 windows/min. At 15 lanes the machine runs out of CPU (15 timeouts in 40 min, 3 restarted slots), so use 10 lanes there.
+
+Each recognize slot is a lane, one GitHub runner with its own IP, as on Hal's local runner. Since Dec 8, 2026 a lane waits out Shazam's 429s in place with its own exponential backoff (60 s doubling to 1 h per wait, with no limit on 429 retries). Lanes are isolated:
+
+- A 429 sets a cooldown on its own window and the lane's own recognizer only. It no longer pushes back the run's `next_allowed_at`, so it never parks the set or delays other lanes.
+- A window's cooldown and 429 streak count only the current job's attempts, so a fresh job on a fresh runner never inherits an earlier runner's backoff.
+- A lane's session runs 5 h 40 min (`WORKFLOW_SECONDS`, or `RECOGNITION_SESSION_SECONDS`), inside the recognize job's 355-minute timeout and GitHub's 6 h job limit. That limit is the only fallback: when a lane's next wait would pass it, the lane stops, and after the last lane ends `finalize` requeues the run and dispatches a fresh job straight away.
+
+**Throttle passes on GitHub runners (from Dec 8, 2026, evening).** The hour-long doubling waits left one stuck window blocking a lane for hours (Baby Rollen's set sat at 316 of 343 windows). Shazam's data showed a retry within a few minutes succeeds about half the time, while waits over 10 minutes rarely help. Closer to the pre-Duet behaviour (a flat 60 s cooldown), `process-set.yml` sets `THROTTLE_PASS_LADDER_SECONDS=60,60,60,60,60` and `THROTTLE_PASS_JITTER_SECONDS=10`:
+
+- A throttled window gets up to 5 tries. After each 429 that window alone waits 60 s plus a few random seconds. The lane's other request keeps going.
+- Still throttled at about 5 minutes, the window goes back in the lane's queue as a normal window, due again 60 s later. The lane works through the rest of the batch, then a new pass gives each window still missing 5 more tries.
+- There is no cap on passes and no special case when only throttled windows remain. A pass that sends no request (run paused, budget spent) ends the lane's work on that batch, so it never spins.
+- Only the job deadline ends a lane. Its unfinished batch is settled as failed with every finished window kept, `finalize` requeues it, and the fresh job's waits start again at 1 minute.
+- A throttled window is still never a result: it stays unfinished and missing, never a no-match.
+
+With the setting empty (the default, and Hal's local runner) the doubling backoff above is unchanged.
+
+**30 s trial (Dec 8, 2026): back to 60 s.** The 60 s waits worked on 8 live sets (3,411 windows, 1,981 throttles): a retry after the wait succeeded 83% of the time, then 74%, 67% and 65% on tries 3 to 5, and only 1 window needed a second pass. A trial on 8 similar sets with `30,30,30,30,30` (3,402 windows, the same 45-47% throttled on the first try) was no faster: a retry after 30 s succeeded only 34% of the time, then 60%, 61% and 45%, so the throttles rose to 3,260 and 39 windows needed a second pass, while a throttled window still took 85 s on average (84 s at 60 s). The ladder is back to `60,60,60,60,60`.
+
+**In-job publishing (from Dec 8, 2026, night, Production only).** Each set's process-set run has its own publish job, but GitHub runs at most 20 jobs at once across all runs, and a new job queues behind every job queued before it. With 8 sets running, finished sets waited up to 44 minutes for a runner to publish. Now the recognition lane that finishes last publishes the set on the runner it already holds:
+
+- After its recognition step, every lane runs `--phase claim-publish`. One conditional update on `ops.set_runs` (`claim_inline_publish()`) succeeds only when every lease is completed, the run is unpublished, not cancelled and owned by this workflow run, and no lane of this workflow run has claimed yet. Concurrent claims serialise on the row lock, so exactly one lane wins; the claim is kept in `source_metadata.inline_publish_claim`.
+- Only the winning lane installs the publish dependencies and runs `--phase publish`, the same command as the publish job. The Spotify and Discogs keys are set on that step alone, so the recognition step never sees them.
+- All three steps are `continue-on-error`, so a publishing problem never fails the recognition job. The separate `publish` job still runs after every lane: it publishes as before if the lane didn't, and only repeats the post-publish bookkeeping when the set is already published.
+- A lane that starts after its set is already published (for example a runner that took 17 minutes to install ffmpeg) now stops cleanly instead of failing its job, so the run stays green.
+- First live batch (Dec 8, 2026): 8 sets went live 13 to 76 minutes after submission (median 37), against 61 to 84 minutes (median 63) for a similar batch the same afternoon before this change.
+- Preview keeps the separate publish job only, because its callbacks need a GitHub OIDC token that recognition jobs don't get.
+
+The Dec 8 `resume-when-due` job is gone, because no 429 leaves the run waiting on a cooldown any more. The durable per-window evidence from Nov 10 stays: every attempt and response is recorded, a request with an unknown outcome is never resent, and a throttled window is retried, never saved as a no-match.
+
+When the store refuses a request, the transport reports it as `recognition_request_not_authorized: <Class>(<code>)`, for example `RecognitionFence(shared_storage_error)`. It includes the reason only when that is a constant snake_case code, never free text.
+
+The SQL admission check in `reserve()` (`admit_sql()`) is built at call time from `WORKFLOW_SECONDS`, the same value `budget_reason()` uses. Until Dec 8, 2026 it was built once at import, so Hal's D06 runner, which raises the session length from its hooks after import, kept a 3600 s limit in the SQL only. After one hour of a session the SQL refused every request, `refused()` found no Python-side reason and raised `RecognitionFence(shared_owner_or_scope_changed)`, and every lane died at once as `recognition_request_not_authorized`. It showed up whenever a set needed more than an hour, which became most sets once Shazam's 429 rate rose on Dec 7 (about 30% → 55–60% of requests).
+
+Tests that use real PostgreSQL binaries (any build; pgcrypto is optional):
+
+```bash
+export RECOGNITION_TEST_PG_BIN=/path/to/postgres/bin
+python scripts/test-recognition-locks-postgres.py        # lock timeout / rollback / fence semantics
+python scripts/test-recognition-contention-postgres.py   # 14 slots on one run, slow host; CONTENTION_SLOTS/WINDOWS/LATENCY
+```
+
 ## Artist Discovery Mode
 
 Pass a DJ name instead of a URL to auto-discover and process all their recorded sets:
@@ -339,6 +392,16 @@ python master_summary.py                # Generate output/index.html
 The Next.js app in `apps/web` renders the archive from normalized Neon data. Local `output/` JSON and HTML remain CLI artifacts; regenerating them does not publish database-backed web pages. The former `archive:stage` package script is no longer present. Imports and backfills need a separately reviewed data/cache update.
 
 Use Node 24.x (`.nvmrc` pins 24.15.0) and pnpm 10.8.0. Vercel's project default still reports 20.x, but package engines override it to 24.x; verify the build log rather than relying on the default setting. Use the existing Vercel project rooted at `apps/web`, not the repository-root deployment wrappers.
+
+#### Link previews
+
+Shared links unfurl as a 1200x630 PNG card in iMessage, Slack and social apps.
+
+- **Set pages** (`/sets/<slug>`): the card shows the image from the top of the set page (`heroImageUrl`, else the set thumbnail) beside the set title, its artists, the number of identified tracks and the set length. The description tag reads like "Setlist for Baby Rollen, Wilba's set: 18 tracks identified, 1:58:00 set."
+- **Artist pages** (`/artists/<slug>`): the artist photo with the artist name, top genres, and set and track counts.
+- **Everything else**: the site card at `/social-card.png`.
+
+The cards are drawn by `app/sets/[slug]/opengraph-image.tsx`, `app/artists/[slug]/opengraph-image.tsx` (each with a matching `twitter-image.tsx`) and `app/social-card.png/route.tsx`, using `lib/social-card/`. Fonts are embedded in `lib/social-card/font-data.ts`. If artwork can't be downloaded within 4 seconds, or is a format the renderer can't draw (WebP, SVG), the card shows the SS mark instead. YouTube thumbnails use the bar-free `maxresdefault.jpg` where it exists, otherwise `hqdefault.jpg` with its black bars cropped off. The old `public/set-signal-social-card.svg` is no longer used for previews, because iMessage and most apps don't show SVG preview images. Apps cache previews, so a link shared before a change may keep its old card.
 
 [DEPLOYMENT.md](DEPLOYMENT.md) records the Production and Preview branch/database map, completed media and OAuth checks, remaining test gaps, and the validation, reviewed production release, and rollback checklists. Preview workers run their development Git ref without merging into Production. Web rollback, worker rollback and database recovery are separate operations.
 

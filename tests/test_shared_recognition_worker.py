@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 from worker.jobs.shared_recognition import (budget_reason, valid_coverage, valid_result,
-    recognize_continuation, audio_fingerprint, RecognitionPause, CooldownPending)
+    recognize_continuation, audio_fingerprint, RecognitionPause, CooldownPending, WORKFLOW_SECONDS)
 from worker.pipeline.models import Recognition
 from config import Config
 
@@ -24,7 +24,7 @@ class PolicyTests(unittest.TestCase):
         for patch_,now,expected in [({},150,None),({'requests':100},150,'lifetime_request_budget'),
                 ({'continuations':257},150,'continuation_budget'),
                 ({'session_requests':240},150,None),
-                ({},3635,'workflow_time_budget'),({},604900,'lifetime_time_budget')]:
+                ({},100+WORKFLOW_SECONDS-65,'workflow_time_budget'),({},604900,'lifetime_time_budget')]:
             self.assertEqual(budget_reason(dict(state(),**patch_),now),expected)
 
     def test_failure_not_no_match_and_exact_coverage(self):
@@ -175,7 +175,7 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         calls=[]
         def reserve(*a):
             calls.append(a); raise CooldownPending(5)
-        self.saved['session_started']=150-3600+65+3  # ~3 s of job budget left
+        self.saved['session_started']=150-WORKFLOW_SECONDS+65+3  # ~3 s of job budget left
         counts,http,rec=await self._run_with_reserve(reserve)
         self.assertEqual(len(calls),1)
         self.assertEqual(rec.cooldown_waits,0)
@@ -186,3 +186,21 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
             await recognize_continuation(self.store,self.context,check_active=lambda:None)
         self.factory.assert_not_called()
         self.extract.assert_not_called()
+
+
+class AdmitSessionLengthTest(unittest.TestCase):
+    """The SQL admission and budget_reason() must use the same session length,
+    including one set after import (Hal's D06 runner hook). A stale 3600 s in the
+    SQL refused every request after an hour while the Python check passed, so
+    refused() reported a fence and every lane died (D06, 2026-12-08)."""
+
+    def test_admit_sql_follows_session_length_set_after_import(self):
+        import worker.jobs.shared_recognition as module
+        original = module.WORKFLOW_SECONDS
+        try:
+            module.WORKFLOW_SECONDS = 601200
+            self.assertIn("::float8+601200", module.admit_sql())
+            self.assertNotIn("::float8+3600 ", module.admit_sql() + ' ')
+        finally:
+            module.WORKFLOW_SECONDS = original
+        self.assertIn(f"::float8+{original}", module.admit_sql())

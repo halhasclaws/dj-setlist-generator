@@ -30,8 +30,11 @@ from psycopg.rows import dict_row
 TAG = os.getenv('RERUN_TAG', 'd06')
 # The pipeline publishes under the canonical SoundCloud URL (https://soundcloud.com/..., share
 # params stripped). A set stored under another form would get a second page, so it is skipped.
+# The normalizers keep a playlist-context `in` param, URL-encoded (`?in=user%2Fsets%2Fname`); a URL
+# stored in exactly that form is canonical too, so it is allowed (unencoded `?in=a/b` still is not).
 URL_OK = """(s.source_url not ilike '%%soundcloud%%'
-               or (s.source_url ~ '^https://soundcloud\\.com/[^?#]*$'))"""
+               or (s.source_url ~ '^https://soundcloud\\.com/[^?#]*$')
+               or (s.source_url ~ '^https://soundcloud\\.com/[^?#]*\\?in=[^&#/]*$'))"""
 SUBMISSION_NAME = f'Catalogue re-run ({TAG.upper()})'
 
 
@@ -178,10 +181,7 @@ def outcomes(cur, limit: int = 40) -> list:
                (select count(*) from app.set_entries e where e.set_id = r.published_set_id
                  and e.track_id is not null) as after_ids,
                (select count(*) from app.set_entries e where e.set_id = r.published_set_id
-                 and e.metadata ? 'provisional_boundaries') as unknown_with_bounds,
-               (select count(*) from app.set_entries e where e.set_id = r.published_set_id
-                 and e.track_id is null and e.end_time_seconds - e.start_time_seconds >= 240) as long_unknowns,
-               (r.source_metadata ? 'boundary_curve') as curve
+                 and e.track_id is null and e.end_time_seconds - e.start_time_seconds >= 240) as long_unknowns
         from ops.set_runs r where r.source_metadata->>'catalogue_rerun' = %s
           and r.status in ('completed', 'failed', 'cancelled')
         order by r.updated_at desc limit %s""", (TAG, limit))

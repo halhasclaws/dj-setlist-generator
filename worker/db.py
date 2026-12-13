@@ -419,6 +419,40 @@ def list_segment_hits(set_run_id: str) -> list[dict[str, Any]]:
     )
 
 
+def claim_inline_publish(set_run_id: str, *, workflow_run_id: str, slot_index: int) -> bool:
+    """Let exactly one recognition lane of a workflow run publish its set in place.
+
+    The claim succeeds only once every lease of the run is completed, the run is
+    unpublished and still owned by this workflow run, and no lane of this
+    workflow run has claimed before. Concurrent claims serialise on the row lock;
+    the loser re-reads the claimed row and matches nothing.
+    """
+    row = fetch_one(
+        """
+        update ops.set_runs run
+        set source_metadata = coalesce(run.source_metadata, '{}'::jsonb) || jsonb_build_object(
+              'inline_publish_claim', jsonb_build_object(
+                'workflow_run_id', %s::text, 'slot_index', %s::int, 'claimed_at', now())),
+            updated_at = now()
+        where run.id = %s
+          and run.published_set_id is null
+          and run.cancel_requested_at is null
+          and run.status not in ('cancelled', 'completed', 'cancelling', 'failed')
+          and run.stage is distinct from 'publishing_committed'
+          and run.source_metadata->>'active_workflow_run_id' = %s::text
+          and coalesce(run.source_metadata->'inline_publish_claim'->>'workflow_run_id', '') <> %s::text
+          and exists (select 1 from ops.set_run_leases lease where lease.set_run_id = run.id)
+          and not exists (
+            select 1 from ops.set_run_leases lease
+            where lease.set_run_id = run.id and lease.status <> 'completed'
+          )
+        returning run.id
+        """,
+        (workflow_run_id, slot_index, set_run_id, workflow_run_id, workflow_run_id),
+    )
+    return row is not None
+
+
 def get_lease_rollup(set_run_id: str) -> dict[str, Any] | None:
     return fetch_one(
         """

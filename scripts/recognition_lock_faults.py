@@ -64,7 +64,7 @@ def run_checks(store, query, *, index, lease_id, worker_name):
 
             def execute(self, sql, params=()):
                 self.raw.execute(sql, params)
-                if 'UPDATE ops.set_runs SET source_metadata' in sql and counts['failures'] < failures:
+                if 'UPDATE ops.set_runs r SET source_metadata' in sql and counts['failures'] < failures:
                     counts['failures'] += 1
                     try:
                         self.raw.execute("DO $$ BEGIN RAISE EXCEPTION 'canceling statement due to lock timeout' USING ERRCODE='55P03'; END $$")

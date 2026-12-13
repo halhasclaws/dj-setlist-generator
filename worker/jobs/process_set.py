@@ -15,6 +15,7 @@ from worker.callbacks import post_callback
 from worker.config import get_settings
 from worker.db import (
     cancel_set_run,
+    claim_inline_publish,
     claim_next_lease,
     claim_workflow_run,
     complete_lease,
@@ -518,50 +519,6 @@ async def _bootstrap_phase(set_run_id: str) -> dict[str, object]:
         raise
 
 
-def _attach_boundaries(set_run_id: str, payload: dict) -> None:
-    """N04: split long Unknown entries with the run's boundary curve, if any."""
-    try:
-        import boundaries_v2b as v2b
-        from detail_explorer_common import UNKNOWN_ARTIST, UNKNOWN_TITLE
-        metadata = _load_run(set_run_id).get("source_metadata") or {}
-        count = v2b.attach_to_payload(payload, metadata.get("boundary_curve"), UNKNOWN_ARTIST, UNKNOWN_TITLE)
-        if count:
-            print(f"Provisional boundaries on {count} Unknown entries")
-    except Exception as error:  # boundaries are optional; never block publication
-        print(f"Provisional boundaries skipped ({type(error).__name__})")
-
-
-def _boundaries_phase(set_run_id: str) -> int:
-    """N04: per-second Unknown-boundary probability from the prepared audio.
-
-    Runs beside recognition and never fails the run: no prepared audio, no
-    model or any error just leaves the run without a curve, and the publish
-    phase then publishes Unknown entries without provisional boundaries.
-    """
-    import subprocess
-    import tempfile
-    from pathlib import Path
-    import boundaries_v2b as v2b
-
-    run_row = _load_run(set_run_id)
-    metadata = run_row.get("source_metadata") or {}
-    shared = metadata.get("shared_recognition") if isinstance(metadata, dict) else None
-    context = _reuse_prepared_audio(run_row, shared if isinstance(shared, dict) else None)
-    model = v2b.load_model() if context is not None else None
-    if context is None or model is None:
-        print("Boundary curve skipped (no prepared audio or model)")
-        return 0
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = Path(tmp) / "mix.wav"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(context.audio_file), "-ac", "1",
-                        "-ar", "11025", str(wav)], check=True)
-        curve = v2b.probability_curve(model, v2b.frame_features(v2b.audio_features(str(wav))))
-    update_set_run_metadata(set_run_id, {"boundary_curve": {
-        "method": v2b.METHOD, "seconds": int(len(curve)), "p": v2b.encode_curve(curve)}})
-    print(f"Boundary curve stored ({len(curve)} s)")
-    return 0
-
-
 async def _recognize_phase(set_run_id: str, *, slot_index: int) -> dict[str, int]:
     from worker.pipeline.recognize import recognize_segment_range, restore_set_context
 
@@ -880,7 +837,6 @@ async def _publish_phase(set_run_id: str) -> str | None:
             enriched_tracks=enriched_tracks,
             mix_info=mix_info,
         )
-        _attach_boundaries(set_run_id, set_payload)
         published_row = _publish_set_run_payload(
             set_run_id=set_run_id,
             payload=set_payload,
@@ -973,12 +929,42 @@ async def bootstrap_phase(set_run_id: str) -> dict[str, object]:
         return {}
 
 
+def _published_by_this_workflow(set_run_id: str) -> bool:
+    """True once another lane of this workflow run has published the set.
+
+    With in-job publishing the last lane to finish publishes straight away, so a
+    lane that starts late (a slow runner, a slow ffmpeg install) can find the
+    run already published. There is nothing left for it to do.
+    """
+    with suppress(Exception):
+        run_row = _load_run(set_run_id)
+        source_metadata = run_row.get("source_metadata") or {}
+        claim = source_metadata.get("inline_publish_claim") or {}
+        workflow_run_id = _workflow_run_id()
+        return bool(
+            run_row.get("published_set_id")
+            and run_row.get("status") == "completed"
+            and workflow_run_id
+            and str(claim.get("workflow_run_id") or "") == workflow_run_id
+        )
+    return False
+
+
 async def recognize_phase(set_run_id: str, *, slot_index: int) -> dict[str, int]:
+    idle = {"lease_count": 0, "recognized_count": 0}
+    if _published_by_this_workflow(set_run_id):
+        print("Set already published by another lane; nothing left for this lane")
+        return idle
     try:
         return await _recognize_phase(set_run_id, slot_index=slot_index)
     except RunCancelledError:
         _finish_cancelled(set_run_id)
-        return {"lease_count": 0, "recognized_count": 0}
+        return idle
+    except Exception:
+        if _published_by_this_workflow(set_run_id):
+            print("Set published by another lane while this lane was running; stopping")
+            return idle
+        raise
 
 
 async def publish_phase(set_run_id: str) -> str | None:
@@ -987,6 +973,34 @@ async def publish_phase(set_run_id: str) -> str | None:
     except RunCancelledError:
         _finish_cancelled(set_run_id)
         return None
+
+
+def claim_publish_phase(set_run_id: str, *, slot_index: int) -> bool:
+    """Ask whether this recognition lane is the one that publishes the set.
+
+    Only lanes of the workflow run that owns the set run can claim, and only once
+    every lease is completed. Losing lanes, or any error, leave publishing to the
+    workflow's separate publish job, which runs after every lane has finished.
+    """
+    workflow_run_id = _workflow_run_id()
+    if not workflow_run_id:
+        return False
+    try:
+        claimed = claim_inline_publish(set_run_id, workflow_run_id=workflow_run_id, slot_index=slot_index)
+    except Exception as error:  # noqa: BLE001 - the publish job is the fallback
+        print(f"Inline publish claim skipped: {type(error).__name__}")
+        return False
+    if claimed:
+        with suppress(Exception):
+            run_row = _load_run(set_run_id)
+            insert_worker_event(
+                submission_id=str(run_row["submission_id"]),
+                set_run_id=set_run_id,
+                event_type="set_run.publish.inline_claimed",
+                message="Last recognition lane claimed publishing",
+                details={"phase": "publish", "slot_index": slot_index, "workflow_run_id": workflow_run_id},
+            )
+    return claimed
 
 
 def finalize_phase(
@@ -1048,7 +1062,7 @@ def main() -> None:
     parser.add_argument("--set-run-id", required=True)
     parser.add_argument(
         "--phase",
-        choices=["bootstrap", "boundaries", "recognize", "publish", "finalize", "run"],
+        choices=["bootstrap", "boundaries", "recognize", "claim-publish", "publish", "finalize", "run"],
         default="run",
     )
     parser.add_argument("--slot-index", type=int)
@@ -1062,13 +1076,27 @@ def main() -> None:
         return
 
     if args.phase == "boundaries":
-        _boundaries_phase(args.set_run_id)
+        # Unknown-track splitting (N04) was removed on 2026-12-08: Russell's decision after
+        # it scored F1 0.17 / 0.27 (±15 s / ±30 s) against published tracklists. Kept as a
+        # no-op so an already-running caller that still asks for this phase exits cleanly.
+        print("Boundaries phase removed (Unknown-track splitting retired)")
         return
 
     if args.phase == "recognize":
         if args.slot_index is None:
             raise SystemExit("--slot-index is required for recognize phase")
         asyncio.run(recognize_phase(args.set_run_id, slot_index=args.slot_index))
+        return
+
+    if args.phase == "claim-publish":
+        if args.slot_index is None:
+            raise SystemExit("--slot-index is required for claim-publish phase")
+        claimed = claim_publish_phase(args.set_run_id, slot_index=args.slot_index)
+        output_path = os.getenv("GITHUB_OUTPUT")
+        if output_path:
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write(f"claimed={'true' if claimed else 'false'}\n")
+        print(f"Inline publish claimed: {claimed}")
         return
 
     if args.phase == "publish":

@@ -209,7 +209,9 @@ jobs:
       - bootstrap
     if: ${{ github.event.inputs.resume_mode != 'publish_only' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Each slot is a lane: it keeps its chunk and waits out Shazam cooldowns in
+    # place, up to GitHub's 6 h job limit (the session ends at 5 h 40 min).
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
@@ -226,6 +228,16 @@ jobs:
       # Shazam's 429 limit is per runner (per IP): a throttled slot backs off on
       # its own instead of freezing every slot of the run.
       SHARED_PROVIDER_COOLDOWN: "false"
+      # A lane's own cooldowns are always waited out in the job, never handed off.
+      IN_JOB_COOLDOWN_MAX_SECONDS: "21600"
+      # A throttled window gets up to 5 tries, 30 s (plus a few random seconds)
+      # apart; still throttled after the 5th, it goes back in the lane's queue
+      # as a normal window and a later pass gives it 5 more tries. Only the job
+      # deadline ends a lane; its unfinished batch then goes back to the queue.
+      # 30 s was tried on Dec 8, 2026 and was no faster: twice the throttled
+      # requests for the same time per window (see README), so 60 s stays.
+      THROTTLE_PASS_LADDER_SECONDS: "60,60,60,60,60"
+      THROTTLE_PASS_JITTER_SECONDS: "10"
       CONCURRENT_RECOGNITIONS: "2"
       RECOGNITION_SLOT_COUNT: ${{ needs.bootstrap.outputs.effective_slot_count }}
       LEASE_SIZE: ${{ needs.bootstrap.outputs.effective_lease_size }}
@@ -258,50 +270,40 @@ jobs:
       - name: Recognize lease slot
         run: python -m worker.jobs.process_set --phase recognize --set-run-id "${{ github.event.inputs.set_run_id }}" --slot-index "${{ matrix.slot_index }}"
 
-  # N04: Unknown-boundary probability curve from the prepared audio, beside
-  # recognition. Optional: a failure here only means no provisional boundaries.
-  boundaries:
-    needs:
-      - bootstrap
-    if: ${{ github.event.inputs.resume_mode != 'private_queue' && (github.event.inputs.private_enrichment_only != 'true' && (github.event.inputs.private_analysis != 'true' && github.event.inputs.resume_mode != 'publish_only' ) ) }}
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      DATABASE_URL_DIRECT: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_DATABASE_URL_DIRECT' || 'DEVELOPMENT_DATABASE_URL_DIRECT'] }}
-      APP_BASE_URL: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_APP_BASE_URL' || 'DEVELOPMENT_APP_BASE_URL'] }}
-      INTERNAL_WORKER_SHARED_SECRET: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'INTERNAL_WORKER_SHARED_SECRET' || 'DEVELOPMENT_INTERNAL_WORKER_SHARED_SECRET'] }}
-      WORKER_DEPLOYMENT_TARGET: ${{ (github.event.inputs.deployment_target == 'production') && 'production' || 'development' }}
-      WORKER_EXPECTED_PREVIEW_ORIGIN: https://dj-setlist-generator-git-preview-russell-algeos-projects.vercel.app
-      WORKER_VERCEL_OIDC_AUDIENCE: ${{ !(github.event.inputs.deployment_target == 'production') && format('https://github.com/{0}', github.repository_owner) || '' }}
-      ENABLE_CHECKPOINTS: "false"
-      FFMPEG_PORTABLE_DIR: ".runtime/ffmpeg"
-    steps:
-      - uses: actions/checkout@v4
+      # In-job publishing (Production): the lane that finishes last publishes the
+      # set on the runner it already holds, so a finished set never queues for a
+      # fresh runner behind other sets' lanes. One database claim lets exactly one
+      # lane through; every other lane exits here. The publish keys exist only in
+      # the publish step below, never in the recognition step above. Any failure
+      # here leaves the set to the separate publish job, which runs after every
+      # lane and does only bookkeeping when the set is already published.
+      - id: inline_publish_claim
+        name: Claim publishing if this is the last lane
+        if: ${{ success() && github.event.inputs.deployment_target == 'production' }}
+        continue-on-error: true
+        run: python -m worker.jobs.process_set --phase claim-publish --set-run-id "${{ github.event.inputs.set_run_id }}" --slot-index "${{ matrix.slot_index }}"
 
-      - name: Check callback isolation
-        run: python3 -m worker.callbacks --check
+      - name: Install publish dependencies
+        if: ${{ steps.inline_publish_claim.outputs.claimed == 'true' }}
+        continue-on-error: true
+        run: python -m pip install -r requirements-publish.txt
 
-      - name: Download prepared runtime
-        uses: actions/download-artifact@v4
-        with:
-          name: set-runtime-${{ github.event.inputs.set_run_id }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements-boundaries.txt
-
-      - name: Ensure ffmpeg
-        run: ./.github/scripts/ensure-ffmpeg.sh
-
-      - name: Install Python dependencies
-        run: python -m pip install -r requirements-recognize.txt -r requirements-boundaries.txt
-
-      - name: Unknown-boundary curve
-        run: python -m worker.jobs.process_set --phase boundaries --set-run-id "${{ github.event.inputs.set_run_id }}"
+      - name: Publish set run
+        if: ${{ steps.inline_publish_claim.outputs.claimed == 'true' }}
+        continue-on-error: true
+        env:
+          SET_LIST_ACTIVE_SET_RUN_ID: ${{ github.event.inputs.set_run_id }}
+          SET_LIST_RESUME_MODE: ${{ github.event.inputs.resume_mode }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REDIRECT_URI: ${{ secrets.SPOTIFY_REDIRECT_URI }}
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          DISCOGS_CONSUMER_KEY: ${{ secrets.DISCOGS_CONSUMER_KEY }}
+          DISCOGS_CONSUMER_SECRET: ${{ secrets.DISCOGS_CONSUMER_SECRET }}
+          ENABLE_DISCOGS: "true"
+          # Same rules as the publish job below.
+          CLUSTERING_PROFILE: offset_agreement
+        run: python -m worker.jobs.process_set --phase publish --set-run-id "${{ github.event.inputs.set_run_id }}"
 
   publish:
     permissions:
@@ -311,7 +313,6 @@ jobs:
     needs:
       - bootstrap
       - recognize
-      - boundaries
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

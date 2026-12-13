@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { createWorkerEvent } from "@/lib/jobs/internal";
 import { dispatchPendingWork } from "@/lib/jobs/dispatch";
 import { recoverStaleLeasesQuery, recoverStaleRunsQuery } from "./recovery-sql";
+import { enqueueWeeklyRefreshes } from "./weekly-refresh";
 
 const db = getDb();
 
@@ -32,12 +33,25 @@ export const runSchedulerRecovery = async () => {
     });
   }
 
+  // Queue weekly re-discovery for covered artists before dispatching, so a
+  // refresh goes out on this tick. A failure here must not block dispatch.
+  let weeklyRefresh: { id: string; artistName: string }[] = [];
+  try {
+    weeklyRefresh = await enqueueWeeklyRefreshes();
+  } catch (error) {
+    await createWorkerEvent({
+      eventType: "scheduler.weekly_refresh_failed",
+      message: error instanceof Error ? error.message : "Weekly refresh failed",
+    });
+  }
+
   const { artistDispatch, setDispatch } = await dispatchPendingWork();
 
   return {
     recoveredLeases,
     recoveredRuns,
     cleanup: cleanupCounts,
+    weeklyRefresh,
     artistDispatch,
     setDispatch,
   };

@@ -645,6 +645,9 @@ def _build_search_queries(search_names: Sequence[str], deep_soundcloud: Optional
 
     queries = [f"ytsearch{n}:{term}" for term in terms]
     queries += [f"scsearch{n}:{term}" for term in terms]
+    # Newest uploads first, so a re-run (the weekly refresh) sees fresh sets
+    # that relevance ranking would bury under an artist's older popular ones.
+    queries += [f'ytsearchdate{n}:"{search_name}"' for search_name in _unique_search_names(search_names)]
     if deep_soundcloud if deep_soundcloud is not None else _deep_soundcloud_enabled():
         for search_name in _unique_search_names(search_names):
             for term, limit in _DEEP_SOUNDCLOUD_QUERIES:

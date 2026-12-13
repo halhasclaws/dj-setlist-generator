@@ -389,6 +389,29 @@ The tool will:
 
 Limit the number of sets processed with `MAX_SETS_PER_ARTIST` in `.env`.
 
+### Weekly refresh of covered artists (web app)
+
+The 15-minute scheduler (`/api/internal/scheduler`, `apps/web/lib/jobs/weekly-refresh.ts`)
+re-runs public artist discovery for artists the site already covers, so their new sets get
+processed without a manual submission.
+
+- An artist is covered when an earlier public artist discovery for that name has at least one
+  completed set run. It is due when its latest discovery is older than `DISCOVERY_REFRESH_DAYS`
+  (default 7) and none is queued or running.
+- At most `DISCOVERY_REFRESH_MAX_ACTIVE` (default 2) public artist discoveries are queued or
+  running at once, counting manual ones, so the refresh never piles onto a busy queue. The
+  oldest due artists go first. An advisory lock stops two scheduler runs queueing the same artist.
+- The refresh copies the name and aliases of the artist's latest discovery. It is requested by
+  that discovery's requester when they are an admin, otherwise by the first admin, so the AI
+  review runs.
+- In a re-run the worker leaves out every source an earlier public discovery for the artist
+  already completed (by its main URL or any of its links) before the AI review, so only new
+  sets are reviewed and queued, and nothing is stored for the known ones. YouTube also gets a
+  newest-first search (`ytsearchdate`) per name, so fresh uploads aren't buried by older ones.
+- A re-run that finds nothing new ends `completed` with a `submission.discovery.no_new_sets`
+  event, not `failed`.
+- Turn it off with `DISCOVERY_WEEKLY_REFRESH=off` in the web app's environment.
+
 ## Utility Scripts
 
 ### backfill_html.py

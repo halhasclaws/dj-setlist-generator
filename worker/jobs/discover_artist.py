@@ -26,16 +26,21 @@ def _dispatch_pending() -> None:
     ).raise_for_status()
 
 
-def _prior_runs(artist_name: str, submission_id: str) -> tuple[set[str], list[discovery_review.Candidate]]:
-    """Sources cancelled for this artist before, and sets already accepted for them.
+def _prior_runs(
+    artist_name: str, submission_id: str
+) -> tuple[set[str], list[discovery_review.Candidate], set[str]]:
+    """Sources cancelled for this artist before, sets already accepted for them,
+    and every URL those accepted sets are known by.
 
     A source that was cancelled in an earlier discovery and never completed is
     skipped, so re-running discovery for an artist (to pick up new sets) does
-    not queue the wrong matches again.
+    not queue the wrong matches again. A source an earlier public discovery for
+    this artist already completed is left out before the AI review, so the
+    weekly refresh only reviews and queues sets that are new.
     """
     rows = fetch_all(
         """
-        select r.source_url, r.status, r.set_title, r.source_metadata
+        select r.source_url, r.status, r.set_title, r.source_metadata, s.visibility
         from ops.set_runs r
         join ops.submissions s on s.id = r.submission_id
         where lower(s.artist_name) = lower(%s)
@@ -49,6 +54,7 @@ def _prior_runs(artist_name: str, submission_id: str) -> tuple[set[str], list[di
     cancelled: set[str] = set()
     completed: set[str] = set()
     accepted: list[discovery_review.Candidate] = []
+    known: set[str] = set()
     for row in rows:
         url = row.get("source_url") or ""
         if row.get("status") == "completed":
@@ -56,6 +62,11 @@ def _prior_runs(artist_name: str, submission_id: str) -> tuple[set[str], list[di
             meta = row.get("source_metadata") or {}
             if not isinstance(meta, dict):
                 meta = {}
+            if row.get("visibility", "public") == "public":
+                known.add(url)
+                for link in meta.get("source_links") or []:
+                    if isinstance(link, dict) and link.get("url"):
+                        known.add(str(link["url"]))
             accepted.append(
                 discovery_review.Candidate(
                     title=row.get("set_title") or "",
@@ -67,7 +78,8 @@ def _prior_runs(artist_name: str, submission_id: str) -> tuple[set[str], list[di
             )
         else:
             cancelled.add(url)
-    return cancelled - completed, accepted
+    known.discard("")
+    return cancelled - completed, accepted, known
 
 
 def _ai_review_blocker(requester_is_admin: bool) -> str | None:
@@ -200,9 +212,17 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
                 )
             canonical_sets.append((candidate, canonical_url, canonical_source_links))
 
-        skip_urls, accepted = _prior_runs(artist_name, submission_id)
+        skip_urls, accepted, known_urls = _prior_runs(artist_name, submission_id)
         skipped = [entry for entry in canonical_sets if entry[1] in skip_urls]
         canonical_sets = [entry for entry in canonical_sets if entry[1] not in skip_urls]
+        # Sets an earlier discovery for this artist already processed need no
+        # second review or run; they are counted, not stored, to keep tables small.
+        already_known = [
+            entry
+            for entry in canonical_sets
+            if entry[1] in known_urls or any(str(link.get("url") or "") in known_urls for link in entry[2])
+        ]
+        canonical_sets = [entry for entry in canonical_sets if entry not in already_known]
 
         verdicts = None if review_blocker else _ai_review(
             submission_id,
@@ -303,6 +323,22 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
                     ),
                 )
 
+        if not sets and accepted:
+            # A re-run (such as the weekly refresh) for an artist the archive
+            # already covers: finding nothing new is a normal outcome.
+            message = (
+                f"No new sets ({len(already_known)} already in the archive, "
+                f"{len(skipped)} cancelled before, {len(rejected)} rejected by AI review)"
+            )
+            mark_submission(submission_id, status="completed")
+            insert_worker_event(
+                submission_id=submission_id,
+                event_type="submission.discovery.no_new_sets",
+                message=message,
+                details={"already_known": len(already_known), "skipped": len(skipped), "rejected": len(rejected)},
+            )
+            return
+
         if not sets:
             message = "No DJ sets discovered"
             if dropped:
@@ -388,8 +424,8 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
         insert_worker_event(
             submission_id=submission_id,
             event_type="submission.discovery.completed",
-            message=f"Queued {len(sets)} discovered sets",
-            details={"set_count": len(sets)},
+            message=f"Queued {len(sets)} discovered sets" + (f" ({len(already_known)} already in the archive)" if already_known else ""),
+            details={"set_count": len(sets), "already_known": len(already_known)},
         )
 
         # If all discovered sets were deduped (already published), finalise the submission

@@ -91,8 +91,51 @@ class DiscoveryFilterTests(_JobTestBase):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [
             _set('https://soundcloud.com/x/wrong'), _set('https://soundcloud.com/x/new'), _set('https://soundcloud.com/x/retried')]
         job.run('submission', requester_is_admin=True)
-        self.assertEqual(['https://soundcloud.com/x/new', 'https://soundcloud.com/x/retried'], self.queued_urls())
+        # 'retried' completed later, so it is already in the archive and not queued again.
+        self.assertEqual(['https://soundcloud.com/x/new'], self.queued_urls())
         self.assertEqual([('https://soundcloud.com/x/wrong', 'skipped', 'cancelled in an earlier discovery')], self.dropped())
+
+    def test_refresh_leaves_out_sets_already_processed_before_review(self):
+        Verdict = job.discovery_review.Verdict
+        self.mocks['fetch_all'].return_value = [
+            {'source_url': 'https://soundcloud.com/x/old', 'status': 'completed', 'set_title': 'Old', 'visibility': 'public',
+             'source_metadata': {'source_links': [{'url': 'https://www.youtube.com/watch?v=oldmirror'}]}},
+        ]
+        mirror = _set('https://www.youtube.com/watch?v=other')
+        mirror.source_links = [{'url': 'https://www.youtube.com/watch?v=oldmirror', 'platform': 'youtube'}]
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [
+            _set('https://soundcloud.com/x/old'), mirror, _set('https://soundcloud.com/x/fresh')]
+        with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
+             patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run', return_value=True), \
+             patch.object(job.discovery_review, 'build_profile', return_value={'profile': 'p', 'namesakes': []}), \
+             patch.object(job.discovery_review, 'review', return_value=[Verdict('keep', 'set', 'ok')]) as review:
+            job.run('submission', requester_is_admin=True)
+        reviewed = [c.url for c in review.call_args.args[2]]
+        self.assertEqual(['https://soundcloud.com/x/fresh'], reviewed)
+        self.assertEqual(['https://soundcloud.com/x/fresh'], self.queued_urls())
+
+    def test_refresh_with_nothing_new_completes_instead_of_failing(self):
+        self.mocks['fetch_all'].return_value = [
+            {'source_url': 'https://soundcloud.com/x/old', 'status': 'completed', 'set_title': 'Old',
+             'visibility': 'public', 'source_metadata': {}},
+        ]
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/old')]
+        job.run('submission', requester_is_admin=True)
+        self.mocks['mark_submission'].assert_called_with('submission', status='completed')
+        events = [call.kwargs.get('event_type') for call in self.mocks['insert_worker_event'].call_args_list]
+        self.assertIn('submission.discovery.no_new_sets', events)
+        self.assertEqual([], self.queued_urls())
+        self.mocks['_dispatch_pending'].assert_not_called()
+
+    def test_private_completed_runs_do_not_count_as_known(self):
+        self.mocks['fetch_all'].return_value = [
+            {'source_url': 'https://soundcloud.com/x/private', 'status': 'completed', 'set_title': 'P',
+             'visibility': 'private', 'source_metadata': {}},
+        ]
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/private')]
+        job.run('submission', requester_is_admin=True)
+        self.assertEqual(['https://soundcloud.com/x/private'], self.queued_urls())
 
     def test_ai_review_rejects_but_queues_unsure(self):
         Verdict = job.discovery_review.Verdict

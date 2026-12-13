@@ -91,6 +91,12 @@ class DjSetDiscoveryDedupTests(unittest.TestCase):
         self.assertTrue(any('"Motor City Drum Ensemble"' in query for query in queries))
         self.assertTrue(any('"Danilo Plessow"' in query for query in queries))
 
+    def test_build_search_queries_adds_newest_first_youtube_search(self):
+        queries = _build_search_queries(["Ben UFO", "Ben UFO"])
+
+        self.assertEqual(1, sum(q.startswith("ytsearchdate") for q in queries))
+        self.assertTrue(any(q.startswith("ytsearchdate") and q.endswith(':"Ben UFO"') for q in queries))
+
     def test_build_search_queries_adds_deep_soundcloud_searches(self):
         with patch.object(Config, "DISCOVERY_DEEP_SOUNDCLOUD", "true"):
             queries = _build_search_queries(["Fort Romeau"])

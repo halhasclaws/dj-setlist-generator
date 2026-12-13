@@ -1,14 +1,35 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-const mocks = vi.hoisted(() => ({ execute: vi.fn(), dispatch: vi.fn(), event: vi.fn() }));
+const mocks = vi.hoisted(() => ({ execute: vi.fn(), dispatch: vi.fn(), event: vi.fn(), refresh: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({ execute: mocks.execute }) }));
 vi.mock("@/lib/jobs/dispatch", () => ({ dispatchPendingWork: mocks.dispatch }));
 vi.mock("@/lib/jobs/internal", () => ({ createWorkerEvent: mocks.event }));
+vi.mock("./weekly-refresh", () => ({ enqueueWeeklyRefreshes: mocks.refresh }));
 import { runSchedulerRecovery } from "./scheduler";
 
 describe("scheduler recovery", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.refresh.mockResolvedValue([]);
+  });
+  it("queues weekly refreshes after cleanup and before dispatch", async () => {
+    const order: string[] = [];
+    mocks.execute.mockResolvedValue({ rows: [] });
+    mocks.refresh.mockImplementation(async () => { order.push("refresh"); return [{ id: "s1", artistName: "Ben UFO" }]; });
+    mocks.dispatch.mockImplementation(async () => { order.push("dispatch"); return { artistDispatch: [], setDispatch: [] }; });
+    const result = await runSchedulerRecovery();
+    expect(order).toEqual(["refresh", "dispatch"]);
+    expect(result.weeklyRefresh).toEqual([{ id: "s1", artistName: "Ben UFO" }]);
+  });
+  it("still dispatches when the weekly refresh fails", async () => {
+    mocks.execute.mockResolvedValue({ rows: [] });
+    mocks.refresh.mockRejectedValue(new Error("refresh broke"));
+    mocks.dispatch.mockResolvedValue({ artistDispatch: [], setDispatch: [] });
+    await runSchedulerRecovery();
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+    expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ eventType: "scheduler.weekly_refresh_failed" }));
+  });
   it("finishes recovery and cleanup before dispatching once", async () => {
     const order: string[] = [];
     mocks.execute

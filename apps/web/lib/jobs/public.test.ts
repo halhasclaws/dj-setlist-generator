@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildArtistSubmissionWorkflowSteps,
+  buildDiscoveryAiReview,
   buildRunWorkflowSteps,
   getRunDisplayStatus,
   getTimelineSummary,
@@ -149,5 +150,46 @@ describe("public submission helpers", () => {
       total: 12,
       label: "sets",
     });
+  });
+});
+
+describe("buildDiscoveryAiReview", () => {
+  const createdAt = new Date("2026-12-13T02:00:00Z");
+
+  it("returns the profile, namesakes and rejected candidates from a finished review", () => {
+    const review = buildDiscoveryAiReview(
+      {
+        eventType: "submission.discovery.reviewed",
+        message: "AI review rejected 1 of 3 candidates (0 after a second look)",
+        createdAt,
+        details: { profile: "Berlin techno DJ", namesakes: ["a folk singer"] },
+      },
+      [{ sourceTitle: "Folk night", sourceUrl: "https://example.com/folk", rejectionReason: "AI review: namesake: folk" }],
+    );
+    expect(review).toEqual({
+      status: "reviewed",
+      message: "AI review rejected 1 of 3 candidates (0 after a second look)",
+      createdAt: "2026-12-13T02:00:00.000Z",
+      profile: "Berlin techno DJ",
+      namesakes: ["a folk singer"],
+      rejected: [{ title: "Folk night", url: "https://example.com/folk", reason: "AI review: namesake: folk" }],
+    });
+  });
+
+  it("shows a skipped review without a profile", () => {
+    const review = buildDiscoveryAiReview(
+      { eventType: "submission.discovery.review_skipped", message: "AI review skipped: Claude usage unavailable", createdAt, details: null },
+      [],
+    );
+    expect(review?.status).toBe("skipped");
+    expect(review?.profile).toBeNull();
+    expect(review?.namesakes).toEqual([]);
+  });
+
+  it("returns null with no review event", () => {
+    expect(buildDiscoveryAiReview(undefined, [])).toBeNull();
+    expect(
+      buildDiscoveryAiReview({ eventType: "submission.discovery.started", message: "", createdAt, details: null }, []),
+    ).toBeNull();
   });
 });

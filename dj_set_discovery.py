@@ -41,8 +41,16 @@ class DiscoveredSet:
 class DjSetDiscoverer:
     """Discover DJ sets for an artist using yt-dlp search."""
 
-    def __init__(self, artist_manager, search_names: Optional[Sequence[str]] = None):
+    def __init__(
+        self,
+        artist_manager,
+        search_names: Optional[Sequence[str]] = None,
+        deep_soundcloud: Optional[bool] = None,
+    ):
         self._artist_name = artist_manager.artist_name
+        # None = decide from config; the discover job passes False when the
+        # AI review can't run for this submission (not admin, out of usage).
+        self._deep_soundcloud = deep_soundcloud
         self._cache_dir = artist_manager.checkpoint_dir
         self._search_names = _unique_search_names(search_names or [self._artist_name])
 
@@ -66,7 +74,7 @@ class DjSetDiscoverer:
                 return sets
             print("  Ignoring cached discovery results because the alias set changed")
 
-        queries = _build_search_queries(self._search_names)
+        queries = _build_search_queries(self._search_names, deep_soundcloud=self._deep_soundcloud)
 
         print(f"  Searching YouTube & SoundCloud for DJ sets by '{self._artist_name}'...")
         if len(self._search_names) > 1:
@@ -627,7 +635,7 @@ def _deep_soundcloud_enabled() -> bool:
     return setting == "true"
 
 
-def _build_search_queries(search_names: Sequence[str]) -> list[str]:
+def _build_search_queries(search_names: Sequence[str], deep_soundcloud: Optional[bool] = None) -> list[str]:
     """Build the list of yt-dlp search queries for an artist and aliases."""
     n = Config.DISCOVERY_RESULTS_PER_QUERY
     terms: list[str] = []
@@ -637,7 +645,7 @@ def _build_search_queries(search_names: Sequence[str]) -> list[str]:
 
     queries = [f"ytsearch{n}:{term}" for term in terms]
     queries += [f"scsearch{n}:{term}" for term in terms]
-    if _deep_soundcloud_enabled():
+    if deep_soundcloud if deep_soundcloud is not None else _deep_soundcloud_enabled():
         for search_name in _unique_search_names(search_names):
             for term, limit in _DEEP_SOUNDCLOUD_QUERIES:
                 queries.append(f'scsearch{limit}:"{search_name}"' + (f" {term}" if term else ""))

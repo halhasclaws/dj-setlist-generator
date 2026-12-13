@@ -189,7 +189,7 @@ NTFY_TOPIC=                           # Set to your ntfy.sh topic to enable push
 DISCOVERY_RESULTS_PER_QUERY=20        # Results fetched per search query
 MIN_SET_DURATION_MINUTES=20           # Minimum set duration to include
 MAX_SETS_PER_ARTIST=0                 # Max sets per artist (0 = no limit)
-DISCOVERY_AI_REVIEW=auto              # auto = AI review when the claude CLI is installed, off = never
+DISCOVERY_AI_REVIEW=auto              # auto = AI review for admin submissions when Claude is usable, off = never
 DISCOVERY_DEEP_SOUNDCLOUD=auto        # deeper SoundCloud searches; auto = only when the AI review runs
 DISCOVERY_PROFILE_MODEL=sonnet        # writes the artist profile the review judges against
 DISCOVERY_REVIEW_MODEL=haiku          # judges every candidate
@@ -362,10 +362,19 @@ The tool will:
 3. AI review (when the `claude` CLI is installed): Sonnet writes a short profile of the artist,
    Haiku judges each candidate against it (keep, reject or unsure), and Opus takes a second
    look at the ones Haiku is unsure about. Rejected candidates (namesakes, talks, single tracks,
-   other people's mixes) are dropped; unsure ones stay queued for review. In the GitHub
-   `discover-artist` workflow this runs on the `ANTHROPIC_API_KEY` secret, about $0.13 per
-   1,000 candidates. A Dec 2026 backtest on 1,433 labelled candidates caught 96% of wrong sets
-   and rejected 4 of 1,181 real ones.
+   other people's mixes) are dropped; unsure ones stay queued for review. A Dec 2026 backtest
+   on 1,433 labelled candidates caught 96% of wrong sets and rejected 4 of 1,181 real ones.
+   - In the GitHub `discover-artist` workflow the review runs on a Claude subscription token
+     (`CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`), so it counts against the
+     plan's usage rather than a per-call bill.
+   - It only runs for submissions an app admin made (`authn.user_profiles.is_admin` of the
+     submission's requester). Everyone else gets discovery without the review or the deep
+     SoundCloud searches.
+   - Before discovery, two tiny Claude calls check the plan still has usage. If they fail
+     (out of usage, expired token), discovery runs without the review instead of failing.
+     The submission's events say why the review was skipped or failed.
+   - Admins see the artist profile, the namesakes and the rejected candidates in a
+     "Discovery AI review" panel on the submission page.
 4. Process each set through the full pipeline
 5. Generate a combined artist summary (`artist_summary.md`, `artist_summary.html`)
 

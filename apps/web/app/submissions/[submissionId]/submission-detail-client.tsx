@@ -310,6 +310,46 @@ export function SubmissionDetailClient({
         </section>
       ) : null}
 
+      {detail.aiReview ? (
+        <section className={operatorUiStyles.factPanel} aria-label="Discovery AI review">
+          <div className={operatorUiStyles.label}>Discovery AI review (admins only)</div>
+          <p className={operatorUiStyles.muted}>
+            {detail.aiReview.message} · {formatTimestamp(detail.aiReview.createdAt)}
+          </p>
+          {detail.aiReview.profile ? (
+            <details open>
+              <summary>Artist profile</summary>
+              <p style={{ whiteSpace: "pre-wrap" }}>{detail.aiReview.profile}</p>
+            </details>
+          ) : null}
+          {detail.aiReview.namesakes.length > 0 ? (
+            <details>
+              <summary>Namesakes to drop ({detail.aiReview.namesakes.length})</summary>
+              <ul>
+                {detail.aiReview.namesakes.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {detail.aiReview.rejected.length > 0 ? (
+            <details>
+              <summary>Rejected candidates ({detail.aiReview.rejected.length})</summary>
+              <ul>
+                {detail.aiReview.rejected.map((row) => (
+                  <li key={row.url}>
+                    <a href={row.url} rel="noreferrer" target="_blank">
+                      {row.title || row.url}
+                    </a>
+                    {row.reason ? ` · ${row.reason.replace(/^AI review: /, "")}` : null}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </section>
+      ) : null}
+
       {detail.submission.mode === "artist" && detail.workflowSteps ? (
         <section className={styles.workflowPanel}>
           <div className={operatorUiStyles.label}>Submission Timeline</div>

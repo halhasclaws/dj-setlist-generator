@@ -80,3 +80,23 @@ class ReviewEscalationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CanRunTests(unittest.TestCase):
+    def test_false_when_cli_missing(self):
+        with patch.object(dr, "available", return_value=False), \
+             patch.object(dr, "_run_claude") as run:
+            self.assertFalse(dr.can_run())
+        run.assert_not_called()
+
+    def test_false_when_a_probe_call_fails(self):
+        with patch.object(dr, "available", return_value=True), \
+             patch.object(dr, "_run_claude", side_effect=RuntimeError("usage limit reached")):
+            self.assertFalse(dr.can_run())
+
+    def test_true_when_probes_pass(self):
+        with patch.object(dr, "available", return_value=True), \
+             patch.object(dr, "_run_claude", return_value={"ok": True}) as run:
+            self.assertTrue(dr.can_run())
+        models = [call.args[2] for call in run.call_args_list]
+        self.assertEqual(list(dict.fromkeys([dr.PROFILE_MODEL, dr.REVIEW_MODEL])), models)

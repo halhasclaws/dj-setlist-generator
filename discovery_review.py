@@ -12,8 +12,10 @@ module asks Claude, through the `claude` CLI, to
 Candidates the review model is unsure about go to a stronger model
 (ESCALATE_MODEL) for a second look.
 
-The CLI runs on whatever login it has: ANTHROPIC_API_KEY in CI (pay per use),
-or a Claude login on a signed-in machine.
+The CLI runs on whatever login it has: in CI that is Russell's Claude
+subscription (CLAUDE_CODE_OAUTH_TOKEN), so calls count against the plan's usage
+instead of being billed per call. can_run() checks that the plan still has
+usage before a discovery leans on the review.
 """
 from __future__ import annotations
 
@@ -82,6 +84,27 @@ def available() -> bool:
     return shutil.which(CLAUDE_BIN) is not None
 
 
+_PROBE_SCHEMA = {
+    "type": "object",
+    "properties": {"ok": {"type": "boolean"}},
+    "required": ["ok"],
+}
+
+
+def can_run() -> bool:
+    """True when the CLI is installed and a tiny call to each model the review
+    needs goes through. False when the plan is out of usage, the login is
+    missing or expired, or anything else stops the call."""
+    if not available():
+        return False
+    for model in dict.fromkeys([PROFILE_MODEL, REVIEW_MODEL]):
+        try:
+            _run_claude('Reply with {"ok": true}.', _PROBE_SCHEMA, model, timeout=120)
+        except Exception:
+            return False
+    return True
+
+
 @dataclass
 class Candidate:
     title: str
@@ -98,7 +121,9 @@ class Verdict:
     reason: str
 
 
-def _run_claude(prompt: str, schema: dict, model: str, tools: Sequence[str] = ()) -> dict:
+def _run_claude(
+    prompt: str, schema: dict, model: str, tools: Sequence[str] = (), timeout: int = 600
+) -> dict:
     cmd = [
         CLAUDE_BIN, "-p", prompt,
         "--model", model,
@@ -113,7 +138,7 @@ def _run_claude(prompt: str, schema: dict, model: str, tools: Sequence[str] = ()
     # CLI cannot use SOCKS, so drop SOCKS proxies and keep any HTTP proxy.
     env = {k: v for k, v in os.environ.items()
            if not (k.lower() in ("https_proxy", "http_proxy", "all_proxy") and v.lower().startswith("socks"))}
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env)
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
     if res.returncode != 0:
         raise RuntimeError(f"claude CLI failed: {res.stderr.strip()[-400:] or res.stdout.strip()[-400:]}")
     out = json.loads(res.stdout)

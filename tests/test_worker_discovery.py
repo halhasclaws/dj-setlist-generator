@@ -20,7 +20,8 @@ class _JobTestBase(unittest.TestCase):
         self.mocks['fetch_all'].return_value = []
         self.stack.enter_context(patch.object(Config, 'DISCOVERY_AI_REVIEW', 'off'))
         self.mocks['fetch_one'].side_effect = [
-            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': ['Alias'], 'max_sets_override': 1},
+            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': ['Alias'], 'max_sets_override': 1,
+             'requester_is_admin': True},
             {'count': 1},
         ]
         self.original_limit = Config.MAX_SETS_PER_ARTIST
@@ -100,6 +101,7 @@ class DiscoveryFilterTests(_JobTestBase):
             _set('https://soundcloud.com/x/a'), _set('https://soundcloud.com/x/b'), _set('https://soundcloud.com/x/c')]
         with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
              patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run', return_value=True), \
              patch.object(job.discovery_review, 'build_profile', return_value={'profile': 'p', 'namesakes': []}) as profile, \
              patch.object(job.discovery_review, 'review', return_value=[
                  Verdict('keep', 'set', 'ok'), Verdict('reject', 'namesake', 'folk singer'), Verdict('unsure', 'other', '?')]):
@@ -113,6 +115,7 @@ class DiscoveryFilterTests(_JobTestBase):
             _set('https://soundcloud.com/x/a'), _set('https://soundcloud.com/x/b')]
         with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
              patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run', return_value=True), \
              patch.object(job.discovery_review, 'build_profile', side_effect=RuntimeError('CLI not logged in')):
             job.run('submission')
         self.assertEqual(['https://soundcloud.com/x/a', 'https://soundcloud.com/x/b'], self.queued_urls())
@@ -127,3 +130,56 @@ class DiscoveryFilterTests(_JobTestBase):
             job.run('submission')
         review.assert_not_called()
         self.assertEqual(['https://soundcloud.com/x/a'], self.queued_urls())
+
+    def skipped_reason(self):
+        return [call.kwargs.get('message') for call in self.mocks['insert_worker_event'].call_args_list
+                if call.kwargs.get('event_type') == 'submission.discovery.review_skipped']
+
+    def deep_flag(self):
+        return self.mocks['DjSetDiscoverer'].call_args.kwargs['deep_soundcloud']
+
+    def test_review_and_deep_searches_run_for_an_admin(self):
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/a')]
+        with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
+             patch.object(Config, 'DISCOVERY_DEEP_SOUNDCLOUD', 'auto'), \
+             patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run', return_value=True), \
+             patch.object(job.discovery_review, 'build_profile', return_value={'profile': 'p', 'namesakes': []}), \
+             patch.object(job.discovery_review, 'review', return_value=[job.discovery_review.Verdict('keep', 'set', 'ok')]) as review:
+            job.run('submission')
+        review.assert_called_once()
+        self.assertTrue(self.deep_flag())
+        self.assertEqual([], self.skipped_reason())
+
+    def test_non_admin_gets_no_review_and_no_deep_searches(self):
+        self.mocks['fetch_one'].side_effect = [
+            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': [], 'max_sets_override': 1,
+             'requester_is_admin': False},
+            {'count': 1},
+        ]
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/a')]
+        with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
+             patch.object(Config, 'DISCOVERY_DEEP_SOUNDCLOUD', 'auto'), \
+             patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run') as can_run, \
+             patch.object(job.discovery_review, 'review') as review:
+            job.run('submission')
+        can_run.assert_not_called()  # no Claude call at all for non-admins
+        review.assert_not_called()
+        self.assertFalse(self.deep_flag())
+        self.assertEqual(['AI review skipped: requester is not an admin'], self.skipped_reason())
+        self.assertEqual(['https://soundcloud.com/x/a'], self.queued_urls())
+
+    def test_out_of_usage_runs_without_the_review(self):
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/a')]
+        with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
+             patch.object(Config, 'DISCOVERY_DEEP_SOUNDCLOUD', 'auto'), \
+             patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run', return_value=False), \
+             patch.object(job.discovery_review, 'review') as review:
+            job.run('submission')
+        review.assert_not_called()
+        self.assertFalse(self.deep_flag())
+        self.assertEqual(['AI review skipped: Claude usage unavailable'], self.skipped_reason())
+        self.assertEqual(['https://soundcloud.com/x/a'], self.queued_urls())
+        self.mocks['_dispatch_pending'].assert_called_once()

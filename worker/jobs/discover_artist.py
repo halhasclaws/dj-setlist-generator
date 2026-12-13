@@ -70,6 +70,24 @@ def _prior_runs(artist_name: str, submission_id: str) -> tuple[set[str], list[di
     return cancelled - completed, accepted
 
 
+def _ai_review_blocker(requester_is_admin: bool) -> str | None:
+    """Why the AI review can't run for this submission, or None when it can.
+
+    The review runs on Russell's Claude subscription, so only submissions an
+    app admin made get it. When the plan is out of usage, discovery runs the
+    way it did before the review existed instead of failing.
+    """
+    if Config.DISCOVERY_AI_REVIEW == "off":
+        return "turned off"
+    if not requester_is_admin:
+        return "requester is not an admin"
+    if not discovery_review.available():
+        return "claude CLI not installed"
+    if not discovery_review.can_run():
+        return "Claude usage unavailable"
+    return None
+
+
 def _ai_review(
     submission_id: str,
     artist_name: str,
@@ -78,14 +96,7 @@ def _ai_review(
     accepted: list[discovery_review.Candidate],
 ) -> list[discovery_review.Verdict] | None:
     """Ask Claude which candidates are this artist's sets. None means no review ran."""
-    if Config.DISCOVERY_AI_REVIEW == "off" or not candidates:
-        return None
-    if not discovery_review.available():
-        insert_worker_event(
-            submission_id=submission_id,
-            event_type="submission.discovery.review_skipped",
-            message="AI review skipped: claude CLI not installed",
-        )
+    if not candidates:
         return None
     try:
         profile = discovery_review.build_profile(
@@ -114,9 +125,11 @@ def _ai_review(
 def run(submission_id: str) -> None:
     submission = fetch_one(
         """
-        select id, artist_name, artist_aliases, max_sets_override
-        from ops.submissions
-        where id = %s
+        select s.id, s.artist_name, s.artist_aliases, s.max_sets_override,
+               coalesce(p.is_admin, false) as requester_is_admin
+        from ops.submissions s
+        left join authn.user_profiles p on p.user_id = s.requested_by
+        where s.id = %s
         """,
         (submission_id,),
     )
@@ -138,13 +151,28 @@ def run(submission_id: str) -> None:
     )
     mark_submission(submission_id, status="running")
 
+    review_blocker = _ai_review_blocker(bool(submission.get("requester_is_admin")))
+    if review_blocker and Config.DISCOVERY_AI_REVIEW != "off":
+        insert_worker_event(
+            submission_id=submission_id,
+            event_type="submission.discovery.review_skipped",
+            message=f"AI review skipped: {review_blocker}",
+        )
+    # The deep SoundCloud searches pull in many wrong sets, so in auto mode they
+    # only run when the review will be there to filter them.
+    deep_soundcloud = Config.DISCOVERY_DEEP_SOUNDCLOUD == "true" or (
+        Config.DISCOVERY_DEEP_SOUNDCLOUD == "auto" and review_blocker is None
+    )
+
     original_max_sets = Config.MAX_SETS_PER_ARTIST
     try:
         if submission.get("max_sets_override"):
             Config.MAX_SETS_PER_ARTIST = int(submission["max_sets_override"])
 
         artist_manager = ArtistManager(artist_name)
-        sets = DjSetDiscoverer(artist_manager=artist_manager, search_names=search_names).discover()
+        sets = DjSetDiscoverer(
+            artist_manager=artist_manager, search_names=search_names, deep_soundcloud=deep_soundcloud
+        ).discover()
         canonical_sets = []
         for candidate in sets:
             canonical_url = resolve_canonical_source_url(candidate.url)
@@ -177,7 +205,7 @@ def run(submission_id: str) -> None:
         skipped = [entry for entry in canonical_sets if entry[1] in skip_urls]
         canonical_sets = [entry for entry in canonical_sets if entry[1] not in skip_urls]
 
-        verdicts = _ai_review(
+        verdicts = None if review_blocker else _ai_review(
             submission_id,
             artist_name,
             search_names[1:],

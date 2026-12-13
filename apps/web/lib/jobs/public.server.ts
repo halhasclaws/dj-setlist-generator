@@ -5,7 +5,7 @@ import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { readableSubmissionPredicate } from "@/lib/archive/access-policy";
 import type { SessionActor } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { setRuns, submissions, workerEvents } from "@/lib/db/schema";
+import { discoveryCandidates, setRuns, submissions, workerEvents } from "@/lib/db/schema";
 import { setRunRetryAttemptLimit } from "./policy";
 import {
   buildArtistSubmissionWorkflowSteps,
@@ -17,6 +17,8 @@ import {
   type PublicSubmissionFilter,
   type SubmissionActionSummary,
   type SubmissionCountsDto,
+  buildDiscoveryAiReview,
+  discoveryAiReviewEventTypes,
   type SubmissionDetailDto,
   type SubmissionListItemDto,
   type SubmissionRunActionSummary,
@@ -438,6 +440,41 @@ export const serializeSubmissionDetail = (
   };
 };
 
+// The review event is written early in discovery, so with many runs it falls
+// out of the 50 latest events; read it (and the rejected candidates) directly.
+const getDiscoveryAiReview = async (submissionId: string) => {
+  const [event] = await db
+    .select({
+      eventType: workerEvents.eventType,
+      message: workerEvents.message,
+      createdAt: workerEvents.createdAt,
+      details: workerEvents.details,
+    })
+    .from(workerEvents)
+    .where(
+      and(
+        eq(workerEvents.submissionId, submissionId),
+        inArray(workerEvents.eventType, [...discoveryAiReviewEventTypes]),
+      ),
+    )
+    .orderBy(desc(workerEvents.createdAt))
+    .limit(1);
+  if (!event) {
+    return null;
+  }
+  const rejected = await db
+    .select({
+      sourceTitle: discoveryCandidates.sourceTitle,
+      sourceUrl: discoveryCandidates.sourceUrl,
+      rejectionReason: discoveryCandidates.rejectionReason,
+    })
+    .from(discoveryCandidates)
+    .where(and(eq(discoveryCandidates.submissionId, submissionId), eq(discoveryCandidates.status, "rejected")))
+    .orderBy(discoveryCandidates.sourceTitle)
+    .limit(1000);
+  return buildDiscoveryAiReview(event, rejected);
+};
+
 export const getPublicSubmissionDetail = async (submissionId: string, actor: SessionActor) => {
   const detail = await getSubmissionDetail(submissionId, actor);
   if (!detail) {
@@ -483,7 +520,11 @@ export const getPublicSubmissionDetail = async (submissionId: string, actor: Ses
     runEventsByRun.set(event.setRunId, [event]);
   }
 
-  return serializeSubmissionDetail(detail, runEventsByRun);
+  const serialized = serializeSubmissionDetail(detail, runEventsByRun);
+  if (actor.isAdmin && detail.submission.mode === "artist") {
+    serialized.aiReview = await getDiscoveryAiReview(submissionId);
+  }
+  return serialized;
 };
 
 export const getPublicSubmissionRunEventsPage = async ({

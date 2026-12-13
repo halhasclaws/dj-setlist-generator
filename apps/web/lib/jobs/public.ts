@@ -119,6 +119,17 @@ export type SubmissionListItemDto = {
   hasActiveWork: boolean;
 };
 
+export type DiscoveryAiReviewDto = {
+  /** reviewed, skipped or failed */
+  status: "reviewed" | "skipped" | "failed";
+  message: string;
+  createdAt: string;
+  /** The artist profile the review judged candidates against. */
+  profile: string | null;
+  namesakes: string[];
+  rejected: Array<{ title: string | null; url: string; reason: string | null }>;
+};
+
 export type SubmissionDetailDto = {
   submission: {
     id: string;
@@ -130,6 +141,7 @@ export type SubmissionDetailDto = {
     createdAt: string;
     updatedAt: string;
   };
+
   counts: SubmissionCountsDto;
   actions: SubmissionActionSummary;
   totalHits: number;
@@ -141,6 +153,42 @@ export type SubmissionDetailDto = {
   discoveryCandidateCount: number;
   workflowSteps: WorkflowStepDto[] | null;
   runs: SubmissionRunDto[];
+  /** Admins only: the discovery AI review, with its artist profile. */
+  aiReview?: DiscoveryAiReviewDto | null;
+};
+
+const aiReviewStatusByEventType = {
+  "submission.discovery.reviewed": "reviewed",
+  "submission.discovery.review_skipped": "skipped",
+  "submission.discovery.review_failed": "failed",
+} as const;
+
+export const discoveryAiReviewEventTypes = Object.keys(aiReviewStatusByEventType);
+
+export const buildDiscoveryAiReview = (
+  event: { eventType: string; message: string; createdAt: Date; details: unknown } | undefined,
+  rejected: Array<{ sourceTitle: string | null; sourceUrl: string; rejectionReason: string | null }>,
+): DiscoveryAiReviewDto | null => {
+  if (!event) {
+    return null;
+  }
+  const status = aiReviewStatusByEventType[event.eventType as keyof typeof aiReviewStatusByEventType];
+  if (!status) {
+    return null;
+  }
+  const details = (event.details ?? {}) as { profile?: unknown; namesakes?: unknown };
+  return {
+    status,
+    message: event.message,
+    createdAt: event.createdAt.toISOString(),
+    profile: typeof details.profile === "string" ? details.profile : null,
+    namesakes: Array.isArray(details.namesakes) ? details.namesakes.map(String) : [],
+    rejected: rejected.map((row) => ({
+      title: row.sourceTitle,
+      url: row.sourceUrl,
+      reason: row.rejectionReason,
+    })),
+  };
 };
 
 const timelineEventSummaries: Record<string, string> = {
@@ -149,6 +197,9 @@ const timelineEventSummaries: Record<string, string> = {
   "submission.discovery.completed": "Discovery completed",
   "submission.discovery.empty": "No sets discovered",
   "submission.discovery.failed": "Discovery failed",
+  "submission.discovery.reviewed": "AI review finished",
+  "submission.discovery.review_skipped": "AI review skipped",
+  "submission.discovery.review_failed": "AI review failed",
   "submission.retried": "Failed sets retried",
   "submission.cancel_requested": "Cancellation requested",
   "set_run.dispatch": "Set processing started",

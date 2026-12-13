@@ -105,6 +105,14 @@ class DjSetDiscoveryDedupTests(unittest.TestCase):
             queries = _build_search_queries(["Fort Romeau"])
         self.assertFalse(any(q.startswith("scsearch200") for q in queries))
 
+    def test_deep_soundcloud_flag_overrides_config(self):
+        with patch.object(Config, "DISCOVERY_DEEP_SOUNDCLOUD", "auto"), \
+             patch("discovery_review.available", return_value=True):
+            off = _build_search_queries(["Fort Romeau"], deep_soundcloud=False)
+            on = _build_search_queries(["Fort Romeau"], deep_soundcloud=True)
+        self.assertFalse(any(q.startswith("scsearch200") for q in off))
+        self.assertIn('scsearch200:"Fort Romeau"', on)
+
     def test_near_duplicate_dedup_strips_alias_tokens(self):
         discovered_sets = [
             DiscoveredSet(

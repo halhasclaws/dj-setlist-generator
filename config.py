@@ -30,7 +30,7 @@ class Config:
     # many more real sets but also more wrong ones, so auto runs them only when the AI
     # review below can run too. true / false force them on or off.
     DISCOVERY_DEEP_SOUNDCLOUD = os.getenv('DISCOVERY_DEEP_SOUNDCLOUD', 'auto').lower()
-    # AI review of discovery candidates: auto = run when the claude CLI is installed, off = never.
+    # AI review of discovery candidates: auto = run for admin submissions when Claude is usable, off = never.
     DISCOVERY_AI_REVIEW = os.getenv('DISCOVERY_AI_REVIEW', 'auto').lower()
     
     # Feature Toggles

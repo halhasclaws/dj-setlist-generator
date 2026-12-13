@@ -381,7 +381,8 @@ The tool will:
    - Groups and members are kept apart. The profile lists a group's members (and their solo
      projects), or a solo artist's groups, as related acts instead of aliases, and the review
      rejects a set billed as a related act (kind `related`). So a Jump Source discovery doesn't
-     keep Priori's solo sets, and a Priori discovery doesn't keep Jump Source sets.
+     keep Priori's solo sets, and a Priori discovery doesn't keep Jump Source sets. If the model
+     still lists a related act as an alias, the code drops it from "Performs as".
    - When discovery runs again for a submission, rejected and skipped candidates it doesn't
      find again stay on record, so the panel still shows what was dropped and why.
 4. Process each set through the full pipeline

@@ -104,10 +104,13 @@ const requeueSetRunForFullRecovery = async (
   }));
   if (requeued.rows.length === 0) return false;
 
+  // "running", not "queued": a queued artist submission is picked up again by
+  // ops.claim_next_artist_submission, which would re-run the whole discovery
+  // (and its AI review) every time one of its sets is requeued.
   await db
     .update(submissions)
     .set({
-      status: "queued",
+      status: "running",
       errorSummary: null,
       completedAt: null,
       updatedAt: now,

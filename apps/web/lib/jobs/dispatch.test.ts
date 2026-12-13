@@ -376,6 +376,9 @@ describe("set workflow finalization during rollout", () => {
     expect(query.sql).toContain("awaiting_dispatch");
     expect(query.params).toContain("publishing_committed");
     expect(mockedDb.delete).not.toHaveBeenCalled();
+    // A queued artist submission would be claimed again and re-run discovery.
+    expect(updateSet).toHaveBeenCalledWith(expect.objectContaining({ status: "running" }));
+    expect(updateSet).not.toHaveBeenCalledWith(expect.objectContaining({ status: "queued" }));
   });
   it("does not dispatch publish recovery if cancellation wins its claim", async () => {
     prepare({}, true);

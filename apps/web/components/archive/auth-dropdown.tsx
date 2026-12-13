@@ -49,6 +49,7 @@ export function AuthDropdown() {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const [spotifyConnected, setSpotifyConnected] = useState<boolean | null>(null);
+  const [newSetsUnread, setNewSetsUnread] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const sessionUserEmail = session?.user?.email;
 
@@ -83,6 +84,23 @@ export function AuthDropdown() {
           setSpotifyConnected(false);
         }
       });
+
+    return () => controller.abort();
+  }, [open, sessionUserEmail]);
+
+  // Unread count for the New sets inbox, shown only inside the menu (nothing
+  // on the avatar, so it stays quiet). Refreshed each time the menu opens.
+  useEffect(() => {
+    if (!sessionUserEmail) {
+      setNewSetsUnread(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch("/api/archive/set-reads", { cache: "no-store", signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { unreadCount?: number } | null) => setNewSetsUnread(data?.unreadCount ?? null))
+      .catch(() => undefined);
 
     return () => controller.abort();
   }, [open, sessionUserEmail]);
@@ -164,6 +182,20 @@ export function AuthDropdown() {
                 + Connect
               </button>
             )}
+          </div>
+
+          <div className={styles.menuRow}>
+            <span className={styles.menuLabel}>
+              New sets
+              {newSetsUnread ? <span className={styles.unreadCount}>{newSetsUnread} unread</span> : null}
+            </span>
+            <Link
+              className={styles.menuAction}
+              href="/new-sets"
+              onClick={() => setOpen(false)}
+            >
+              View →
+            </Link>
           </div>
 
           <div className={styles.menuRow}>

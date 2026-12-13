@@ -1,0 +1,367 @@
+.page {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 20px 16px 64px;
+  color: #ededed;
+}
+
+.topRow {
+  align-items: flex-end;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 22px;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.subtitle {
+  color: #a3a3a3;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.markAll {
+  background: none;
+  border: 0;
+  color: #a3a3a3;
+  cursor: pointer;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+  padding: 10px 0 2px 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.markAll:hover {
+  color: #ededed;
+}
+
+.hint {
+  color: #7a7a7a;
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+
+.error {
+  color: rgb(255 165 90);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.empty {
+  color: #a3a3a3;
+  margin-top: 16px;
+}
+
+.week {
+  margin-top: 22px;
+}
+
+.weekRow {
+  align-items: baseline;
+  border-bottom: 1px solid var(--line, #262626);
+  color: #a3a3a3;
+  display: flex;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+  justify-content: space-between;
+  letter-spacing: 0.08em;
+  padding: 4px 0 6px;
+}
+
+.weekLabel {
+  color: #ededed;
+  font-weight: 700;
+}
+
+.stackGrid {
+  display: grid;
+  gap: 18px 28px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  margin-top: 12px;
+}
+
+.stackBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 460px;
+  min-width: 0;
+}
+
+.artistRow {
+  align-items: baseline;
+  display: flex;
+  font-size: 15px;
+  font-weight: 700;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.artistName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artistUnread {
+  color: var(--lime, #d8ff5a);
+  flex: none;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* The stack: up to three cards, the ones behind peeking out above. */
+.stack {
+  aspect-ratio: 2 / 1;
+  margin-top: 14px;
+  position: relative;
+}
+
+.layer {
+  inset: 0;
+  position: absolute;
+  transition:
+    transform 220ms ease,
+    opacity 220ms ease,
+    top 220ms ease,
+    left 220ms ease,
+    right 220ms ease,
+    filter 220ms ease;
+}
+
+.depth0 {
+  z-index: 3;
+}
+
+.depth1 {
+  bottom: 7px;
+  left: 10px;
+  pointer-events: none;
+  right: 10px;
+  top: -7px;
+  z-index: 2;
+}
+
+.depth2 {
+  bottom: 14px;
+  left: 20px;
+  pointer-events: none;
+  right: 20px;
+  top: -14px;
+  z-index: 1;
+}
+
+.depth1 .card,
+.depth2 .card {
+  filter: brightness(0.55);
+}
+
+.topCard {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.leaving {
+  pointer-events: none;
+}
+
+.enterFront {
+  animation: enterFront 220ms ease;
+}
+
+@keyframes enterFront {
+  from {
+    opacity: 0;
+    transform: translateX(-40%) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cardLink {
+  color: inherit;
+  display: block;
+  height: 100%;
+  text-decoration: none;
+  -webkit-user-drag: none;
+}
+
+.card {
+  background: linear-gradient(140deg, #24222c 0%, #121212 55%, #0b0b0b 100%);
+  border: 1px solid #2a2a2a;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.cardImage {
+  filter: grayscale(18%);
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+}
+
+.noImage {
+  color: #5d5d5d;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 10px;
+  left: 12px;
+  letter-spacing: 0.1em;
+  position: absolute;
+  top: 10px;
+}
+
+.band {
+  background: rgb(14 14 14 / 0.86);
+  border: 1px solid #333;
+  bottom: 8px;
+  left: 8px;
+  padding: 8px 10px;
+  position: absolute;
+  right: 8px;
+}
+
+.bandTitle {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bandMeta {
+  color: #a3a3a3;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  margin-top: 4px;
+}
+
+.cardRead {
+  filter: saturate(0.35) brightness(0.7);
+}
+
+.cardRead .bandTitle {
+  color: #8f8f8f;
+}
+
+.dot {
+  background: var(--lime, #d8ff5a);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(10 10 10 / 0.85);
+  height: 10px;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 10px;
+  z-index: 3;
+}
+
+.swipeHint {
+  background: var(--lime, #d8ff5a);
+  color: #0a0a0a;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  left: 12px;
+  padding: 8px 12px;
+  pointer-events: none;
+  position: absolute;
+  top: 40%;
+  z-index: 4;
+}
+
+.swipeHintLeft {
+  background: #2a2a2a;
+  color: #ededed;
+  left: auto;
+  right: 12px;
+}
+
+.stackControls {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.navButton {
+  align-items: center;
+  background: none;
+  border: 1px solid #333;
+  color: #ededed;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 16px;
+  height: 30px;
+  justify-content: center;
+  line-height: 1;
+  width: 30px;
+}
+
+.navButton:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.counter {
+  color: #a3a3a3;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  min-width: 52px;
+  text-align: center;
+}
+
+.controlsSpacer {
+  flex: 1;
+}
+
+.textButton,
+.textButtonLime {
+  background: none;
+  border: 0;
+  color: #a3a3a3;
+  cursor: pointer;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+  padding: 8px 0 8px 8px;
+}
+
+.textButtonLime {
+  color: var(--lime, #d8ff5a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    transition: none;
+  }
+
+  .enterFront {
+    animation: none;
+  }
+}

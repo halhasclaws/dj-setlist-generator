@@ -1,0 +1,1025 @@
+{
+"model": "qwen3-4b",
+"profile": "none",
+"prompt": "v2",
+"shard": 6,
+"shards": 9,
+"verdicts": {
+"d9a331b3": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'Appleblim + Second Storey' in a Rinse FM podcast, which is a radio show featuring DJ sets. Appleblim is explicitly named as a performer."
+},
+"46068349": {
+"v": "keep",
+"kind": "set",
+"r": "Title lists 'Appleblim, Cocktail Party Effect' in a live set at Sneaker Social Club. Clearly a live performance with Appleblim participating."
+},
+"4503a849": {
+"v": "keep",
+"kind": "set",
+"r": "Rinse FM podcast with just 'Appleblim' listed \u2014 a radio show where Appleblim is playing a DJ set."
+},
+"bf87bcc6": {
+"v": "keep",
+"kind": "set",
+"r": "Rinse FM podcast with Appleblim and other DJs (Wallwork + TSVI). This is a guest mix or podcast featuring Appleblim DJing."
+},
+"ae976adc": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Appleblim 35 min Boiler Room DJ Set' \u2014 Boiler Room is a DJ set platform, and this is explicitly a DJ set by Appleblim."
+},
+"c21f12da": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Appleblim Aus Music Boiler Room London DJ Set' \u2014 clearly a Boiler Room set where Appleblim is the DJ."
+},
+"55f4ffaf": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a Red Bull Music Academy lecture or talk titled 'Appleblim on Dubstep, Skull Disco and Apple Pips'. It's a talk show, not a music set where music is played live."
+},
+"2220f8a1": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'APPLEBLIM | ROUGH RADIO' \u2014 Rough Radio is a radio show, and the title suggests Appleblim is playing a set or segment. No indication of talk or discussion; likely a DJ set."
+},
+"65c852d7": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Appleblim / October 30 / 5pm-6pm' at H\u00d6R BERLIN \u2014 this appears to be a live set scheduled at a specific time and venue, indicating a live performance."
+},
+"a3099f13": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'I Love: Dubstep - Appleblim - 03 April 2008' \u2014 this is a themed segment or show on Rinse FM, likely a DJ set. Appleblim is named as the artist, and it's a music program, not a talk."
+},
+"8f5bd7d3": {
+"v": "reject",
+"kind": "namesake",
+"r": "Features Ben UFO as a guest, not performing; it's a mix by Hessle Audio, not a DJ set by Ben UFO"
+},
+"f710db13": {
+"v": "keep",
+"kind": "set",
+"r": "Mixmag mix titled with Ben UFO; clearly a DJ mix curated by him"
+},
+"eaae8387": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly a live set at a festival"
+},
+"6bb15d26": {
+"v": "keep",
+"kind": "set",
+"r": "Titled as a festival set with Ben UFO as performer"
+},
+"0857ac73": {
+"v": "keep",
+"kind": "set",
+"r": "Festival mix with Ben UFO as the main performer"
+},
+"f8c40e6f": {
+"v": "keep",
+"kind": "set",
+"r": "Clearly a Boiler Room DJ set at Warehouse Project"
+},
+"d9298c6b": {
+"v": "keep",
+"kind": "set",
+"r": "Podcast titled with Ben UFO; podcast mixes count as mixes"
+},
+"971c1507": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at Dekmantel Festival"
+},
+"c64a9ff9": {
+"v": "keep",
+"kind": "set",
+"r": "Podcast titled with Ben UFO; podcast mix"
+},
+"5cbbc43f": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"1ad2a178": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title lists 'Black Loops, Lone, Losoul, Alton Miller, Willie Graff' \u2014 this is a guest mix by Ben Gomori, and Black Loops is listed among others. Since it's a mix and not a live set, and the title doesn't specify Black Loops performing, it's a tracklist of multiple artists. This is not a recording where Black Loops is playing."
+},
+"6d219f97": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title includes Black Loops, but it's part of a mix hosted by Ben Gomori (Turned On). The format is a mix, and Black Loops is listed among others. No indication that Black Loops is performing live or DJing in this mix. This is a multi-artist mix, not a set where they are playing."
+},
+"7e45b08a": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Black Loops | H\u00d6R - April 30 / 2025' \u2014 includes a date and venue (H\u00d6R BERLIN). The format is a live set at a venue. Black Loops is explicitly named in the title as part of the event. This is a live recording."
+},
+"7d34b3af": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Black Loops, Fella's Q-Tips Live DJ Set' \u2014 clearly states it's a live DJ set, with Black Loops and Fella's Q-Tips. The venue is Francesco's Discoteca. This is a live performance."
+},
+"7ac4d5b3": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Black Loops b2b Emanuele Barilli - Sisyphos 17.11.24' \u2014 clearly a b2b set with Black Loops and Emanuele Barilli. B2B sets are live DJ sets. Venue and date specified. This is a live performance."
+},
+"3365ff50": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Shadow Child with Black Loops - 29th November 2017' \u2014 this is a collaboration, likely a live set. The format is a live performance with Shadow Child and Black Loops. The title implies a joint live set, not a track or talk."
+},
+"0329f3cc": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Impulse Pres. Black Loops (ITA) | Old Habits Courtyard | Perth, Australia' \u2014 includes a venue and location. 'Impulse Pres.' suggests a live event or performance. Black Loops is the headliner. This is a live set."
+},
+"37187e10": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'Lo-Fi House Mix | Voyage 4 | (Baltra, Demuja, Black Loops, Lrndcroy)' \u2014 this is a mix compilation. Black Loops is listed in parentheses as one of the artists whose music is included. It's not a live set or performance, just a curated mix. This is a tracklist, not a DJ set."
+},
+"4de6199f": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Radio Cabane . Black Loops . Dj Set . Brussels . 2020' \u2014 explicitly states 'Dj Set' and includes location and date. Black Loops is named as performing. This is a live DJ set recorded at a radio station or event."
+},
+"25d83dcf": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"a3e931fc": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly states 'Chez Damier \u2022 DJ set' on a radio show, indicating a performance."
+},
+"75fda636": {
+"v": "keep",
+"kind": "set",
+"r": "Title is a numbered mix featuring Chez Damier, likely a DJ mix series."
+},
+"aa45468b": {
+"v": "reject",
+"kind": "track",
+"r": "Contains 'Feat' indicating a featured track, not a DJ set or live performance."
+},
+"dc6d7847": {
+"v": "reject",
+"kind": "talk",
+"r": "Features 'ft.' with Chez Damier as a guest, not a main performer or live set."
+},
+"20f09f5f": {
+"v": "reject",
+"kind": "track",
+"r": "This is a set by Toru S. with Chez Damier as a featured guest, not a performance by him."
+},
+"69282cee": {
+"v": "reject",
+"kind": "talk",
+"r": "Title indicates a talk or lecture about music responsibility, not a performance."
+},
+"7d1a337a": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is an interview discussing his roots, not a music performance."
+},
+"f204c563": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Live' and is part of a radio show, indicating a live DJ set."
+},
+"2d315921": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Live 6 Pack Mixes' and includes Chez Damier, suggesting a live mix performance, despite date anomaly."
+},
+"dd4ae2b2": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'House Masters' \u2014 likely a mix or tracklist, not a performance by Chez Damier."
+},
+"17230db8": {
+"v": "reject",
+"kind": "namesake",
+"r": "Title is 'D'Julz Boxes CD.02 (2001)' by Franck2Cab \u2014 this appears to be a CD release, not a DJ set. The title suggests a compilation or album, not a live or DJ performance. Also, the artist is listed as Franck2Cab, not D'Julz performing. No indication of D'Julz playing music."
+},
+"8922002c": {
+"v": "keep",
+"kind": "set",
+"r": "Title mentions 'D'Julz' in a set titled 'Circoloco DC10 - Ibiza' by Secret Society Sets. This is a club/festival recording, likely a DJ set. The context suggests a live performance setting."
+},
+"f75a4639": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Yoyaku instore session with D'Julz' \u2014 'instore session' implies a live or recorded session at a store, likely involving DJing. D'Julz is explicitly named as a participant. This fits the category of a live or DJ session."
+},
+"8f9d19ce": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Club FG presente le dancefloor: D'julz (2005)' by da Finko Deejay. This is a club recording featuring D'Julz. The phrase 'presente le dancefloor' suggests a DJ set at a club. Even though the main artist is da Finko, D'Julz is clearly named as a performer."
+},
+"5f5bd54d": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'D'Julz - Crew Savage Podcast 004' by SVG Entertainment. This is a podcast mix, and D'Julz is named as the main contributor. Podcast mixes are considered valid recordings of DJing or live sets."
+},
+"ca4501eb": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'HOME DIGGIN' - D'Julz Invite Cassy (DJ set) | Rinse France'. This is explicitly labeled as a 'DJ set' and features D'Julz as the main DJ. The title clearly indicates a live or curated DJ performance."
+},
+"f53b6356": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'D'JULZ - Tuesday 16th August' by Headstream. The date and title suggest a live set on a specific day. Though the channel is Headstream, the title names D'Julz directly in a live context."
+},
+"b163ec8f": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'D'julz Live @ Siesta After Hours' by Cris Herrera. The word 'Live' and the venue 'Siesta After Hours' clearly indicate a live performance. D'Julz is named as the performer."
+},
+"1981f153": {
+"v": "keep",
+"kind": "set",
+"r": "Title is '((SEP)) EP231 - D'Julz - Live @ Circoloco (DC10, Ibiza)' by Nando. Explicitly labeled as 'Live @ Circoloco', with D'Julz as the performer. This is a live set at a club/festival."
+},
+"5e4bfe52": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"87d00187": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'Daniel Bell' in a session at a record store, likely a DJ set. 'Yoyaku instore session' suggests a live or curated mix in a retail setting, common for DJs."
+},
+"8d2d30b4": {
+"v": "keep",
+"kind": "set",
+"r": "Title specifies 'Daniel Bell @ la boum deluxe fm4 Vienna' \u2014 a live event at a club/festival, with a date and location. Clearly a live DJ set."
+},
+"cda9ba99": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'What The West Get Wrong About China - Professor Daniel Bell' \u2014 clearly an academic talk by a professor, not a music performance."
+},
+"0ad36f55": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Adam X meets Daniel Bell - Sonic Groove Podcast SGX011' \u2014 a podcast where two DJs are featured, and the format is a podcast mix. Daniel Bell is named as a guest, so it's a podcast mix involving DJing."
+},
+"137bbe21": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Daniel Bell 2st set 6/3/16' \u2014 '2st set' likely means second set, at The Stillery. Clearly a live DJ set with a date and venue."
+},
+"f0355eae": {
+"v": "keep",
+"kind": "set",
+"r": "Title is '2.7.2005 \u2013 Live @ Club Distillery, Leipzig \u2013 Daniel Bell' \u2014 explicitly labeled 'Live @ Club Distillery', with date and venue. This is a live DJ set."
+},
+"baff7b59": {
+"v": "keep",
+"kind": "set",
+"r": "Title is '18:00:00 - Daniel Bell @ RTS.FM Berlin Studio - 14.01.2010: Dj Set' \u2014 clearly a studio DJ set recorded for a radio station. Even though it's a studio session, it's a DJ set."
+},
+"4e296bd6": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Daniel Bell @ Blackred Pres. DanceMaterial - Distillery Leipzig 2005 - Detroit Techno - Dub Techno' \u2014 includes a venue, date, and genre. This is a live set at a club, likely a DJ performance."
+},
+"ec05af56": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Daniel Bell (DBX) mix on tape' \u2014 labeled as a 'mix on tape', and Daniel Bell is credited. This is a mix, possibly a DJ mix, though not clearly live or in a set format. However, since it's a mix attributed to him, and no other artist is named as primary, it's likely a DJ mix."
+},
+"ba33e0a7": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"64736954": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly states 'Diamond D & Large Professor (45s Set)' in Manchester \u2014 clearly a set format with Diamond D performing. '45s Set' suggests a DJ set, likely a short club or festival segment."
+},
+"f88baffc": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Diamond D @ A3C 2011' \u2014 A3C is a known music festival, and the format implies a live set. Presence of 'Diamond D' at an event strongly indicates a live performance."
+},
+"dbe10227": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Diamond D all 45 Dj Set San Diego 6/9/2018' \u2014 clearly a DJ set, with 'all 45' suggesting a full set. The format and location indicate a live performance."
+},
+"cc645f2e": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'VIBETRIBE Podcast - EP 7 - Diamond D' \u2014 this is a podcast episode, and the format is a podcast, not a music set. While Diamond D is featured, it's a talk-style or interview format, not a DJ set."
+},
+"1ed1c1e8": {
+"v": "reject",
+"kind": "track",
+"r": "Title is 'Diamond D (D.I.T.C.) - Mixtape (feat. DJ Premier, Sadat X, Big L, Blu, Nottz, Lord Finesse, Showbiz)' \u2014 this is a mixtape, not a DJ set. It's a track-based release with featured artists, not a live or set performance."
+},
+"da681faa": {
+"v": "reject",
+"kind": "track",
+"r": "Title is 'DJ Diamond D Salsa Mix' \u2014 the name is 'DJ Diamond D', but the mix is labeled as a 'Salsa Mix'. This is a mix, not a live set. Also, the name is slightly ambiguous \u2014 'DJ Diamond D' may be a name match, but the content is a genre-specific mix, not a live performance. No indication of live setting or set format."
+},
+"dbe42dee": {
+"v": "reject",
+"kind": "track",
+"r": "Title is 'Showbiz & A.G. - Mixtape (feat. Fat Joe, O.C., Big L, Lord Finesse, KRS-One, Big Pun, Diamond D...)' \u2014 this is a mixtape with Diamond D as a featured artist, not performing a set. It's a track-based release, not a live or DJ set."
+},
+"ab3c2afa": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'MARK THE 45 KING & DIAMOND D at MIGHTY in SAN FRANCISCO - 45 SESSIONS WINTER EDITION' \u2014 this is a live event at a venue, with both artists. '45 SESSIONS' suggests a DJ set format. Diamond D is listed as a performer in a live session, so it's a live set."
+},
+"3aed76ca": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Diamond D (live show) for Stunts Blunts and HipHop 25 year anniversary concert' \u2014 explicitly labeled as a 'live show', and part of a concert. This is clearly a live performance."
+},
+"4f76ab06": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"0555ab6e": {
+"v": "reject",
+"kind": "talk",
+"r": "Tutorial on music production; Floating Points is referenced as an example, not performing."
+},
+"e59a78c4": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Performed by Wayne Stevens; Floating Points is not listed as a performer, only as a musical influence."
+},
+"5dfc7e75": {
+"v": "reject",
+"kind": "talk",
+"r": "Interview or talk-style session about record collecting, not a music performance."
+},
+"7ea29125": {
+"v": "keep",
+"kind": "set",
+"r": "Features Floating Points as a performer in a live set with Caribou and Fred again.. on NTS Latest."
+},
+"fb7bd6d7": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly states 'Live at Igloofest' and names Fred Everything as performer, clearly a live festival set."
+},
+"137ba738": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'Live from The Basement' and Fred Everything is named as a performer in a radio broadcast setting."
+},
+"7a492289": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'ft. Fred Everything (Warm-Up Set)' \u2014 indicates Fred Everything is playing a set as a DJ during a live event."
+},
+"70604c60": {
+"v": "reject",
+"kind": "talk",
+"r": "This is a podcast episode featuring Fred Everything, not a music performance \u2014 it's a talk format, not a DJ set."
+},
+"cce065f1": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Live @ Comics Club, Bulgaria' \u2014 clearly a live performance, even with an old date."
+},
+"d7edda69": {
+"v": "reject",
+"kind": "track",
+"r": "Title says 'Mixed by Fred Everything' \u2014 this is a mix, not a live set or performance. It's a curated mix, not a live DJ set."
+},
+"0a34aa75": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set with Trevor at Salon Daom\u00e9 \u2014 a live DJ collaboration."
+},
+"f00432e9": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly titled 'Fred Everything DJ set' with other DJs \u2014 a live DJ set."
+},
+"0bdbecf7": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set with Bowly at Purr & Lazy Days \u2014 a live DJ collaboration."
+},
+"4b27b60b": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Vinyl Jam Summer 2025' \u2014 a live, interactive vinyl-based DJ session, even if date is future."
+},
+"dc697030": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'Gene On Earth @ The Lot Radio' \u2014 a radio show where they are performing a set. Radio shows with DJ sets are valid recordings of Gene on Earth playing music."
+},
+"c9eef617": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Gene On Earth Space Miami 4-27-24' \u2014 clearly a club/festival recording with Gene on Earth performing at Space Miami. Matches the format of live sets."
+},
+"a3d2a365": {
+"v": "unsure",
+"kind": "tracklist",
+"r": "Title lists Gene On Earth and others, but the source is Alataj, and it's a mix with multiple artists. The title says 'e mais' (and more), suggesting a collaborative mix where Gene on Earth is one of several performers. However, it's not clearly a set or live performance \u2014 more like a curated mix with multiple artists. Since it's not explicitly a live set or DJ set, and the title implies a mix with others, this is ambiguous."
+},
+"3a1e9041": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Coast 2 Coast [Gene on Earth & The Ghost]' \u2014 a live set at Wildeburg, featuring Gene on Earth and The Ghost. Clearly a live performance with Gene on Earth playing. The format is a live set."
+},
+"cfc212ac": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is a documentary-style video about Gene on Earth's origins \u2014 discusses influences, writing, albums. This is a talk or interview, not a music performance. It's a talk show, not a DJ set."
+},
+"842dcf2e": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Gene On Earth - Exclusive Set for OCHO by Gray Area' \u2014 clearly a live set recorded for a festival or event. Gene on Earth is performing a set for OCHO, a known event. This is a live DJ set."
+},
+"9ee318d6": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'VBX #17 - Podcast by Gene On Earth' \u2014 this is a podcast hosted by Gene on Earth. While it may contain music, the format is a podcast, not a DJ set. It's a talk or interview format, not a music performance. Even if music is played, it's not a DJ set per se."
+},
+"2696e4f3": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Gene On Earth | themuddshow x Limousine Dream' \u2014 this appears to be a mix or collaboration between Gene on Earth and Limousine Dream. The format is likely a mix or B2B set. Since it's a mix involving Gene on Earth, and the title suggests a collaborative performance, it's a valid mix recording."
+},
+"7f41ed66": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Gene On Earth @ The Lot Radio 03-02-2026' \u2014 same as entry 0, but future date. Still, it's a radio show where Gene on Earth is performing. Even with a future date, the format is a DJ set on a radio show. The profile doesn't reject based on date."
+},
+"10de0b88": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"493cf7a5": {
+"v": "reject",
+"kind": "talk",
+"r": "Title explicitly mentions 'Korsakow' in context of a podcast-style segment titled 'PflegeFaktisch #218', which is a discussion series. The phrase 'zwischen Situationskomik und Image-Problem' suggests a talk or commentary, not a music set. No indication of DJing or music playback."
+},
+"82734d87": {
+"v": "reject",
+"kind": "namesake",
+"r": "Artist listed is 'rimsky_korsakow' \u2014 this is clearly Rimsky-Korsakow, the composer. The title is about a symphony piece. This is a classical music recording, not a DJ set or electronic music performance by Korsakow."
+},
+"58311758": {
+"v": "keep",
+"kind": "set",
+"r": "Title is '#169 | Korsakow (DE)' \u2014 this matches the format of a mix or series. The inclusion of '(DE)' suggests a regional or label-specific mix. No other artist is named, and the format implies a mix or set. Likely a DJ mix, though details are minimal. No indication of talk or tracklist."
+},
+"b4a809b7": {
+"v": "keep",
+"kind": "set",
+"r": "Same as entry 2 \u2014 identical title and format. Likely a duplicate or parallel entry in a mix series. No other artists listed, and Korsakow is named directly. This is a mix or set, not a talk or track."
+},
+"e265483a": {
+"v": "reject",
+"kind": "talk",
+"r": "Title says 'Florian Thalhofer (Korsakow)' \u2014 this is ambiguous. It suggests Florian Thalhofer is performing as Korsakow. However, the context is 'Mexico Talk - Mono- and Multiperspective', which is a talk or discussion format. The term 'Talk' indicates a conversation, not a music set. This is a talk, not a DJ set."
+},
+"5db8a8d9": {
+"v": "keep",
+"kind": "set",
+"r": "Title is a mix titled 'Tech house mix (2)' with multiple artists listed, including Korsakow. Korsakow is listed as one of the DJs in a collaborative mix. This is a mix set, and Korsakow is explicitly named as a contributor. Even though it's a mix with others, it is a DJ set (a collaborative mix)."
+},
+"d7e4fd47": {
+"v": "reject",
+"kind": "namesake",
+"r": "This is a classical music recording of Rimsky-Korsakow's 'Scheherazade' performed by a symphony orchestra. The artist is clearly the composer, not a DJ. This is not a music set by Korsakow as a DJ or electronic performer."
+},
+"560fe5bc": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"6f63cefd": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Phil Weeks performing at a club in Porto \u2014 clearly a live DJ set."
+},
+"030ff91b": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly labeled 'Live @ Panorama Bar/Berlin' \u2014 a live performance."
+},
+"32fff6ef": {
+"v": "reject",
+"kind": "track",
+"r": "This is a CD mix titled 'The Classic Mix CD Series' \u2014 a mix compilation, not a live or DJ set. It's a track-level mix, not a performance."
+},
+"d6d28b22": {
+"v": "keep",
+"kind": "set",
+"r": "Phil Weeks performing at a club in Bologna \u2014 clearly a live club set."
+},
+"33d42ba5": {
+"v": "keep",
+"kind": "set",
+"r": "Phil Weeks at Chalet Club/Berlin \u2014 a club recording, with 'ROBSOUL REC.' indicating it's a recording, not a talk or track."
+},
+"3ac5f4e8": {
+"v": "keep",
+"kind": "set",
+"r": "A 'Vinyl Set' broadcast on Clubbing TV \u2014 a DJ set recorded for a TV show."
+},
+"345a06d4": {
+"v": "keep",
+"kind": "set",
+"r": "Part 2 of the Chalet Club/Berlin set \u2014 same as #4, clearly a live club set."
+},
+"75da99ba": {
+"v": "keep",
+"kind": "set",
+"r": "Livestream performance \u2014 clearly a live DJ set."
+},
+"4764fd9a": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly labeled 'Christmas Live' \u2014 a live performance, even if a replay."
+},
+"b61527b6": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'Live & Chat' \u2014 contains a talk element, but music is central and it's a live performance. Not clearly a talk show."
+},
+"5b0bd737": {
+"v": "keep",
+"kind": "set",
+"r": "Title names Raresh & Piticu as performers at a live event; clearly a DJ set."
+},
+"3a1a2c1b": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set between Raresh and Petre Inspescu at ZebraRec London; clearly a DJ set."
+},
+"861dfd66": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly titled 'Raresh Live at Cocoon Green&Blue 2011' \u2014 a live performance."
+},
+"72fa31bb": {
+"v": "keep",
+"kind": "set",
+"r": "Live event with Raresh and Ricardo Villalobos at a club; clearly a DJ set."
+},
+"fadf883c": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at DC10 Pandemonium Party with Pedro and Raresh; clearly a joint performance."
+},
+"830a3fca": {
+"v": "keep",
+"kind": "set",
+"r": "B2B set with Albin Kaczka at AWAKE 2019; Raresh is a DJ in a set."
+},
+"254ec3a7": {
+"v": "keep",
+"kind": "set",
+"r": "Raresh listed among performers at a live party in Ibiza; part of a live DJ set."
+},
+"2341fe91": {
+"v": "unsure",
+"kind": "set",
+"r": "Phrased as 'before Raresh', suggesting Raresh is not performing but being preceded; unclear if Raresh is playing."
+},
+"59b0c6dc": {
+"v": "keep",
+"kind": "set",
+"r": "Simple title 'raresh @ Montanejos 2023' \u2014 likely a live set at a venue."
+},
+"e9ac948a": {
+"v": "keep",
+"kind": "set",
+"r": "Raresh listed among performers at a live party with others; clearly a live DJ set."
+},
+"0feca59e": {
+"v": "keep",
+"kind": "set",
+"r": "Title explicitly states 'Ricardo Villalobos - Live @ Skyrave', indicating a live performance."
+},
+"d6d2666d": {
+"v": "keep",
+"kind": "set",
+"r": "Title names both Ricardo Villalobos and Seth Troxler at a festival, indicating a live set."
+},
+"5b600d0a": {
+"v": "keep",
+"kind": "set",
+"r": "Title names both Steve Bug and Ricardo Villalobos in a live setting at Tresor."
+},
+"524e1170": {
+"v": "keep",
+"kind": "set",
+"r": "Title specifies 'Ricardo Villalobos B2B Raresh' at a festival, clearly a b2b live set."
+},
+"bf77ec01": {
+"v": "keep",
+"kind": "set",
+"r": "Title states 'Ricardo Villalobos EXTENDED SET' at Sacr\u00e9 Paris, a live DJ set."
+},
+"e9e53495": {
+"v": "keep",
+"kind": "set",
+"r": "Title clearly states 'Ricardo Villalobos @ Pyramid Ibiza | DJ SET', a club DJ set."
+},
+"d2538164": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Rhadoo b2b Ricardo Villalobos at Sunwaves', a b2b live set."
+},
+"7460d6d4": {
+"v": "reject",
+"kind": "track",
+"r": "Title is labeled as a 'mix' and is described as a vinyl-only exclusive, not a live performance."
+},
+"f331219d": {
+"v": "keep",
+"kind": "set",
+"r": "Title names both Villalobos and A:rpia:r at Circo Loco, Ibiza, indicating a live performance."
+},
+"0eab8729": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"dda85c64": {
+"v": "reject",
+"kind": "track",
+"r": "This is a track edit, not a DJ set or live performance. It's a single track, not a set."
+},
+"8161d291": {
+"v": "keep",
+"kind": "set",
+"r": "Clear B2B set with Villalobos and Luciano, indicating a live DJ performance."
+},
+"fb8425a3": {
+"v": "keep",
+"kind": "set",
+"r": "Festival recording with Villalobos named as performer, indicating a live DJ set."
+},
+"69647099": {
+"v": "keep",
+"kind": "set",
+"r": "Live set at a specific event with Villalobos named as performer."
+},
+"d273e998": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly labeled 'Live' at a venue and event, indicating a live DJ set."
+},
+"795e77d1": {
+"v": "keep",
+"kind": "set",
+"r": "Festival event with Villalobos named, likely a live DJ set."
+},
+"ce982a46": {
+"v": "keep",
+"kind": "set",
+"r": "Venue and date specified, Villalobos named as performer, likely a live DJ set."
+},
+"4f8ddffe": {
+"v": "reject",
+"kind": "track",
+"r": "Track title with 'Widodo' \u2014 no indication of a set or live performance; likely a track or remix."
+},
+"e5fb4be7": {
+"v": "keep",
+"kind": "set",
+"r": "Explicitly labeled 'Live' at Fabric Weekender, a known DJ event, indicating a live set."
+},
+"54f11d5d": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title says 'mixed' and is attributed to another DJ; Villalobos is not performing, only featured in a mix."
+},
+"f03d7795": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'Raw Talks Podcast: Sinead' \u2014 suggests a podcast where Sinead is a guest, but no indication of music being played. Likely a talk or interview, not a DJ set."
+},
+"8f614fea": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'Nothing Off Limits ... Postpartum Unfiltered' by Sinead Hegarty \u2014 clearly a personal talk or unfiltered conversation, not a music set. Sinead Hegarty is a singer, not a DJ."
+},
+"7a651b3c": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'The AI Paradox & The Future We Choose with Sinead Bovell' \u2014 this is a talk show with Sinead Bovell, not a music performance. Sinead Bovell is not known as a DJ in electronic music."
+},
+"cc892c15": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Sin\u00e9ad | Novemer 20, 2022 | WOMEN.LIFE.FREEDOM' \u2014 appears to be a radio show or live broadcast. 'WOMEN.LIFE.FREEDOM' suggests a live event or radio segment. Sin\u00e9ad is named directly, and context implies a live or DJ set."
+},
+"55fa64b9": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is about Sin\u00e9ad O\u2019Connor's death and a psychic reading \u2014 clearly a fictional or speculative narrative, not a music performance. No music playing indicated."
+},
+"2fc57cba": {
+"v": "keep",
+"kind": "set",
+"r": "Title includes 'subfeels at squish x fluxions with maara (live), sedef adas\u00ef, sin\u00e9ad' \u2014 explicitly states 'live' and lists Sin\u00e9ad as one of the performers. This is a live set with multiple artists."
+},
+"7ababc78": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is 'r&b playlist \u2022 sinead harnett' \u2014 this is a playlist, not a DJ set. It's a curated list of tracks, not a performance or mix by Sin\u00e9ad. Also, 'sinead harnett' is likely a different person (R&B singer)."
+},
+"baa2cbdb": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'dj sweet6teen b2b Sin\u00e9ad @ coppi 11.09.2025' \u2014 clearly a B2B (beat-by-beat) set between DJ sweet6teen and Sin\u00e9ad at a venue (coppi). This is a DJ set, even if the date is in the future."
+},
+"7de0b592": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'Polifonic Podcast 049 - Sin\u00e9ad' \u2014 a podcast episode featuring Sin\u00e9ad. No indication of music being played. Likely a talk or interview, not a DJ set."
+},
+"abdfc4f8": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+},
+"8f138a97": {
+"v": "unsure",
+"kind": "namesake",
+"r": "Title mentions 'Paul van Bellen' in a podcast titled 'Windsurf Podcast #1' \u2014 this is a podcast, not a talk show, and Paul van Bellen is listed as a participant. Given the context of music podcasts, it's likely a DJ set or mix. However, the title does not explicitly say he is playing music or DJing. It's ambiguous whether it's a talk or a set."
+},
+"8ec5348e": {
+"v": "keep",
+"kind": "set",
+"r": "Title says 'Joost van Bellen at Roxy Amsterdam' \u2014 this is a live event at a club. The date is 1990, but we ignore dates. The title clearly indicates a live performance at a venue. This is a live set."
+},
+"19e2e229": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Joost van Bellen's Rauw Mix May 2014' \u2014 this is a mix made by Joost van Bellen, clearly a DJ mix. The title indicates authorship and mix format."
+},
+"eaa19ca2": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'JOOST VAN BELLEN @ RAUW 8-11-2014 Paradiso Amsterdam' \u2014 clearly a live set at a venue. 'Rauw' is a known DJ, and this is a live performance at Paradiso. This is a live set."
+},
+"9d95a07f": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Joost van Bellen live tijdens de Welcome To The Village special | 3FM Live Box | NPO 3FM' \u2014 explicitly states 'live' and is part of a live broadcast. This is a live performance."
+},
+"1206cccb": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'Positive Mix - DJ Vanbellen/Joost van Bellen (Loveball 5) 1995 RoXY Amsterdam' \u2014 clearly a mix titled 'Positive Mix' with 'DJ Vanbellen' and Joost van Bellen. This is a mix, likely a DJ set at a festival or event. The name is used as a DJ."
+},
+"57b29bb3": {
+"v": "reject",
+"kind": "talk",
+"r": "Title is 'Windsurf Road Trip (Day 2)' with 'Paul van Bellen' \u2014 this is a travel podcast or road trip show. It does not specify music performance. No indication of DJing or playing music. Likely a talk or narrative format."
+},
+"fe3712b5": {
+"v": "reject",
+"kind": "tracklist",
+"r": "Title is '90s Classics Dj Mix Van Bellen Nikolai Billy Hendrix Kai Tracid Greece 2000(Andras Jambor)' \u2014 this is a mix titled '90s Classics Dj Mix' and lists Van Bellen among others. However, the mix is attributed to Andr\u00e1s J\u00e1mbor, and Van Bellen is only listed as one of the artists whose music is played. This is a tracklist or mix of many artists, not a set where Van Bellen is performing. It's not a DJ set he made."
+},
+"371b5bca": {
+"v": "keep",
+"kind": "set",
+"r": "Title is 'joost van bellen @ chemistry' \u2014 likely a live set at a venue called 'Chemistry'. The format is informal but implies a live DJ performance. No indication of talk or tracklist. This is a live set."
+},
+"77ef2616": {
+"v": "unsure",
+"kind": "other",
+"r": "missing"
+}
+},
+"timings": [
+{
+"n": 10,
+"sec": 119.5,
+"usage": {
+"completion_tokens": 884,
+"prompt_tokens": 645,
+"total_tokens": 1529,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 146.3,
+"usage": {
+"completion_tokens": 1077,
+"prompt_tokens": 599,
+"total_tokens": 1676,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 158.6,
+"usage": {
+"completion_tokens": 1063,
+"prompt_tokens": 681,
+"total_tokens": 1744,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 192.4,
+"usage": {
+"completion_tokens": 1271,
+"prompt_tokens": 645,
+"total_tokens": 1916,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 140.0,
+"usage": {
+"completion_tokens": 995,
+"prompt_tokens": 617,
+"total_tokens": 1612,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 130.1,
+"usage": {
+"completion_tokens": 925,
+"prompt_tokens": 637,
+"total_tokens": 1562,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 138.2,
+"usage": {
+"completion_tokens": 972,
+"prompt_tokens": 673,
+"total_tokens": 1645,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 4,
+"sec": 105.6,
+"usage": {
+"completion_tokens": 846,
+"prompt_tokens": 455,
+"total_tokens": 1301,
+"prompt_tokens_details": {
+"cached_tokens": 50
+}
+}
+},
+{
+"n": 10,
+"sec": 199.1,
+"usage": {
+"completion_tokens": 1353,
+"prompt_tokens": 650,
+"total_tokens": 2003,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 140.4,
+"usage": {
+"completion_tokens": 953,
+"prompt_tokens": 629,
+"total_tokens": 1582,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 8,
+"sec": 126.1,
+"usage": {
+"completion_tokens": 862,
+"prompt_tokens": 641,
+"total_tokens": 1503,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 219.7,
+"usage": {
+"completion_tokens": 1467,
+"prompt_tokens": 681,
+"total_tokens": 2148,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 203.4,
+"usage": {
+"completion_tokens": 1345,
+"prompt_tokens": 709,
+"total_tokens": 2054,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 273.7,
+"usage": {
+"completion_tokens": 1670,
+"prompt_tokens": 736,
+"total_tokens": 2406,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 214.7,
+"usage": {
+"completion_tokens": 1419,
+"prompt_tokens": 696,
+"total_tokens": 2115,
+"prompt_tokens_details": {
+"cached_tokens": 340
+}
+}
+},
+{
+"n": 10,
+"sec": 142.5,
+"usage": {
+"completion_tokens": 952,
+"prompt_tokens": 650,
+"total_tokens": 1602,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+},
+{
+"n": 10,
+"sec": 214.5,
+"usage": {
+"completion_tokens": 1382,
+"prompt_tokens": 694,
+"total_tokens": 2076,
+"prompt_tokens_details": {
+"cached_tokens": 0
+}
+}
+}
+]
+}

@@ -51,8 +51,9 @@ PROFILE_SCHEMA = {
         "aliases": {"type": "array", "items": {"type": "string"}},
         "home_signals": {"type": "array", "items": {"type": "string"}},
         "namesakes": {"type": "array", "items": {"type": "string"}},
+        "related_acts": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["profile", "aliases", "home_signals", "namesakes"],
+    "required": ["profile", "aliases", "home_signals", "namesakes", "related_acts"],
 }
 
 REVIEW_SCHEMA = {
@@ -67,7 +68,7 @@ REVIEW_SCHEMA = {
                     "verdict": {"type": "string", "enum": ["keep", "reject", "unsure"]},
                     "kind": {
                         "type": "string",
-                        "enum": ["set", "tracklist", "namesake", "track", "talk", "other"],
+                        "enum": ["set", "tracklist", "namesake", "related", "track", "talk", "other"],
                     },
                     "reason": {"type": "string"},
                 },
@@ -189,7 +190,10 @@ def build_profile(
         + ".\nReturn:\n"
         "- profile: 2 to 4 sentences stating who they are, genre, scenes and cities they play in. State facts only; "
         "do not write doubts like 'could not confirm'.\n"
-        "- aliases: other names they perform under (not collaborators).\n"
+        "- aliases: other names this same act performs under (not collaborators). For a group or duo, do not "
+        "list the members' own names or solo projects here. For a solo artist, do not list groups they belong to.\n"
+        "- related_acts: acts linked to them that are not them: for a group, each member's own name and solo "
+        "projects; for a solo artist, the groups or duos they are part of.\n"
         "- home_signals: channels, radio stations, show names, clubs, labels and collaborators from the recordings "
         "that belong to this artist.\n"
         "- namesakes: other people with the name, each with what tells them apart (genre, country, job)."
@@ -201,6 +205,11 @@ def build_profile(
         + "\nTheir channels, stations, shows, clubs, labels, collaborators: " + "; ".join(data.get("home_signals", []))
         + "\nOther people with the name (not this artist): " + "; ".join(data.get("namesakes", []))
     )
+    if data.get("related_acts"):
+        data["profile"] += (
+            "\nRelated acts whose sets are not this artist's sets (members' solo sets for a group, the group's "
+            "sets for a member): " + "; ".join(data["related_acts"])
+        )
     return data
 
 
@@ -214,9 +223,9 @@ def _judge(artist: str, profile: str, candidates: Sequence[Candidate], idx: Sequ
             f"Artist profile for '{artist}':\n{profile}\n\n"
             "For each search result below (index, title, channel, length, year, site), decide whether it is a "
             "recording of a DJ set, live set, radio show or mix performed by THIS artist (solo, b2b or a show "
-            "where they play). keep = yes. reject = no: kind tracklist for someone else's mix that only plays "
+            "where they play). A set billed as a related act from the profile is not this artist's set, even when the title also names them. keep = yes. reject = no: kind tracklist for someone else's mix that only plays "
             "their tracks (titles listing many artists), namesake for a different person with the name, track for "
-            "a single track, remix, clip, album or EP, talk for interviews, talks and non-music podcasts, other "
+            "a single track, remix, clip, album or EP, related for a related act's set, talk for interviews, talks and non-music podcasts, other "
             "for anything else. unsure = cannot tell. Return one verdict per index with a reason under 10 words.\n"
             f"<candidates>\n{rows}\n</candidates>"
         )

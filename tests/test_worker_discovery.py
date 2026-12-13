@@ -109,6 +109,24 @@ class DiscoveryFilterTests(_JobTestBase):
         self.assertEqual(['https://soundcloud.com/x/a', 'https://soundcloud.com/x/c'], self.queued_urls())
         self.assertEqual([('https://soundcloud.com/x/b', 'rejected', 'AI review: namesake: folk singer')], self.dropped())
 
+    def test_rerun_keeps_earlier_rejections_it_did_not_find_again(self):
+        Verdict = job.discovery_review.Verdict
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [
+            _set('https://soundcloud.com/x/a'), _set('https://soundcloud.com/x/b')]
+        with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
+             patch.object(job.discovery_review, 'available', return_value=True), \
+             patch.object(job.discovery_review, 'can_run', return_value=True), \
+             patch.object(job.discovery_review, 'build_profile', return_value={'profile': 'p', 'namesakes': []}), \
+             patch.object(job.discovery_review, 'review', return_value=[
+                 Verdict('keep', 'set', 'ok'), Verdict('reject', 'track', 'single')]):
+            job.run('submission', requester_is_admin=True)
+        deletes = [call for call in self.mocks['execute'].call_args_list
+                   if 'delete from ops.discovery_candidates' in call.args[0]]
+        self.assertEqual(1, len(deletes))
+        sql, params = deletes[0].args
+        self.assertIn("status not in ('rejected', 'skipped')", sql)
+        self.assertEqual(('submission', ['https://soundcloud.com/x/a', 'https://soundcloud.com/x/b']), params)
+
     def test_ai_review_failure_queues_everything(self):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [
             _set('https://soundcloud.com/x/a'), _set('https://soundcloud.com/x/b')]

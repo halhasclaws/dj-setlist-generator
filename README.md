@@ -378,6 +378,12 @@ The tool will:
      The submission's events say why the review was skipped or failed.
    - Admins see the artist profile, the namesakes and the rejected candidates in a
      "Discovery AI review" panel on the submission page.
+   - Groups and members are kept apart. The profile lists a group's members (and their solo
+     projects), or a solo artist's groups, as related acts instead of aliases, and the review
+     rejects a set billed as a related act (kind `related`). So a Jump Source discovery doesn't
+     keep Priori's solo sets, and a Priori discovery doesn't keep Jump Source sets.
+   - When discovery runs again for a submission, rejected and skipped candidates it doesn't
+     find again stay on record, so the panel still shows what was dropped and why.
 4. Process each set through the full pipeline
 5. Generate a combined artist summary (`artist_summary.md`, `artist_summary.html`)
 

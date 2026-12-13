@@ -18,6 +18,29 @@ class BuildProfileTests(unittest.TestCase):
         self.assertIn("not this artist): A singer", out["profile"])
         self.assertEqual(out["namesakes"], ["A singer"])
 
+    def test_group_members_go_to_related_acts_not_aliases(self):
+        fake = {"profile": "Montreal duo.", "aliases": [], "home_signals": [], "namesakes": [],
+                "related_acts": ["Priori (member)", "Patrick Holland (member, ex Project Pablo)"]}
+        with patch.object(dr, "_run_claude", return_value=dict(fake)) as run:
+            out = dr.build_profile("Jump Source", [], [], web=False)
+        prompt = run.call_args[0][0]
+        self.assertIn("do not list the members' own names or solo projects", prompt)
+        self.assertIn("Performs as: Jump Source\n", out["profile"])
+        self.assertIn("Related acts whose sets are not this artist's sets", out["profile"])
+        self.assertIn("Priori (member)", out["profile"])
+
+    def test_judge_prompt_rejects_related_acts(self):
+        seen = []
+
+        def fake(prompt, schema, model, tools=()):
+            seen.append(prompt)
+            return {"verdicts": [{"i": 0, "verdict": "reject", "kind": "related", "reason": "member solo"}]}
+
+        with patch.object(dr, "_run_claude", side_effect=fake):
+            out = dr.review("Jump Source", "p", [dr.Candidate("Priori @ NTS", "NTS", 60, 2025, "https://e.com/1")])
+        self.assertIn("related act", seen[0])
+        self.assertEqual("related", out[0].kind)
+
     def test_web_search_only_without_accepted_sets(self):
         fake = {"profile": "p", "aliases": [], "home_signals": [], "namesakes": []}
         with patch.object(dr, "_run_claude", return_value=dict(fake)) as run:

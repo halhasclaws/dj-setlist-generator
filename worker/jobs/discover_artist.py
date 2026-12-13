@@ -226,7 +226,25 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
             canonical_sets = [entry for entry, v in zip(canonical_sets, verdicts) if v.verdict != "reject"]
         sets = [candidate for candidate, _, _ in canonical_sets]
 
-        execute("delete from ops.discovery_candidates where submission_id = %s", (submission_id,))
+        # A re-run rewrites this run's candidates but keeps earlier rejected or
+        # skipped rows the new search didn't find again, so the record of what
+        # was dropped (and why) survives.
+        run_urls = sorted(
+            {canonical_url for _, canonical_url, _ in [*canonical_sets, *skipped, *(entry for entry, _ in rejected)]}
+            | {
+                str(link.get("url") or canonical_url)
+                for _, canonical_url, links in canonical_sets
+                for link in links
+            }
+        )
+        execute(
+            """
+            delete from ops.discovery_candidates
+            where submission_id = %s
+              and (status not in ('rejected', 'skipped') or source_url = any(%s::text[]))
+            """,
+            (submission_id, run_urls),
+        )
 
         dropped = [(entry, "skipped", "cancelled in an earlier discovery") for entry in skipped]
         dropped += [(entry, "rejected", f"AI review: {v.kind}: {v.reason}") for entry, v in rejected]

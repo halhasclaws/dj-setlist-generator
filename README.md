@@ -364,12 +364,15 @@ The tool will:
    look at the ones Haiku is unsure about. Rejected candidates (namesakes, talks, single tracks,
    other people's mixes) are dropped; unsure ones stay queued for review. A Dec 2026 backtest
    on 1,433 labelled candidates caught 96% of wrong sets and rejected 4 of 1,181 real ones.
+   First live run (Jump Source, 2026-12-13): 10 candidates, 1 rejected (someone else's vinyl
+   mix with Jump Source in the tracklist), 9 real sets queued.
    - In the GitHub `discover-artist` workflow the review runs on a Claude subscription token
      (`CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`), so it counts against the
      plan's usage rather than a per-call bill.
    - It only runs for submissions an app admin made (`authn.user_profiles.is_admin` of the
-     submission's requester). Everyone else gets discovery without the review or the deep
-     SoundCloud searches.
+     submission's requester). The worker's database role cannot read `authn`, so the app looks
+     the flag up when it dispatches and passes it as the workflow's `requester_is_admin` input.
+     Everyone else gets discovery without the review or the deep SoundCloud searches.
    - Before discovery, two tiny Claude calls check the plan still has usage. If they fail
      (out of usage, expired token), discovery runs without the review instead of failing.
      The submission's events say why the review was skipped or failed.

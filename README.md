@@ -390,7 +390,7 @@ The tool will:
      was merged into: uploads on different sites need a shared title word beyond the format, a
      shared series name ("Boiler Room x", "Mix Series") is not enough, and two shows of the same
      series on different days stay apart even when only one title has a year. Styled Unicode titles
-     ("P͚r͚i͚o͚r͚i͚") match the plain name. Found Dec 2026: 15 real Priori and Project Pablo sets were
+     ("P͚r͚i͚o͚r͚i͚") match the plain name. Found Dec 2026: about a dozen real Priori and Project Pablo sets were
      lost this way.
    - When discovery runs again for a submission, rejected and skipped candidates it doesn't
      find again stay on record, so the panel still shows what was dropped and why.

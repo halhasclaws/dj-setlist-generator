@@ -102,7 +102,10 @@ def _ai_review(
     insert_worker_event(
         submission_id=submission_id,
         event_type="submission.discovery.reviewed",
-        message=f"AI review rejected {sum(v.verdict == 'reject' for v in verdicts)} of {len(verdicts)} candidates",
+        message=(
+            f"AI review rejected {sum(v.verdict == 'reject' for v in verdicts)} of {len(verdicts)} candidates"
+            f" ({sum(v.reason.startswith(discovery_review.ESCALATE_MODEL + ':') for v in verdicts)} after a second look)"
+        ),
         details={"profile": profile.get("profile"), "namesakes": profile.get("namesakes")},
     )
     return verdicts

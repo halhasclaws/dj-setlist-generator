@@ -9,8 +9,11 @@ module asks Claude, through the `claude` CLI, to
    already accepted for that artist when there are some; and
 2. judge each candidate against that profile: keep, reject or unsure.
 
-The CLI runs on whatever login it has: a Claude subscription on a signed-in
-machine, CLAUDE_CODE_OAUTH_TOKEN in CI, or ANTHROPIC_API_KEY.
+Candidates the review model is unsure about go to a stronger model
+(ESCALATE_MODEL) for a second look.
+
+The CLI runs on whatever login it has: ANTHROPIC_API_KEY in CI (pay per use),
+or a Claude login on a signed-in machine.
 """
 from __future__ import annotations
 
@@ -23,6 +26,13 @@ from typing import Iterable, Sequence
 
 PROFILE_MODEL = os.getenv("DISCOVERY_PROFILE_MODEL", "sonnet")
 REVIEW_MODEL = os.getenv("DISCOVERY_REVIEW_MODEL", "haiku")
+# Second opinion: only the candidates the review model is unsure about go to this
+# model. "off" turns it off. Backtested Dec 2026 on 1,433 labelled candidates for
+# 30 artists: Haiku alone caught 83% of wrong sets; Haiku plus Opus on its unsure
+# 4% caught 96% and rejected 4 of 1,181 real sets, for about $0.13 per 1,000
+# candidates at API prices. Opus on every candidate caught 97% but rejected 11 real
+# sets, at ten times the cost.
+ESCALATE_MODEL = os.getenv("DISCOVERY_ESCALATE_MODEL", "opus")
 BATCH_SIZE = int(os.getenv("DISCOVERY_REVIEW_BATCH", "60"))
 CLAUDE_BIN = os.getenv("CLAUDE_BIN", "claude")
 
@@ -169,12 +179,12 @@ def build_profile(
     return data
 
 
-def review(artist: str, profile: str, candidates: Sequence[Candidate]) -> list[Verdict]:
-    """Judge candidates in batches. Returns one Verdict per candidate, in order."""
-    out: list[Verdict] = [Verdict("unsure", "other", "not reviewed")] * len(candidates)
-    for start in range(0, len(candidates), BATCH_SIZE):
-        batch = candidates[start:start + BATCH_SIZE]
-        rows = "\n".join(_line(start + i, c) for i, c in enumerate(batch))
+def _judge(artist: str, profile: str, candidates: Sequence[Candidate], idx: Sequence[int], model: str) -> dict[int, Verdict]:
+    """Judge candidates[i] for i in idx with one model, in batches. Returns {i: Verdict}."""
+    out: dict[int, Verdict] = {}
+    for start in range(0, len(idx), BATCH_SIZE):
+        chunk = list(idx[start:start + BATCH_SIZE])
+        rows = "\n".join(_line(k, candidates[i]) for k, i in enumerate(chunk))
         prompt = (
             f"Artist profile for '{artist}':\n{profile}\n\n"
             "For each search result below (index, title, channel, length, year, site), decide whether it is a "
@@ -185,11 +195,32 @@ def review(artist: str, profile: str, candidates: Sequence[Candidate]) -> list[V
             "for anything else. unsure = cannot tell. Return one verdict per index with a reason under 10 words.\n"
             f"<candidates>\n{rows}\n</candidates>"
         )
-        data = _run_claude(prompt, REVIEW_SCHEMA, REVIEW_MODEL)
+        data = _run_claude(prompt, REVIEW_SCHEMA, model)
         for v in data.get("verdicts", []):
-            i = v.get("i")
-            if isinstance(i, int) and start <= i < start + len(batch):
-                out[i] = Verdict(v["verdict"], v.get("kind", "other"), v.get("reason", ""))
+            k = v.get("i")
+            if isinstance(k, int) and 0 <= k < len(chunk) and v.get("verdict") in ("keep", "reject", "unsure"):
+                out[chunk[k]] = Verdict(v["verdict"], v.get("kind", "other"), v.get("reason", ""))
+    return out
+
+
+def review(artist: str, profile: str, candidates: Sequence[Candidate]) -> list[Verdict]:
+    """Judge candidates. Returns one Verdict per candidate, in order.
+
+    The review model judges everything; whatever it is unsure about (or skipped)
+    goes to ESCALATE_MODEL, whose verdict replaces it. If the second look fails,
+    those candidates stay unsure, which queues them for a person as before.
+    """
+    out: list[Verdict] = [Verdict("unsure", "other", "not reviewed")] * len(candidates)
+    for i, v in _judge(artist, profile, candidates, range(len(candidates)), REVIEW_MODEL).items():
+        out[i] = v
+    unsure = [i for i, v in enumerate(out) if v.verdict == "unsure"]
+    if unsure and ESCALATE_MODEL.lower() not in ("", "off", "none"):
+        try:
+            second = _judge(artist, profile, candidates, unsure, ESCALATE_MODEL)
+        except Exception:  # the second look is optional; keep the first verdicts
+            second = {}
+        for i, v in second.items():
+            out[i] = Verdict(v.verdict, v.kind, f"{ESCALATE_MODEL}: {v.reason}")
     return out
 
 

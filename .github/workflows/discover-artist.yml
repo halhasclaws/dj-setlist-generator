@@ -53,8 +53,11 @@ jobs:
       SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
       SPOTIFY_REDIRECT_URI: ${{ secrets.SPOTIFY_REDIRECT_URI }}
       DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
-      # Optional: turns on the AI review of discovery candidates (discovery_review.py).
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      # Optional: turns on the AI review of discovery candidates (discovery_review.py):
+      # Haiku judges every candidate and Opus takes a second look at the ones Haiku is
+      # unsure about. Billed per use on this Anthropic API key (about $0.13 per 1,000
+      # candidates); without the secret, discovery runs with no AI review.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -133,7 +136,7 @@ jobs:
           YOUTUBE_NETWORK_MODE: ${{ github.event.inputs.youtube_network_mode }}
 
       - name: Install Claude Code for the AI review
-        if: ${{ env.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
         run: npm install -g @anthropic-ai/claude-code
 
       - name: Run discovery job

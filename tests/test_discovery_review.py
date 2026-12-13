@@ -26,5 +26,57 @@ class BuildProfileTests(unittest.TestCase):
         self.assertIn("trust the recordings", run.call_args[0][0])
 
 
+class ReviewEscalationTests(unittest.TestCase):
+    def _cands(self, n):
+        return [dr.Candidate(f"Set {i}", "ch", 60, 2025, "https://example.com/x") for i in range(n)]
+
+    def test_only_unsure_go_to_the_second_model(self):
+        calls = []
+
+        def fake(prompt, schema, model, tools=()):
+            calls.append((model, None))
+            if model == dr.REVIEW_MODEL:
+                return {"verdicts": [
+                    {"i": 0, "verdict": "keep", "kind": "set", "reason": "a"},
+                    {"i": 1, "verdict": "unsure", "kind": "other", "reason": "b"},
+                    {"i": 2, "verdict": "reject", "kind": "talk", "reason": "c"},
+                ]}
+            self.assertIn("Set 1", prompt)
+            self.assertNotIn("Set 0", prompt)
+            return {"verdicts": [{"i": 0, "verdict": "reject", "kind": "namesake", "reason": "other DJ"}]}
+
+        with patch.object(dr, "_run_claude", side_effect=fake), patch.object(dr, "ESCALATE_MODEL", "opus"):
+            out = dr.review("Test DJ", "p", self._cands(3))
+        self.assertEqual([v.verdict for v in out], ["keep", "reject", "reject"])
+        self.assertEqual(out[1].kind, "namesake")
+        self.assertTrue(out[1].reason.startswith("opus:"))
+        self.assertEqual([m for m, _ in calls], [dr.REVIEW_MODEL, "opus"])
+
+    def test_second_model_off_or_failing_leaves_unsure(self):
+        first = {"verdicts": [{"i": 0, "verdict": "unsure", "kind": "other", "reason": "?"}]}
+        with patch.object(dr, "_run_claude", return_value=first) as run, patch.object(dr, "ESCALATE_MODEL", "off"):
+            out = dr.review("Test DJ", "p", self._cands(1))
+        self.assertEqual(out[0].verdict, "unsure")
+        self.assertEqual(run.call_count, 1)
+
+        def fake(prompt, schema, model, tools=()):
+            if model == "opus":
+                raise RuntimeError("boom")
+            return first
+        with patch.object(dr, "_run_claude", side_effect=fake), patch.object(dr, "ESCALATE_MODEL", "opus"):
+            out = dr.review("Test DJ", "p", self._cands(1))
+        self.assertEqual(out[0].verdict, "unsure")
+
+    def test_skipped_candidates_are_escalated(self):
+        def fake(prompt, schema, model, tools=()):
+            if model == dr.REVIEW_MODEL:
+                return {"verdicts": [{"i": 0, "verdict": "keep", "kind": "set", "reason": "a"}]}
+            return {"verdicts": [{"i": 0, "verdict": "keep", "kind": "set", "reason": "b"}]}
+        with patch.object(dr, "_run_claude", side_effect=fake), patch.object(dr, "ESCALATE_MODEL", "opus"):
+            out = dr.review("Test DJ", "p", self._cands(2))
+        self.assertEqual([v.verdict for v in out], ["keep", "keep"])
+        self.assertTrue(out[1].reason.startswith("opus:"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -122,13 +122,12 @@ def _ai_review(
     return verdicts
 
 
-def run(submission_id: str) -> None:
+def run(submission_id: str, requester_is_admin: bool = False) -> None:
+    # The worker role cannot read authn; the app passes requester_is_admin in.
     submission = fetch_one(
         """
-        select s.id, s.artist_name, s.artist_aliases, s.max_sets_override,
-               coalesce(p.is_admin, false) as requester_is_admin
+        select s.id, s.artist_name, s.artist_aliases, s.max_sets_override
         from ops.submissions s
-        left join authn.user_profiles p on p.user_id = s.requested_by
         where s.id = %s
         """,
         (submission_id,),
@@ -151,7 +150,7 @@ def run(submission_id: str) -> None:
     )
     mark_submission(submission_id, status="running")
 
-    review_blocker = _ai_review_blocker(bool(submission.get("requester_is_admin")))
+    review_blocker = _ai_review_blocker(requester_is_admin)
     if review_blocker and Config.DISCOVERY_AI_REVIEW != "off":
         insert_worker_event(
             submission_id=submission_id,
@@ -405,8 +404,9 @@ def run(submission_id: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Discover artist sets for a queued submission")
     parser.add_argument("--submission-id", required=True)
+    parser.add_argument("--requester-is-admin", choices=["true", "false"], default="false")
     args = parser.parse_args()
-    run(args.submission_id)
+    run(args.submission_id, requester_is_admin=args.requester_is_admin == "true")
 
 
 if __name__ == "__main__":

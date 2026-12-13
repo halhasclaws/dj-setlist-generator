@@ -59,8 +59,13 @@ export const dispatchProcessSetWorkflow = async (
     ...inputs,
   });
 
-export const dispatchDiscoverArtistWorkflow = async (submissionId: string) =>
-  dispatchWorkflow(env.githubWorkflowDiscoverArtist, { submission_id: submissionId });
+// The worker's database role cannot read authn, so the app (which can) tells the
+// workflow whether an admin made the submission. Only admins get the AI review.
+export const dispatchDiscoverArtistWorkflow = async (submissionId: string, requesterIsAdmin = false) =>
+  dispatchWorkflow(env.githubWorkflowDiscoverArtist, {
+    submission_id: submissionId,
+    requester_is_admin: requesterIsAdmin ? "true" : "false",
+  });
 
 // Separate private route. Never allow a configurable public workflow/ref to
 // receive private set identities or execute a production job by default.

@@ -6,7 +6,7 @@ import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { dispatchDiscoverArtistWorkflow, dispatchProcessSetWorkflow } from "@/lib/github/workflows";
 import { getDb } from "@/lib/db/client";
-import { segmentHits, setRunLeases, setRuns, submissions } from "@/lib/db/schema";
+import { segmentHits, setRunLeases, setRuns, submissions, userProfiles } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import {
   automaticRecoveryAttemptLimit,
@@ -243,7 +243,10 @@ export const dispatchQueuedArtistSubmission = async () => {
   }
 
   try {
-    const result = await dispatchDiscoverArtistWorkflow(submission.id);
+    const [requester] = submission.requestedBy
+      ? await db.select({ isAdmin: userProfiles.isAdmin }).from(userProfiles).where(eq(userProfiles.userId, submission.requestedBy)).limit(1)
+      : [];
+    const result = await dispatchDiscoverArtistWorkflow(submission.id, Boolean(requester?.isAdmin));
     await createWorkerEvent({
       submissionId: submission.id,
       eventType: "submission.dispatch",

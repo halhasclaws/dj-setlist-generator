@@ -20,8 +20,7 @@ class _JobTestBase(unittest.TestCase):
         self.mocks['fetch_all'].return_value = []
         self.stack.enter_context(patch.object(Config, 'DISCOVERY_AI_REVIEW', 'off'))
         self.mocks['fetch_one'].side_effect = [
-            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': ['Alias'], 'max_sets_override': 1,
-             'requester_is_admin': True},
+            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': ['Alias'], 'max_sets_override': 1},
             {'count': 1},
         ]
         self.original_limit = Config.MAX_SETS_PER_ARTIST
@@ -35,7 +34,7 @@ class DiscoveryJobTests(_JobTestBase):
             self.assertEqual(Config.MAX_SETS_PER_ARTIST, 1)
             return [candidate]
         self.mocks['DjSetDiscoverer'].return_value.discover.side_effect = discover
-        job.run('submission')
+        job.run('submission', requester_is_admin=True)
         statements = [call.args[0] for call in self.mocks['execute'].call_args_list]
         self.assertTrue(any('insert into ops.set_runs' in sql and 'not exists' in sql for sql in statements))
         self.mocks['_dispatch_pending'].assert_called_once()
@@ -43,7 +42,7 @@ class DiscoveryJobTests(_JobTestBase):
 
     def test_empty_discovery_fails_without_dispatch(self):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = []
-        job.run('submission')
+        job.run('submission', requester_is_admin=True)
         self.mocks['mark_submission'].assert_called_with('submission', status='failed', error_summary='No DJ sets discovered')
         self.mocks['_dispatch_pending'].assert_not_called()
         self.assertEqual(Config.MAX_SETS_PER_ARTIST, self.original_limit)
@@ -51,7 +50,7 @@ class DiscoveryJobTests(_JobTestBase):
     def test_provider_failure_records_failure_and_restores_limit(self):
         self.mocks['DjSetDiscoverer'].return_value.discover.side_effect = RuntimeError('provider unavailable')
         with self.assertRaisesRegex(RuntimeError, 'provider unavailable'):
-            job.run('submission')
+            job.run('submission', requester_is_admin=True)
         self.mocks['mark_submission'].assert_called_with('submission', status='failed', error_summary='provider unavailable')
         self.mocks['_dispatch_pending'].assert_not_called()
         self.assertEqual(Config.MAX_SETS_PER_ARTIST, self.original_limit)
@@ -62,7 +61,7 @@ class DiscoveryJobTests(_JobTestBase):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [SimpleNamespace(
             url='https://soundcloud.com/test/set', platform='soundcloud', title='Test set',
             duration_minutes=30, event=None, year=None, source_links=[])]
-        job.run('submission')
+        job.run('submission', requester_is_admin=True)
         self.mocks['finalize_submission_from_runs'].assert_called_once_with('submission')
         self.mocks['_dispatch_pending'].assert_not_called()
 
@@ -91,7 +90,7 @@ class DiscoveryFilterTests(_JobTestBase):
         ]
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [
             _set('https://soundcloud.com/x/wrong'), _set('https://soundcloud.com/x/new'), _set('https://soundcloud.com/x/retried')]
-        job.run('submission')
+        job.run('submission', requester_is_admin=True)
         self.assertEqual(['https://soundcloud.com/x/new', 'https://soundcloud.com/x/retried'], self.queued_urls())
         self.assertEqual([('https://soundcloud.com/x/wrong', 'skipped', 'cancelled in an earlier discovery')], self.dropped())
 
@@ -105,7 +104,7 @@ class DiscoveryFilterTests(_JobTestBase):
              patch.object(job.discovery_review, 'build_profile', return_value={'profile': 'p', 'namesakes': []}) as profile, \
              patch.object(job.discovery_review, 'review', return_value=[
                  Verdict('keep', 'set', 'ok'), Verdict('reject', 'namesake', 'folk singer'), Verdict('unsure', 'other', '?')]):
-            job.run('submission')
+            job.run('submission', requester_is_admin=True)
         self.assertTrue(profile.call_args.kwargs['web'])  # no accepted sets yet, so the profile uses the web
         self.assertEqual(['https://soundcloud.com/x/a', 'https://soundcloud.com/x/c'], self.queued_urls())
         self.assertEqual([('https://soundcloud.com/x/b', 'rejected', 'AI review: namesake: folk singer')], self.dropped())
@@ -117,7 +116,7 @@ class DiscoveryFilterTests(_JobTestBase):
              patch.object(job.discovery_review, 'available', return_value=True), \
              patch.object(job.discovery_review, 'can_run', return_value=True), \
              patch.object(job.discovery_review, 'build_profile', side_effect=RuntimeError('CLI not logged in')):
-            job.run('submission')
+            job.run('submission', requester_is_admin=True)
         self.assertEqual(['https://soundcloud.com/x/a', 'https://soundcloud.com/x/b'], self.queued_urls())
         events = [call.kwargs.get('event_type') for call in self.mocks['insert_worker_event'].call_args_list]
         self.assertIn('submission.discovery.review_failed', events)
@@ -127,7 +126,7 @@ class DiscoveryFilterTests(_JobTestBase):
         with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
              patch.object(job.discovery_review, 'available', return_value=False), \
              patch.object(job.discovery_review, 'review') as review:
-            job.run('submission')
+            job.run('submission', requester_is_admin=True)
         review.assert_not_called()
         self.assertEqual(['https://soundcloud.com/x/a'], self.queued_urls())
 
@@ -146,15 +145,14 @@ class DiscoveryFilterTests(_JobTestBase):
              patch.object(job.discovery_review, 'can_run', return_value=True), \
              patch.object(job.discovery_review, 'build_profile', return_value={'profile': 'p', 'namesakes': []}), \
              patch.object(job.discovery_review, 'review', return_value=[job.discovery_review.Verdict('keep', 'set', 'ok')]) as review:
-            job.run('submission')
+            job.run('submission', requester_is_admin=True)
         review.assert_called_once()
         self.assertTrue(self.deep_flag())
         self.assertEqual([], self.skipped_reason())
 
     def test_non_admin_gets_no_review_and_no_deep_searches(self):
         self.mocks['fetch_one'].side_effect = [
-            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': [], 'max_sets_override': 1,
-             'requester_is_admin': False},
+            {'id': 'submission', 'artist_name': 'Test DJ', 'artist_aliases': [], 'max_sets_override': 1},
             {'count': 1},
         ]
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/a')]
@@ -163,7 +161,7 @@ class DiscoveryFilterTests(_JobTestBase):
              patch.object(job.discovery_review, 'available', return_value=True), \
              patch.object(job.discovery_review, 'can_run') as can_run, \
              patch.object(job.discovery_review, 'review') as review:
-            job.run('submission')
+            job.run('submission', requester_is_admin=False)
         can_run.assert_not_called()  # no Claude call at all for non-admins
         review.assert_not_called()
         self.assertFalse(self.deep_flag())
@@ -177,9 +175,27 @@ class DiscoveryFilterTests(_JobTestBase):
              patch.object(job.discovery_review, 'available', return_value=True), \
              patch.object(job.discovery_review, 'can_run', return_value=False), \
              patch.object(job.discovery_review, 'review') as review:
-            job.run('submission')
+            job.run('submission', requester_is_admin=True)
         review.assert_not_called()
         self.assertFalse(self.deep_flag())
         self.assertEqual(['AI review skipped: Claude usage unavailable'], self.skipped_reason())
         self.assertEqual(['https://soundcloud.com/x/a'], self.queued_urls())
         self.mocks['_dispatch_pending'].assert_called_once()
+
+
+class WorkerRoleTests(_JobTestBase):
+    def test_submission_query_never_reads_authn(self):
+        # The worker's database role has no access to the authn schema.
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = []
+        job.run('submission')
+        query = self.mocks['fetch_one'].call_args_list[0].args[0]
+        self.assertNotIn('authn', query)
+
+    def test_cli_passes_the_admin_flag(self):
+        with patch.object(job, 'run') as run, \
+             patch('sys.argv', ['discover_artist', '--submission-id', 's1', '--requester-is-admin', 'true']):
+            job.main()
+        run.assert_called_once_with('s1', requester_is_admin=True)
+        with patch.object(job, 'run') as run, patch('sys.argv', ['discover_artist', '--submission-id', 's2']):
+            job.main()
+        run.assert_called_once_with('s2', requester_is_admin=False)

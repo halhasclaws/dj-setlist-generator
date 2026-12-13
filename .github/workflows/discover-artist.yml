@@ -7,6 +7,14 @@ on:
         description: Submission UUID to discover
         required: true
         type: string
+      requester_is_admin:
+        description: Whether an app admin made the submission (only admins get the AI review)
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
       deployment_target:
         description: Secrets target for this dispatch
         required: false
@@ -143,7 +151,8 @@ jobs:
       - name: Run discovery job
         env:
           HTTPS_PROXY: ${{ github.event.inputs.youtube_network_mode == 'warp' && 'socks5h://127.0.0.1:9091' || '' }}
-        run: python -m worker.jobs.discover_artist --submission-id "${{ github.event.inputs.submission_id }}"
+          REQUESTER_IS_ADMIN: ${{ github.event.inputs.requester_is_admin == 'true' && 'true' || 'false' }}
+        run: python -m worker.jobs.discover_artist --submission-id "${{ github.event.inputs.submission_id }}" --requester-is-admin "$REQUESTER_IS_ADMIN"
 
       - name: Persist refreshed YouTube cookies
         if: ${{ success() && github.event.inputs.deployment_target == 'production' && steps.youtube_auth.outputs.cookies_present == 'true' }}

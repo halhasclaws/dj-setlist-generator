@@ -1,5 +1,7 @@
 name: deploy-web
 
+# Vercel side: OIDC policy "setlist-deploy-web" (added Dec 13 2026) trusts only
+# this workflow on remote-deployment, for deploys of dj-setlist-generator.
 # Deploys the web app to Vercel Production on every push to remote-deployment
 # that touches it. Vercel's own Git integration can't be used: it is tied to the
 # disabled russell-algeo repo, and a repo owned by halhasclaws can't be

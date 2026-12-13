@@ -37,6 +37,21 @@ class BuildProfileTests(unittest.TestCase):
         self.assertIn("Performs as: Priori, Francis Oak\n", out["profile"])
         self.assertEqual(["Francis Oak"], out["aliases"])
 
+    def test_judge_sees_description_and_fan_mix_rule(self):
+        seen = []
+
+        def fake(prompt, schema, model, tools=()):
+            seen.append(prompt)
+            return {"verdicts": [{"i": 0, "verdict": "reject", "kind": "tracklist", "reason": "fan mix"}]}
+
+        cand = dr.Candidate("Project Pablo", "&i", 54, 2025, "https://soundcloud.com/x/y",
+                            description="Tribute to Patrick Holland's recent album INFRA.")
+        with patch.object(dr, "_run_claude", side_effect=fake):
+            dr.review("Project Pablo", "p", [cand])
+        self.assertIn("Tribute to Patrick Holland", seen[0])
+        self.assertIn("fan mix", seen[0])
+        self.assertIn("presents", seen[0])
+
     def test_judge_prompt_rejects_related_acts(self):
         seen = []
 

@@ -85,6 +85,45 @@ class DjSetDiscoveryDedupTests(unittest.TestCase):
         self.assertEqual(1, len(discovered_sets))
         self.assertEqual("https://www.youtube.com/watch?v=alias123", discovered_sets[0].url)
 
+    def test_filter_and_map_matches_styled_unicode_names_and_keeps_description(self):
+        raw_results = [
+            {
+                "title": "naffcast017 \u2299 K\u035a\u0323i\u035a\u0323a\u035a\u0323 b2b P\u035a\u0323r\u035a\u0323i\u035a\u0323o\u035a\u0323r\u035a\u0323i\u035a\u0323 @ un:send",
+                "uploader": "NAFF",
+                "duration": 6700,
+                "webpage_url": "https://soundcloud.com/naffrecordings/naffcast017",
+                "description": "Kia and Priori,   closing set",
+            },
+        ]
+
+        discovered_sets = _filter_and_map(raw_results, ["Priori"])
+
+        self.assertEqual(1, len(discovered_sets))
+        self.assertEqual("Kia and Priori, closing set", discovered_sets[0].description)
+
+    def test_same_length_alone_does_not_merge_unrelated_uploads(self):
+        from dj_set_discovery import DiscoveredSet, _are_near_duplicates
+
+        talk = DiscoveredSet("https://www.youtube.com/watch?v=a", "Medium, family constellations: fact or fiction?",
+                             "youtube", "A Priori", None, 85)
+        mix = DiscoveredSet("https://soundcloud.com/p/79", "Phonica Mix Series 79: Priori",
+                            "soundcloud", "Phonica Records", None, 85)
+        self.assertFalse(_are_near_duplicates(talk, mix, ["Priori"]))
+
+    def test_shared_series_name_or_other_day_is_not_a_duplicate(self):
+        from dj_set_discovery import DiscoveredSet, _are_near_duplicates
+
+        names = ["Project Pablo", "Patrick Holland"]
+        a = DiscoveredSet("y1", "Project Pablo Boiler Room x Sugar Mountain 2018 DJ Set", "youtube", "BR", None, 59)
+        b = DiscoveredSet("y2", "Project Pablo | Boiler Room x Piknic Electronik Montreal", "youtube", "BR", None, 60)
+        self.assertFalse(_are_near_duplicates(a, b, names))
+        c = DiscoveredSet("s1", "Patrick Holland - 04 April", "soundcloud", "Rinse FM", None, 60)
+        e = DiscoveredSet("s2", "Patrick Holland - 17 April 2022", "soundcloud", "Rinse FM", None, 60)
+        self.assertFalse(_are_near_duplicates(c, e, names))
+        f = DiscoveredSet("y3", "Ciel B2B Priori @TheLotRadio 12-30-2022", "youtube", "The Lot Radio", None, 122)
+        g = DiscoveredSet("s3", "Ciel b2b Priori @ The Lot Radio 12 - 30 - 2022", "soundcloud", "The Lot Radio", None, 122)
+        self.assertTrue(_are_near_duplicates(f, g, ["Priori"]))
+
     def test_build_search_queries_includes_aliases(self):
         queries = _build_search_queries(["Motor City Drum Ensemble", "Danilo Plessow"])
 

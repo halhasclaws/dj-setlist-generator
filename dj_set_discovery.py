@@ -7,11 +7,12 @@ DJ sets by a given artist, returning structured URLs for processing.
 import json
 import re
 import subprocess
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, asdict, field
 from typing import Optional, Sequence
 from config import Config
-from source_link_matcher import ACCEPTED, MatchSource, score_source_match
+from source_link_matcher import ACCEPTED, REJECTED, MatchSource, score_source_match
 
 
 @dataclass
@@ -24,6 +25,7 @@ class DiscoveredSet:
     year: Optional[str]
     duration_minutes: Optional[int]
     source_links: list[dict] = field(default_factory=list)
+    description: str = ""
 
     @classmethod
     def from_dict(cls, data: dict) -> 'DiscoveredSet':
@@ -35,6 +37,7 @@ class DiscoveredSet:
             year=data.get("year"),
             duration_minutes=data.get("duration_minutes"),
             source_links=data.get("source_links") or [],
+            description=data.get("description") or "",
         )
 
 
@@ -185,6 +188,9 @@ _DEDUP_STOPWORDS = {
 _FORMAT_NOISE = {
     "dj", "set", "live", "b2b", "mix", "boiler", "room",
     "promo", "guest", "podcast", "recorded", "|", "@", "#", "&",
+    # Shared only by the format or series name, e.g. "Boiler Room x Sugar
+    # Mountain" vs "Boiler Room x Piknic Electronik", two different sets.
+    "x", "series", "show", "radio", "festival", "session",
 }
 # Maps every month name variant to its integer (1–12) for normalised comparison.
 _MONTH_NAMES_TO_NUM: dict[str, int] = {
@@ -324,6 +330,21 @@ def _cross_platform_duplicate_decision(
     b: DiscoveredSet,
     search_names: Sequence[str],
 ) -> dict:
+    decision = _score_cross_platform(a, b, search_names)
+    # Search results are rounded to whole minutes and many unrelated uploads
+    # share a length, so a duration match alone is not enough here: the titles
+    # must share at least one distinctive word. (Dec 2026: "Phonica Mix Series
+    # 79: Priori" was merged into an 85-minute talk show and lost with it.)
+    if (
+        decision.get("status") == ACCEPTED
+        and decision.get("reason") == "near_exact_duration_context_match"
+        and len(_content_tokens(a.title, search_names) & _content_tokens(b.title, search_names)) == 0
+    ):
+        return {**decision, "status": REJECTED, "reason": "duration_only_no_shared_title_words"}
+    return decision
+
+
+def _score_cross_platform(a: DiscoveredSet, b: DiscoveredSet, search_names: Sequence[str]) -> dict:
     return score_source_match(
         MatchSource(
             title=a.title,
@@ -400,10 +421,14 @@ def _are_near_duplicates(a: DiscoveredSet, b: DiscoveredSet, search_names: Seque
     tokens_b = _tokenize_title(b.title, search_names)
     diff_a = tokens_a - tokens_b
     diff_b = tokens_b - tokens_a
-    if diff_a and diff_b:
-        all_years = _extract_title_years(a.title) | _extract_title_years(b.title)
-        if all(tok.isdigit() and int(tok) not in all_years for tok in diff_a | diff_b):
-            if {int(t) for t in diff_a} != {int(t) for t in diff_b}:
+    all_years = _extract_title_years(a.title) | _extract_title_years(b.title)
+    # A year on only one side is not a conflict (rule 2), so leave it out here:
+    # "Show - 04 April" vs "Show - 17 April 2022" still differ by day.
+    num_a = {tok for tok in diff_a if not (tok.isdigit() and int(tok) in all_years)}
+    num_b = {tok for tok in diff_b if not (tok.isdigit() and int(tok) in all_years)}
+    if num_a and num_b:
+        if all(tok.isdigit() for tok in num_a | num_b):
+            if {int(t) for t in num_a} != {int(t) for t in num_b}:
                 return False
 
     # Rule 4: Jaccard similarity on cleaned title tokens
@@ -696,6 +721,8 @@ def _normalize(text: str) -> str:
 
     Replaces common separators with spaces, collapses whitespace, lowercases.
     """
+    # Fold accents and decorative combining marks ("K͚̣i͚̣a͚̣ b͚̣2͚̣b͚̣ P͚̣r͚̣i͚̣o͚̣r͚̣i͚̣") so a styled title still matches.
+    text = "".join(ch for ch in unicodedata.normalize("NFKD", text) if not unicodedata.combining(ch))
     text = re.sub(r"[_\-.]", " ", text)
     return re.sub(r"\s+", " ", text).strip().lower()
 
@@ -752,6 +779,7 @@ def _filter_and_map(raw_results: list[dict], search_names: Sequence[str]) -> lis
             event=event,
             year=year,
             duration_minutes=duration_minutes,
+            description=" ".join((entry.get("description") or "").split())[:300],
         )
 
         # Cross-platform dedup by normalized title, explicitly preferring YouTube.

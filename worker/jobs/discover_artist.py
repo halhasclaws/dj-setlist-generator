@@ -235,6 +235,7 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
                     minutes=candidate.duration_minutes,
                     year=candidate.year,
                     url=canonical_url,
+                    description=getattr(candidate, "description", "") or "",
                 )
                 for candidate, canonical_url, _ in canonical_sets
             ],

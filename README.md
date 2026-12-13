@@ -383,6 +383,15 @@ The tool will:
      rejects a set billed as a related act (kind `related`). So a Jump Source discovery doesn't
      keep Priori's solo sets, and a Priori discovery doesn't keep Jump Source sets. If the model
      still lists a related act as an alias, the code drops it from "Performs as".
+   - The review sees the start of each upload's description and rejects fan or tribute mixes of
+     the artist's tracks (kind `tracklist`) and another DJ's set at a night that "presents" the
+     artist (kind `other`), even when the title is only the artist's name.
+   - Near-duplicate merging is stricter, because a wrong merge loses a real set with the upload it
+     was merged into: uploads on different sites need a shared title word beyond the format, a
+     shared series name ("Boiler Room x", "Mix Series") is not enough, and two shows of the same
+     series on different days stay apart even when only one title has a year. Styled Unicode titles
+     ("P͚r͚i͚o͚r͚i͚") match the plain name. Found Dec 2026: 15 real Priori and Project Pablo sets were
+     lost this way.
    - When discovery runs again for a submission, rejected and skipped candidates it doesn't
      find again stay on record, so the panel still shows what was dropped and why.
 4. Process each set through the full pipeline

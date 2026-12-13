@@ -114,6 +114,7 @@ class Candidate:
     minutes: int | None = None
     year: str | None = None
     url: str = ""
+    description: str = ""
 
 
 @dataclass
@@ -154,7 +155,8 @@ def _run_claude(
 def _line(i: int, c: Candidate) -> str:
     mins = f"{c.minutes} min" if c.minutes else "? min"
     host = c.url.split("/")[2] if c.url.count("/") >= 2 else ""
-    return f"{i}\t{c.title}\t{c.channel}\t{mins}\t{c.year or ''}\t{host}"
+    desc = " ".join(c.description.split())[:160]
+    return f"{i}\t{c.title}\t{c.channel}\t{mins}\t{c.year or ''}\t{host}\t{desc}"
 
 
 def build_profile(
@@ -229,12 +231,15 @@ def _judge(artist: str, profile: str, candidates: Sequence[Candidate], idx: Sequ
         rows = "\n".join(_line(k, candidates[i]) for k, i in enumerate(chunk))
         prompt = (
             f"Artist profile for '{artist}':\n{profile}\n\n"
-            "For each search result below (index, title, channel, length, year, site), decide whether it is a "
+            "For each search result below (index, title, channel, length, year, site, start of description), decide whether it is a "
             "recording of a DJ set, live set, radio show or mix performed by THIS artist (solo, b2b or a show "
             "where they play). A set billed as a related act from the profile is not this artist's set, even when the title also names them. keep = yes. reject = no: kind tracklist for someone else's mix that only plays "
             "their tracks (titles listing many artists), namesake for a different person with the name, track for "
             "a single track, remix, clip, album or EP, related for a related act's set, talk for interviews, talks and non-music podcasts, other "
-            "for anything else. unsure = cannot tell. Return one verdict per index with a reason under 10 words.\n"
+            "for anything else. A fan mix, tribute mix or 'mix of their tracks' uploaded by someone else is kind "
+            "tracklist, even when titled only with this artist's name: check the channel and description. Another "
+            "DJ's set at a night this artist headlines or that 'presents' them (for example 'Other DJ - Live @ Club "
+            "presents Artist') is kind other. unsure = cannot tell. Return one verdict per index with a reason under 10 words.\n"
             f"<candidates>\n{rows}\n</candidates>"
         )
         data = _run_claude(prompt, REVIEW_SCHEMA, model)

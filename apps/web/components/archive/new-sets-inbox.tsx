@@ -116,8 +116,17 @@ function ArtistStack({
   // latch it so the stack stays on the same spot.
   useLayoutEffect(() => {
     const rail = railRef.current;
-    if (!rail || isHoverCapablePointer() || !engagedRef.current) return;
-    setLatchedId(computeAtlasTopCardId(rail));
+    if (!rail) return;
+    let frame = 0;
+    if (rail.style.scrollSnapType) {
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          rail.style.scrollSnapType = "";
+        });
+      });
+    }
+    if (!isHoverCapablePointer() && engagedRef.current) setLatchedId(computeAtlasTopCardId(rail));
+    return () => window.cancelAnimationFrame(frame);
   }, [order]);
 
   const sendToBack = useCallback(
@@ -125,6 +134,10 @@ function ArtistStack({
       if (!readIds.has(id)) void saveRead([id], true);
       setLeavingId(id);
       window.setTimeout(() => {
+        // Scroll snapping would follow the moved card to the back of the
+        // rail; pause it while the order changes (restored after layout).
+        const rail = railRef.current;
+        if (rail) rail.style.scrollSnapType = "none";
         setOrder((current) => [...current.filter((cardId) => cardId !== id), id]);
         setLeavingId(null);
         setDrag(null);

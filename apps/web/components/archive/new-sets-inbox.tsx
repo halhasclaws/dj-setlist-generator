@@ -49,6 +49,9 @@ type SaveRead = (setIds: string[], read: boolean) => Promise<boolean>;
 
 // How long the rail has to be still before a finished move counts.
 const SETTLE_MS = 140;
+// A card counts as seen once it has stayed in front this long, so cards that
+// only flash by in a fast flick don't count.
+const SEEN_MS = 350;
 
 const putReads = async (setIds: string[], read: boolean) => {
   try {
@@ -156,6 +159,7 @@ function ArtistStack({
   const settleRef = useRef(0);
   const touchingRef = useRef(false);
   const frontIdRef = useRef(frontId);
+  const seenTimerRef = useRef(0);
 
   const byId = useMemo(
     () => new Map(stack.sets.map((item) => [item.id, item])),
@@ -229,10 +233,14 @@ function ArtistStack({
     if (shown && shown !== frontIdRef.current) {
       frontIdRef.current = shown;
       setFrontId(shown);
+      window.clearTimeout(seenTimerRef.current);
       if (shown !== END_ID) {
-        setSeen((current) =>
-          current.has(shown) ? current : new Set(current).add(shown),
-        );
+        seenTimerRef.current = window.setTimeout(() => {
+          if (frontIdRef.current !== shown) return;
+          setSeen((current) =>
+            current.has(shown) ? current : new Set(current).add(shown),
+          );
+        }, SEEN_MS);
       }
     }
   }, [offset]);
@@ -318,6 +326,7 @@ function ArtistStack({
       window.removeEventListener("resize", scheduleLayout);
       window.cancelAnimationFrame(frameRef.current);
       window.clearTimeout(settleRef.current);
+      window.clearTimeout(seenTimerRef.current);
     };
   }, [layout, scheduleLayout, settle]);
 
@@ -347,6 +356,9 @@ function ArtistStack({
   const sendToBack = useCallback(
     (id: string) => {
       if (!readIds.has(id)) void saveRead([id], true);
+      setSeen((current) =>
+        current.has(id) ? current : new Set(current).add(id),
+      );
       leavingIdRef.current = id;
       layout();
       window.setTimeout(() => {

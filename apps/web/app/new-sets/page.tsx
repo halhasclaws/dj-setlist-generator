@@ -4,7 +4,6 @@ import { ArchiveHeader } from "@/components/archive/archive-header";
 import { NewSetsInbox } from "@/components/archive/new-sets-inbox";
 import { getNewSetsFeed } from "@/lib/archive/new-sets.server";
 import { requireSessionActor } from "@/lib/auth/session";
-import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +22,7 @@ export default async function NewSetsPage() {
     <>
       <ArchiveHeader activeHref="/new-sets" navLinks={[]} />
       <main>
-        {/* Outside Production the page offers both stack scroll directions. */}
-        <NewSetsInbox feed={feed} scrollChoice={env.deploymentTarget !== "production"} />
+        <NewSetsInbox feed={feed} />
       </main>
     </>
   );

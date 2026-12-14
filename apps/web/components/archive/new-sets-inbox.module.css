@@ -139,32 +139,6 @@
   color: #ededed;
 }
 
-.scrollChoice {
-  align-items: center;
-  color: #7a7a7a;
-  display: flex;
-  flex-wrap: wrap;
-  font-family: var(--font-mono), "Space Mono", monospace;
-  font-size: 11px;
-  gap: 6px;
-  margin: 8px 0 0;
-}
-
-.scrollOption {
-  background: none;
-  border: 1px solid #3a3a3a;
-  border-radius: 999px;
-  color: #a3a3a3;
-  cursor: pointer;
-  font: inherit;
-  padding: 4px 10px;
-}
-
-.scrollOptionActive {
-  border-color: var(--lime, #d8ff5a);
-  color: var(--lime, #d8ff5a);
-}
-
 .artistUnread {
   color: var(--lime, #d8ff5a);
   flex: none;

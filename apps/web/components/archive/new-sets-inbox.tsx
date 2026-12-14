@@ -42,7 +42,8 @@ const SCROLL_STEP = 76;
 const PEEK = 7;
 const INSET = 10;
 const DEPTH = 2;
-const STAGE_HEIGHT = CARD_HEIGHT + PEEK * DEPTH;
+// 2px of room under the front card so the rail never clips its bottom border.
+const STAGE_HEIGHT = CARD_HEIGHT + PEEK * DEPTH + 2;
 
 type SaveRead = (setIds: string[], read: boolean) => Promise<boolean>;
 
@@ -322,9 +323,11 @@ function ArtistStack({
             );
           })}
         </div>
-        {/* One snap point per card, like the atlas rail's snapping cards. */}
+        {/* One snap point per card, like the atlas rail's snapping cards. Keyed
+            by place, not by card, so sending a card to the back never moves the
+            snap point the rail is resting on (Chrome would follow it). */}
         {cards.map((item, index) => (
-          <span aria-hidden="true" className={styles.snapPoint} key={item.id} style={{ top: index * SCROLL_STEP }} />
+          <span aria-hidden="true" className={styles.snapPoint} key={`snap-${index}`} style={{ top: index * SCROLL_STEP }} />
         ))}
         <div aria-hidden="true" style={{ height: scrollRange }} />
       </div>

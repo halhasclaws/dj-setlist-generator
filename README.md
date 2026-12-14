@@ -432,11 +432,17 @@ opens `/new-sets` (`apps/web/components/archive/new-sets-inbox.tsx`).
 - A set is unread when it was added in the last `NEW_SETS_UNREAD_WINDOW_DAYS` days (default 28)
   and the user hasn't marked it read. Unread cards carry a lime dot in the top right.
 - Each artist's stack is a 3D card stack: the front card covers the ones behind, which show
-  only their top edges. Scrolling inside a stack moves through it with the artist page Set
-  Atlas's rail (same 76px step and snapping; the touch handling is shared through
-  `use-atlas-stack-touch.ts`). Swiping the front card right marks it read and sends it to the
-  back of the stack. Tapping the front card opens the set. **Mark all read** clears every
-  unread set in the feed.
+  only their top edges. The stack loops: swiping up or pulling down both move to the next
+  card, at any time, with no switch (the touch handling is shared with the artist page Set
+  Atlas through `use-atlas-stack-touch.ts`). A counter under a stack of two or more ("2 of 5")
+  shows where the front card is and goes back to 1 after the last card.
+- Swiping the front card right past 84px marks it read and sends it to the back of the stack;
+  letting go sooner springs it back. While an unread card is dragged, a lime line with a round
+  check rides its left edge, so the card underneath stays in view, and the check fills lime
+  once letting go will mark the set read. A read card shows no cue; its swipe only moves it to
+  the back. Tapping the front card opens the set.
+- Each artist row has **Mark read** beside its unread count, which clears that artist's unread
+  sets; **Mark all read** at the top clears every unread set in the feed.
 - Read state lives in `app.user_set_reads` (one row per user and set, migration
   `0032_user_set_reads`), written by `PUT /api/archive/set-reads` and read with
   `GET /api/archive/set-reads` for the menu count.

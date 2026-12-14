@@ -83,14 +83,6 @@ function CardArt({ item }: { item: NewSetItem }) {
   );
 }
 
-// Ways to show, mid-swipe, that letting go marks the set read, each small
-// enough that the card underneath stays in view (a Preview comparison,
-// ?swipe=...): "pill" a "✓ Read" pill centred in the gap the card leaves,
-// "edge" a lime line with a check riding the card's left edge, "chip" a check
-// chip that stays put at the stack's left. Each turns solid lime once letting
-// go marks the set read.
-export type SwipeStyle = "pill" | "edge" | "chip";
-export const SWIPE_STYLES: SwipeStyle[] = ["pill", "edge", "chip"];
 
 // Room for this many cards each way before the rail has to recenter.
 const SPAN = 12;
@@ -119,12 +111,10 @@ function ArtistStack({
   readIds,
   saveRead,
   stack,
-  swipeStyle,
 }: {
   readIds: ReadonlySet<string>;
   saveRead: SaveRead;
   stack: NewSetArtistStack;
-  swipeStyle: SwipeStyle;
 }) {
   const router = useRouter();
   const setCount = stack.sets.length;
@@ -231,8 +221,9 @@ function ArtistStack({
       : drag
         ? Math.min(1, drag.x / SWIPE_DISTANCE)
         : 0;
-    // The cue shows only while an unread card is dragged: a swipe on a read
-    // card just moves it to the back.
+    // While an unread card is dragged right, a lime line with a check rides its
+    // left edge, filling lime once letting go marks the set read. It stays
+    // hidden for a read card, whose swipe only moves it to the back.
     const cue = revealRef.current;
     if (cue) {
       const showCue =
@@ -482,13 +473,11 @@ function ArtistStack({
           <div
             aria-hidden="true"
             className={styles.swipeCue}
-            data-variant={swipeStyle}
             ref={revealRef}
             style={{ height: CARD_HEIGHT, top: PEEK * DEPTH }}
           >
             <span className={styles.cueBadge}>
-              <span className={styles.cueCheck}>✓</span>
-              <span className={styles.cueWord}>Read</span>
+              ✓
             </span>
           </div>
           {order.map((id, index) => {
@@ -581,14 +570,6 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
       ),
   );
   const [error, setError] = useState<string | null>(null);
-  // Preview comparison: ?swipe=pill|edge|chip picks how a right swipe shows
-  // that it will mark the set read.
-  const [swipeStyle, setSwipeStyle] = useState<SwipeStyle>("pill");
-  useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("swipe");
-    if (SWIPE_STYLES.includes(asked as SwipeStyle))
-      setSwipeStyle(asked as SwipeStyle);
-  }, []);
   const allIds = useMemo(
     () =>
       feed.weeks.flatMap((week) =>
@@ -671,7 +652,6 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
                 readIds={readIds}
                 saveRead={saveRead}
                 stack={stack}
-                swipeStyle={swipeStyle}
               />
             ))}
           </div>

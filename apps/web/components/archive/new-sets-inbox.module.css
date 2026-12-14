@@ -2,7 +2,8 @@
   box-sizing: border-box;
   margin: 0 auto;
   max-width: 1180px;
-  padding: 20px 16px 64px;
+  /* The site header is fixed, so start the page below it. */
+  padding: calc(var(--topbar-height) + var(--page-below-topbar, 20px)) 16px 64px;
   color: #ededed;
 }
 
@@ -122,26 +123,84 @@
 
 /* The stack: up to three cards, the ones behind peeking out above. */
 /*
- * The stack itself is the artist page's Set Atlas rail: the page is wrapped in
- * the artist explorer's root, and the rail and cards use its `artist-grid
- * atlas-set-grid` / `artist-card atlas-set-card` classes, so the look and the
- * motion are the same. Only what the inbox adds lives here.
+ * Each stack is a 3D pile of cards that moves like the artist page's Set
+ * Atlas rail: the rail scrolls (with snapping) and the cards are placed from
+ * the scroll position. The card's image and title band reuse the atlas's
+ * `artist-detail` band.
  */
+.rail {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  position: relative;
+  scroll-snap-type: y proximity;
+  scrollbar-width: none;
+}
 
-/* Horizontal drags reach the card; vertical ones still scroll the rail. */
-.swipeCard {
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+}
+
+.snapPoint {
+  height: 1px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  scroll-snap-align: start;
+  width: 1px;
+}
+
+.card {
+  background: #0f0f0f;
+  border: 1px solid #3a3a3a;
+  box-shadow: 0 -2px 10px rgb(0 0 0 / 55%);
+  cursor: pointer;
+  left: 0;
+  overflow: hidden;
+  position: absolute;
+  right: 0;
+  transform-origin: top center;
+  /* Horizontal drags reach the card; vertical ones still scroll the stack. */
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+  will-change: transform;
 }
 
-.swipeCard img {
+.card:focus-visible {
+  outline: 2px solid var(--lime, #d8ff5a);
+  outline-offset: -2px;
+}
+
+.card img {
+  display: block;
+  filter: grayscale(14%);
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
+  width: 100%;
 }
 
-/* While a finger holds the card it follows the finger exactly. */
-.dragging {
-  transition: none !important;
+.stage .card :global(.artist-detail) {
+  bottom: 6px;
+  gap: 3px;
+  left: 6px;
+  padding: 6px;
+  right: 6px;
+}
+
+.stage .card :global(.artist-detail) h3 {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+.stage .card :global(.artist-detail) p {
+  font-size: 9px;
 }
 
 .dot {

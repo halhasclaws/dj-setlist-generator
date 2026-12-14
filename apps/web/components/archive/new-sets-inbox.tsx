@@ -83,12 +83,14 @@ function CardArt({ item }: { item: NewSetItem }) {
   );
 }
 
-// Ways to show, mid-swipe, that letting go marks the set read (a Preview
-// comparison, ?swipe=...): "reveal" a lime "Read" panel uncovered behind the
-// card, "tint" the card itself turning lime with a check badge, "stamp" a
-// "MARK READ" stamp that fades in on the card and pops at the threshold.
-export type SwipeStyle = "reveal" | "tint" | "stamp";
-export const SWIPE_STYLES: SwipeStyle[] = ["reveal", "tint", "stamp"];
+// Ways to show, mid-swipe, that letting go marks the set read, each small
+// enough that the card underneath stays in view (a Preview comparison,
+// ?swipe=...): "pill" a "✓ Read" pill centred in the gap the card leaves,
+// "edge" a lime line with a check riding the card's left edge, "chip" a check
+// chip that stays put at the stack's left. Each turns solid lime once letting
+// go marks the set read.
+export type SwipeStyle = "pill" | "edge" | "chip";
+export const SWIPE_STYLES: SwipeStyle[] = ["pill", "edge", "chip"];
 
 // Room for this many cards each way before the rail has to recenter.
 const SPAN = 12;
@@ -224,26 +226,21 @@ function ArtistStack({
     });
     // How far the swiped card is toward marking read (1 = letting go marks it).
     const drag = dragRef.current;
-    const activeId = leavingIdRef.current ?? drag?.id ?? null;
     const progress = leavingIdRef.current
       ? 1
       : drag
         ? Math.min(1, drag.x / SWIPE_DISTANCE)
         : 0;
-    list.forEach((id) => {
-      const card = cardRefs.current.get(id);
-      if (!card) return;
-      const p = id === activeId ? progress : 0;
-      card.style.setProperty("--swipe", p.toFixed(3));
-      card.dataset.armed = p >= 1 ? "true" : "false";
-    });
-    const reveal = revealRef.current;
-    if (reveal) {
-      reveal.style.opacity = activeId ? "1" : "0";
-      reveal.style.setProperty("--swipe", progress.toFixed(3));
-      reveal.dataset.armed = progress >= 1 ? "true" : "false";
-      reveal.dataset.read =
-        activeId && readIdsRef.current.has(activeId) ? "true" : "false";
+    // The cue shows only while an unread card is dragged: a swipe on a read
+    // card just moves it to the back.
+    const cue = revealRef.current;
+    if (cue) {
+      const showCue =
+        !!drag && !leavingIdRef.current && !readIdsRef.current.has(drag.id);
+      cue.style.opacity = showCue ? "1" : "0";
+      cue.style.setProperty("--swipe", progress.toFixed(3));
+      cue.style.setProperty("--x", `${drag?.x ?? 0}px`);
+      cue.dataset.armed = progress >= 1 ? "true" : "false";
     }
     // The card most in view is the one the counter shows.
     const shown = list[Math.round(a) % n];
@@ -482,24 +479,18 @@ function ArtistStack({
         style={{ height: STAGE_HEIGHT, overflowY: movable ? "auto" : "hidden" }}
       >
         <div className={styles.stage} style={{ height: STAGE_HEIGHT }}>
-          {swipeStyle === "reveal" ? (
-            <div
-              aria-hidden="true"
-              className={styles.revealPanel}
-              ref={revealRef}
-              style={{ height: CARD_HEIGHT, top: PEEK * DEPTH }}
-            >
-              <span className={styles.revealLabel}>
-                <span className={styles.revealCheck}>✓</span>
-                <span className={styles.revealWord} data-when="unread">
-                  Read
-                </span>
-                <span className={styles.revealWord} data-when="read">
-                  Already read
-                </span>
-              </span>
-            </div>
-          ) : null}
+          <div
+            aria-hidden="true"
+            className={styles.swipeCue}
+            data-variant={swipeStyle}
+            ref={revealRef}
+            style={{ height: CARD_HEIGHT, top: PEEK * DEPTH }}
+          >
+            <span className={styles.cueBadge}>
+              <span className={styles.cueCheck}>✓</span>
+              <span className={styles.cueWord}>Read</span>
+            </span>
+          </div>
           {order.map((id, index) => {
             const item = byId.get(id)!;
             const read = readIds.has(item.id);
@@ -507,11 +498,7 @@ function ArtistStack({
               <article
                 {...{ [ATLAS_CARD_ID_ATTRIBUTE]: item.id }}
                 aria-label={`${item.title}${read ? "" : ", unread"}`}
-                className={joinClasses(
-                  styles.card,
-                  swipeStyle === "tint" && styles.tintCard,
-                )}
-                data-read={read ? "true" : "false"}
+                className={styles.card}
                 key={item.id}
                 onClick={() => {
                   if (movedRef.current) {
@@ -552,16 +539,6 @@ function ArtistStack({
                 {read ? null : (
                   <span aria-hidden="true" className={styles.dot} />
                 )}
-                {swipeStyle === "tint" && !read ? (
-                  <span aria-hidden="true" className={styles.tintBadge}>
-                    ✓ Read
-                  </span>
-                ) : null}
-                {swipeStyle === "stamp" && !read ? (
-                  <span aria-hidden="true" className={styles.stamp}>
-                    Mark read
-                  </span>
-                ) : null}
               </article>
             );
           })}
@@ -604,9 +581,9 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
       ),
   );
   const [error, setError] = useState<string | null>(null);
-  // Preview comparison: ?swipe=reveal|tint|stamp picks how a right swipe shows
+  // Preview comparison: ?swipe=pill|edge|chip picks how a right swipe shows
   // that it will mark the set read.
-  const [swipeStyle, setSwipeStyle] = useState<SwipeStyle>("reveal");
+  const [swipeStyle, setSwipeStyle] = useState<SwipeStyle>("pill");
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("swipe");
     if (SWIPE_STYLES.includes(asked as SwipeStyle))

@@ -254,132 +254,106 @@
   min-height: 14px;
 }
 
-/* Preview: ways to show that a right swipe will mark the set read. Each card
-   carries --swipe, 0 to 1 as it nears the release point, and data-armed. */
-
-/* "reveal": a panel behind the front card that the swipe uncovers. */
-.revealPanel {
+/* Preview: ways to show that a right swipe will mark the set read, small
+   enough that the card underneath stays in view. layout() sets --swipe (0 to 1
+   as the card nears the release point), --x (how far it has moved) and
+   data-armed (letting go now marks it read). */
+.swipeCue {
   align-items: center;
-  background: #1a1f0d;
-  border: 1px solid #4a5a1a;
-  box-sizing: border-box;
   display: flex;
   left: 0;
   opacity: 0;
-  padding-left: 18px;
   pointer-events: none;
   position: absolute;
-  right: 0;
-  transition: background 0.12s ease, border-color 0.12s ease;
-  z-index: 1000;
+  transition: opacity 0.12s ease;
+  /* Above the front card (1001), so the edge check can sit on its border. */
+  z-index: 1002;
 }
 
-.revealPanel[data-armed="true"] {
-  background: var(--lime, #d8ff5a);
-  border-color: var(--lime, #d8ff5a);
-}
-
-.revealLabel {
+.cueBadge {
   align-items: center;
+  background: rgb(11 11 11 / 88%);
+  border: 1.5px solid var(--lime, #d8ff5a);
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 45%);
   color: var(--lime, #d8ff5a);
   display: flex;
   font-family: var(--font-mono), "Space Mono", monospace;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  gap: 8px;
+  gap: 5px;
   letter-spacing: 0.04em;
-  opacity: calc(0.35 + var(--swipe, 0) * 0.65);
+  opacity: calc(0.25 + var(--swipe, 0) * 0.75);
+  padding: 5px 10px;
   text-transform: uppercase;
-  transform: scale(calc(0.85 + var(--swipe, 0) * 0.15));
-  transform-origin: left center;
+  transform: scale(calc(0.8 + var(--swipe, 0) * 0.2));
+  transition: background 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
 }
 
-.revealPanel[data-armed="true"] .revealLabel {
+.swipeCue[data-armed="true"] .cueBadge {
+  background: var(--lime, #d8ff5a);
   color: #0b0b0b;
 }
 
-.revealCheck {
-  font-size: 20px;
+.cueCheck {
+  font-size: 14px;
   line-height: 1;
 }
 
-.revealPanel[data-read="true"] .revealWord[data-when="unread"],
-.revealPanel[data-read="false"] .revealWord[data-when="read"] {
-  display: none;
+/* "pill": centred in the gap the card leaves, following the drag. */
+.swipeCue[data-variant="pill"] {
+  justify-content: center;
+  width: var(--x, 0);
 }
 
-.revealPanel[data-read="true"] {
-  background: #1a1a1a;
-  border-color: #3a3a3a;
+/* "edge": a lime line on the card's left edge with a round check on it. */
+.swipeCue[data-variant="edge"] {
+  justify-content: flex-end;
+  width: var(--x, 0);
 }
 
-.revealPanel[data-read="true"] .revealLabel {
-  color: #7a7a7a;
-}
-
-/* "tint": the card turns lime as it goes, with a check badge. */
-.tintCard::after {
+.swipeCue[data-variant="edge"]::after {
   background: var(--lime, #d8ff5a);
+  bottom: 0;
   content: "";
-  inset: 0;
-  opacity: calc(var(--swipe, 0) * 0.3);
-  pointer-events: none;
+  opacity: calc(0.3 + var(--swipe, 0) * 0.7);
   position: absolute;
+  right: 0;
+  top: 0;
+  width: 3px;
+}
+
+.swipeCue[data-variant="edge"] .cueBadge {
+  height: 30px;
+  justify-content: center;
+  margin-right: -16px;
+  padding: 0;
+  position: relative;
+  width: 30px;
   z-index: 1;
 }
 
-.tintCard[data-read="true"]::after {
-  opacity: 0;
+.swipeCue[data-variant="edge"] .cueWord {
+  display: none;
 }
 
-.tintCard[data-armed="true"][data-read="false"] {
-  border-color: var(--lime, #d8ff5a);
+/* "chip": a check chip that stays put at the stack's left edge. */
+.swipeCue[data-variant="chip"] {
+  left: 12px;
 }
 
-.tintBadge {
-  background: var(--lime, #d8ff5a);
-  border-radius: 999px;
-  color: #0b0b0b;
-  font-family: var(--font-mono), "Space Mono", monospace;
-  font-size: 11px;
-  font-weight: 700;
-  left: 10px;
-  letter-spacing: 0.04em;
-  opacity: var(--swipe, 0);
-  padding: 4px 9px;
-  pointer-events: none;
-  position: absolute;
-  text-transform: uppercase;
-  top: 10px;
-  transform: scale(calc(0.7 + var(--swipe, 0) * 0.3));
-  transform-origin: left top;
-  z-index: 3;
+.swipeCue[data-variant="chip"] .cueBadge {
+  height: 40px;
+  justify-content: center;
+  padding: 0;
+  width: 40px;
 }
 
-/* "stamp": a stamp fades in on the card and pops once letting go marks it. */
-.stamp {
-  border: 2px solid var(--lime, #d8ff5a);
-  color: var(--lime, #d8ff5a);
-  font-family: var(--font-mono), "Space Mono", monospace;
-  font-size: 15px;
-  font-weight: 700;
-  left: 14px;
-  letter-spacing: 0.08em;
-  opacity: var(--swipe, 0);
-  padding: 4px 10px;
-  pointer-events: none;
-  position: absolute;
-  text-shadow: 0 1px 4px rgb(0 0 0 / 60%);
-  text-transform: uppercase;
-  top: 22px;
-  transform: rotate(-12deg) scale(calc(0.8 + var(--swipe, 0) * 0.15));
-  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
-  z-index: 3;
+.swipeCue[data-variant="chip"] .cueCheck {
+  font-size: 20px;
 }
 
-[data-armed="true"] > .stamp {
-  background: var(--lime, #d8ff5a);
-  color: #0b0b0b;
-  text-shadow: none;
-  transform: rotate(-12deg) scale(1.08);
+.swipeCue[data-variant="chip"] .cueWord {
+  display: none;
 }

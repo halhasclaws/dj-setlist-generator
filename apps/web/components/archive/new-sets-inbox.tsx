@@ -47,6 +47,12 @@ const STAGE_HEIGHT = CARD_HEIGHT + PEEK * DEPTH + 2;
 
 type SaveRead = (setIds: string[], read: boolean) => Promise<boolean>;
 
+// Which way a finger moves a stack on. "up" (the release): push the stack up
+// and the front card slides up and away. "pull" (a Preview experiment): pull
+// the stack down and the front card slides down and away.
+export type StackScroll = "up" | "pull";
+const SCROLL_STORAGE_KEY = "new-sets-stack-scroll";
+
 const putReads = async (setIds: string[], read: boolean) => {
   try {
     const response = await fetch("/api/archive/set-reads", {
@@ -81,10 +87,12 @@ function CardArt({ item }: { item: NewSetItem }) {
 function ArtistStack({
   readIds,
   saveRead,
+  scroll,
   stack,
 }: {
   readIds: ReadonlySet<string>;
   saveRead: SaveRead;
+  scroll: StackScroll;
   stack: NewSetArtistStack;
 }) {
   const router = useRouter();
@@ -103,10 +111,13 @@ function ArtistStack({
   const easeUntilRef = useRef(0);
   const movedRef = useRef(false);
   const frameRef = useRef(0);
+  const pullRef = useRef(scroll === "pull");
+  pullRef.current = scroll === "pull";
 
   const byId = useMemo(() => new Map(stack.sets.map((item) => [item.id, item])), [stack.sets]);
   const cards = order.map((id) => byId.get(id)!);
-  const unread = stack.sets.filter((item) => !readIds.has(item.id)).length;
+  const unreadIds = stack.sets.filter((item) => !readIds.has(item.id)).map((item) => item.id);
+  const unread = unreadIds.length;
 
   // Places every card from the rail's scroll position. Card i sits at
   // d = i - position: d < 0 has gone up and away, d = 0 is the front card,
@@ -114,7 +125,10 @@ function ArtistStack({
   const layout = useCallback(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const position = rail.scrollTop / SCROLL_STEP;
+    // Pulling down runs the rail backwards: it starts scrolled to its end, and
+    // scrolling back towards the top moves the stack on.
+    const range = (orderRef.current.length - 1) * SCROLL_STEP;
+    const position = (pullRef.current ? range - rail.scrollTop : rail.scrollTop) / SCROLL_STEP;
     const front = Math.min(orderRef.current.length - 1, Math.max(0, Math.round(position)));
     const ease = Date.now() < easeUntilRef.current;
     orderRef.current.forEach((id, index) => {
@@ -127,7 +141,7 @@ function ArtistStack({
       let scale = 1;
       let opacity = 1;
       if (d < 0) {
-        y = Math.max(d, -1) * CARD_HEIGHT;
+        y = Math.max(d, -1) * CARD_HEIGHT * (pullRef.current ? -1 : 1);
         opacity = Math.max(0, 1 + d);
       } else {
         const depth = Math.min(d, DEPTH);
@@ -156,6 +170,15 @@ function ArtistStack({
     frameRef.current = window.requestAnimationFrame(layout);
   }, [layout]);
 
+  // Start each stack on its first card: the top of the rail, or its end when
+  // pulling down moves the stack.
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    rail.scrollTop = scroll === "pull" ? (orderRef.current.length - 1) * SCROLL_STEP : 0;
+    layout();
+  }, [layout, scroll]);
+
   useLayoutEffect(() => {
     layout();
   }, [layout, order]);
@@ -175,7 +198,7 @@ function ArtistStack({
   const resetRail = useCallback(() => {
     railRef.current?.scrollTo({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      top: 0,
+      top: pullRef.current ? (orderRef.current.length - 1) * SCROLL_STEP : 0,
     });
   }, []);
 
@@ -266,7 +289,19 @@ function ArtistStack({
     <section aria-label={`${stack.artistName} new sets`} className={styles.stackBlock}>
       <div className={styles.artistRow}>
         <span className={styles.artistName}>{stack.artistName}</span>
-        {unread > 0 ? <span className={styles.artistUnread}>{unread} unread</span> : null}
+        {unread > 0 ? (
+          <span className={styles.artistActions}>
+            <span className={styles.artistUnread}>{unread} unread</span>
+            <button
+              aria-label={`Mark all ${stack.artistName} sets read`}
+              className={styles.artistMarkAll}
+              onClick={() => void saveRead(unreadIds, true)}
+              type="button"
+            >
+              Mark all read
+            </button>
+          </span>
+        ) : null}
       </div>
 
       <div
@@ -335,7 +370,27 @@ function ArtistStack({
   );
 }
 
-export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
+export function NewSetsInbox({ feed, scrollChoice = false }: { feed: NewSetsFeed; scrollChoice?: boolean }) {
+  // Preview offers both scroll directions to compare, starting with pull down;
+  // Production keeps push up.
+  const [scroll, setScroll] = useState<StackScroll>(scrollChoice ? "pull" : "up");
+  useEffect(() => {
+    if (!scrollChoice) return;
+    try {
+      const saved = window.localStorage.getItem(SCROLL_STORAGE_KEY);
+      if (saved === "up" || saved === "pull") setScroll(saved);
+    } catch {
+      // Storage can be unavailable; the default stands.
+    }
+  }, [scrollChoice]);
+  const chooseScroll = (value: StackScroll) => {
+    setScroll(value);
+    try {
+      window.localStorage.setItem(SCROLL_STORAGE_KEY, value);
+    } catch {
+      // Not remembered, still applied.
+    }
+  };
   const [readIds, setReadIds] = useState<Set<string>>(
     () => new Set(feed.weeks.flatMap((week) => week.artists.flatMap((stack) => stack.sets.filter((item) => item.read).map((item) => item.id)))),
   );
@@ -388,7 +443,31 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
           </button>
         ) : null}
       </div>
-      <p className={styles.hint}>Scroll a stack to move through it. Swipe a card right to mark it read.</p>
+      <p className={styles.hint}>
+        {scroll === "pull" ? "Pull a stack down to move through it." : "Scroll a stack to move through it."} Swipe a card
+        right to mark it read.
+      </p>
+      {scrollChoice ? (
+        <div className={styles.scrollChoice} role="group" aria-label="Stack scroll direction (Preview only)">
+          <span>Preview · stack moves on</span>
+          {(
+            [
+              ["up", "Swipe up"],
+              ["pull", "Pull down"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              aria-pressed={scroll === value}
+              className={joinClasses(styles.scrollOption, scroll === value && styles.scrollOptionActive)}
+              key={value}
+              onClick={() => chooseScroll(value)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
 
       {feed.weeks.map((week) => (
@@ -405,6 +484,7 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
                 key={`${week.weekStart}-${stack.artistSlug || stack.artistName}`}
                 readIds={readIds}
                 saveRead={saveRead}
+                scroll={scroll}
                 stack={stack}
               />
             ))}

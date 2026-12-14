@@ -422,6 +422,25 @@ processed without a manual submission.
   event, not `failed`.
 - Turn it off with `DISCOVERY_WEEKLY_REFRESH=off` in the web app's environment.
 
+### New sets inbox (web app)
+
+Signed-in users get a quiet **New sets** entry in the profile menu, with an unread count, that
+opens `/new-sets` (`apps/web/components/archive/new-sets-inbox.tsx`).
+
+- The feed lists public sets added in the last 12 weeks, grouped by week (Monday start,
+  New York time) and then by artist, with one card stack per artist.
+- A set is unread when it was added in the last `NEW_SETS_UNREAD_WINDOW_DAYS` days (default 28)
+  and the user hasn't marked it read. Unread cards carry a lime dot in the top right.
+- Each artist's stack is a 3D card stack: the front card covers the ones behind, which show
+  only their top edges. Scrolling inside a stack moves through it with the artist page Set
+  Atlas's rail (same 76px step and snapping; the touch handling is shared through
+  `use-atlas-stack-touch.ts`). Swiping the front card right marks it read and sends it to the
+  back of the stack. Tapping the front card opens the set. **Mark all read** clears every
+  unread set in the feed.
+- Read state lives in `app.user_set_reads` (one row per user and set, migration
+  `0032_user_set_reads`), written by `PUT /api/archive/set-reads` and read with
+  `GET /api/archive/set-reads` for the menu count.
+
 ## Utility Scripts
 
 ### backfill_html.py

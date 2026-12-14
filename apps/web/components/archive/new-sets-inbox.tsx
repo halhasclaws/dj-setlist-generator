@@ -34,11 +34,19 @@ const putReads = async (setIds: string[], read: boolean) => {
 };
 
 function SetCard({ item, read }: { item: NewSetItem; read: boolean }) {
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <div className={`${styles.card} ${read ? styles.cardRead : ""}`}>
-      {item.thumbnailUrl ? (
+      {item.thumbnailUrl && !imageFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img alt="" className={styles.cardImage} draggable={false} loading="lazy" src={item.thumbnailUrl} />
+        <img
+          alt=""
+          className={styles.cardImage}
+          draggable={false}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          src={item.thumbnailUrl}
+        />
       ) : (
         <span className={styles.noImage}>NO IMAGE</span>
       )}
@@ -70,6 +78,7 @@ function ArtistStack({
   const [entering, setEntering] = useState<"front" | null>(null);
   const dragRef = useRef<{ id: number; x: number; y: number; horizontal: boolean | null } | null>(null);
   const movedRef = useRef(false);
+  const dragXRef = useRef(0);
 
   const byId = useMemo(() => new Map(stack.sets.map((item) => [item.id, item])), [stack.sets]);
   const total = order.length;
@@ -90,6 +99,7 @@ function ArtistStack({
         setOrder((current) => [...current.slice(1), current[0]]);
         setStep((current) => current + 1);
         setLeaving(null);
+        dragXRef.current = 0;
         setDragX(0);
       }, LEAVE_MS);
     },
@@ -107,10 +117,34 @@ function ArtistStack({
     }
   };
 
+  const finishDragRef = useRef<() => void>(() => undefined);
+  const windowRelease = useRef(() => finishDragRef.current());
+
+  // Drag handling. The release is also caught on the window, so a card can
+  // never stay stuck mid-swipe if the pointer is let go somewhere else.
+  const finishDrag = useCallback(() => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    window.removeEventListener("pointerup", windowRelease.current);
+    window.removeEventListener("pointercancel", windowRelease.current);
+    if (!drag?.horizontal) return;
+    const dx = dragXRef.current;
+    if (dx >= SWIPE_DISTANCE) sendTopToBack("right");
+    else if (dx <= -SWIPE_DISTANCE) sendTopToBack("left");
+    else {
+      dragXRef.current = 0;
+      setDragX(0);
+    }
+  }, [sendTopToBack]);
+  finishDragRef.current = finishDrag;
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (leaving || (event.pointerType === "mouse" && event.button !== 0)) return;
     dragRef.current = { horizontal: null, id: event.pointerId, x: event.clientX, y: event.clientY };
+    dragXRef.current = 0;
     movedRef.current = false;
+    window.addEventListener("pointerup", windowRelease.current);
+    window.addEventListener("pointercancel", windowRelease.current);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -122,20 +156,17 @@ function ArtistStack({
       drag.horizontal = Math.abs(dx) > Math.abs(dy);
       if (drag.horizontal) {
         movedRef.current = true;
-        event.currentTarget.setPointerCapture(event.pointerId);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // The window listener still catches the release.
+        }
       }
     }
-    if (drag.horizontal) setDragX(dx);
-  };
-
-  const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.id !== event.pointerId) return;
-    dragRef.current = null;
-    if (!drag.horizontal) return;
-    if (dragX >= SWIPE_DISTANCE) sendTopToBack("right");
-    else if (dragX <= -SWIPE_DISTANCE) sendTopToBack("left");
-    else setDragX(0);
+    if (drag.horizontal) {
+      dragXRef.current = dx;
+      setDragX(dx);
+    }
   };
 
   const visible = order.slice(0, Math.min(3, total)).map((id) => byId.get(id)!);
@@ -177,10 +208,9 @@ function ArtistStack({
             <div
               className={layerClass}
               key={item.id}
-              onPointerCancel={onPointerEnd}
+              onDragStart={(event) => event.preventDefault()}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
-              onPointerUp={onPointerEnd}
               style={{ opacity: leaving ? 0 : undefined, transform: topTransform }}
             >
               <Link

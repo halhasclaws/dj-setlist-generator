@@ -161,9 +161,20 @@
   z-index: 1;
 }
 
+/* Cards behind the top one: dimmer, with a lighter edge so the stack reads
+   as a stack even when they have no artwork. */
 .depth1 .card,
 .depth2 .card {
-  filter: brightness(0.55);
+  border-color: #444;
+  filter: brightness(0.7);
+}
+
+.depth1 .card {
+  background-color: #1c1c1c;
+}
+
+.depth2 .card {
+  background-color: #161616;
 }
 
 .topCard {
@@ -205,7 +216,7 @@
 }
 
 .card {
-  background: linear-gradient(140deg, #24222c 0%, #121212 55%, #0b0b0b 100%);
+  background: linear-gradient(140deg, #2c2a36 0%, #171717 55%, #0f0f0f 100%);
   border: 1px solid #2a2a2a;
   box-sizing: border-box;
   height: 100%;

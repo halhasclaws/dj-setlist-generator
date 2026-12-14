@@ -64,13 +64,20 @@ const putReads = async (setIds: string[], read: boolean) => {
   }
 };
 
-const joinClasses = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(" ");
+const joinClasses = (...names: Array<string | false | null | undefined>) =>
+  names.filter(Boolean).join(" ");
 
 function CardArt({ item }: { item: NewSetItem }) {
   const [imageFailed, setImageFailed] = useState(false);
   return item.thumbnailUrl && !imageFailed ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img alt={item.title} draggable={false} loading="lazy" onError={() => setImageFailed(true)} src={item.thumbnailUrl} />
+    <img
+      alt={item.title}
+      draggable={false}
+      loading="lazy"
+      onError={() => setImageFailed(true)}
+      src={item.thumbnailUrl}
+    />
   ) : (
     <div aria-hidden="true" className="set-card-fallback" />
   );
@@ -103,9 +110,13 @@ function ArtistStack({
   orderRef.current = order;
   const engagedRef = useRef(false);
   const pendingTapIdRef = useRef<string | null>(null);
-  const pressRef = useRef<{ id: string; pointerId: number; x: number; y: number; horizontal: boolean | null } | null>(
-    null,
-  );
+  const pressRef = useRef<{
+    id: string;
+    pointerId: number;
+    x: number;
+    y: number;
+    horizontal: boolean | null;
+  } | null>(null);
   const dragRef = useRef<{ id: string; x: number } | null>(null);
   const leavingIdRef = useRef<string | null>(null);
   const easeUntilRef = useRef(0);
@@ -114,9 +125,14 @@ function ArtistStack({
   const settleRef = useRef(0);
   const touchingRef = useRef(false);
 
-  const byId = useMemo(() => new Map(stack.sets.map((item) => [item.id, item])), [stack.sets]);
+  const byId = useMemo(
+    () => new Map(stack.sets.map((item) => [item.id, item])),
+    [stack.sets],
+  );
   const cards = order.map((id) => byId.get(id)!);
-  const unreadIds = stack.sets.filter((item) => !readIds.has(item.id)).map((item) => item.id);
+  const unreadIds = stack.sets
+    .filter((item) => !readIds.has(item.id))
+    .map((item) => item.id);
   const unread = unreadIds.length;
 
   // Places every card from the rail's scroll offset from its resting middle,
@@ -126,7 +142,14 @@ function ArtistStack({
   const layout = useCallback(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const p = Math.max(-1, Math.min(1, (rail.scrollTop - SCROLL_STEP) / SCROLL_STEP));
+    // A one-card stack can't scroll (its rail stays at 0), so it is always at rest.
+    const p =
+      orderRef.current.length > 1
+        ? Math.max(
+            -1,
+            Math.min(1, (rail.scrollTop - SCROLL_STEP) / SCROLL_STEP),
+          )
+        : 0;
     const ease = Date.now() < easeUntilRef.current;
     orderRef.current.forEach((id, index) => {
       const card = cardRefs.current.get(id);
@@ -159,7 +182,8 @@ function ArtistStack({
       // The leaving card stays on top until it's gone.
       card.style.zIndex = String(index === 0 ? 1001 : z);
       card.style.pointerEvents = index === 0 ? "auto" : "none";
-      card.style.transition = leavingIdRef.current === id || ease ? EASE : "none";
+      card.style.transition =
+        leavingIdRef.current === id || ease ? EASE : "none";
       card.tabIndex = index === 0 ? 0 : -1;
       card.setAttribute("aria-hidden", index === 0 ? "false" : "true");
     });
@@ -185,12 +209,19 @@ function ArtistStack({
   // left it there).
   const settle = useCallback(() => {
     const rail = railRef.current;
-    if (!rail || touchingRef.current || leavingIdRef.current || orderRef.current.length < 2) return;
+    if (
+      !rail ||
+      touchingRef.current ||
+      leavingIdRef.current ||
+      orderRef.current.length < 2
+    )
+      return;
     const p = (rail.scrollTop - SCROLL_STEP) / SCROLL_STEP;
     if (Math.abs(p) >= 0.97) {
       setOrder((current) => [...current.slice(1), current[0]]);
     } else if (Math.abs(p) > 0.02) {
-      const target = Math.abs(p) >= 0.5 ? (p > 0 ? 2 * SCROLL_STEP : 0) : SCROLL_STEP;
+      const target =
+        Math.abs(p) >= 0.5 ? (p > 0 ? 2 * SCROLL_STEP : 0) : SCROLL_STEP;
       rail.scrollTo({ behavior: "smooth", top: target });
     }
   }, []);
@@ -234,9 +265,12 @@ function ArtistStack({
   // half-moved stack back at rest; the order stays where it is.
   const resetRail = useCallback(() => {
     const rail = railRef.current;
-    if (!rail || orderRef.current.length < 2 || rail.scrollTop === SCROLL_STEP) return;
+    if (!rail || orderRef.current.length < 2 || rail.scrollTop === SCROLL_STEP)
+      return;
     rail.scrollTo({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
       top: SCROLL_STEP,
     });
   }, []);
@@ -262,7 +296,10 @@ function ArtistStack({
         dragRef.current = null;
         // The cards behind come forward with the same ease.
         easeUntilRef.current = Date.now() + LEAVE_MS + 50;
-        setOrder((current) => [...current.filter((cardId) => cardId !== id), id]);
+        setOrder((current) => [
+          ...current.filter((cardId) => cardId !== id),
+          id,
+        ]);
       }, LEAVE_MS);
     },
     [layout, readIds, saveRead],
@@ -290,8 +327,18 @@ function ArtistStack({
   finishPressRef.current = finishPress;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>, id: string) => {
-    if (leavingIdRef.current || (event.pointerType === "mouse" && event.button !== 0)) return;
-    pressRef.current = { horizontal: null, id, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    if (
+      leavingIdRef.current ||
+      (event.pointerType === "mouse" && event.button !== 0)
+    )
+      return;
+    pressRef.current = {
+      horizontal: null,
+      id,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
     movedRef.current = false;
     window.addEventListener("pointerup", windowRelease.current);
     window.addEventListener("pointercancel", windowRelease.current);
@@ -325,7 +372,10 @@ function ArtistStack({
   const movable = cards.length > 1;
 
   return (
-    <section aria-label={`${stack.artistName} new sets`} className={styles.stackBlock}>
+    <section
+      aria-label={`${stack.artistName} new sets`}
+      className={styles.stackBlock}
+    >
       <div className={styles.artistRow}>
         <span className={styles.artistName}>{stack.artistName}</span>
         {unread > 0 ? (
@@ -385,14 +435,20 @@ function ArtistStack({
                   else cardRefs.current.delete(item.id);
                 }}
                 role="button"
-                style={{ height: CARD_HEIGHT, top: PEEK * DEPTH, zIndex: cards.length - index }}
+                style={{
+                  height: CARD_HEIGHT,
+                  top: PEEK * DEPTH,
+                  zIndex: cards.length - index,
+                }}
               >
                 <CardArt item={item} />
                 <div className="artist-detail">
                   <h3>{item.title}</h3>
                   <p>{formatNewSetMeta(item)}</p>
                 </div>
-                {read ? null : <span aria-hidden="true" className={styles.dot} />}
+                {read ? null : (
+                  <span aria-hidden="true" className={styles.dot} />
+                )}
               </article>
             );
           })}
@@ -400,10 +456,18 @@ function ArtistStack({
         {/* Three snap points: pulled down (a card gone), at rest, swiped up (a card gone). */}
         {movable
           ? [0, 1, 2].map((step) => (
-              <span aria-hidden="true" className={styles.snapPoint} key={`snap-${step}`} style={{ top: step * SCROLL_STEP }} />
+              <span
+                aria-hidden="true"
+                className={styles.snapPoint}
+                key={`snap-${step}`}
+                style={{ top: step * SCROLL_STEP }}
+              />
             ))
           : null}
-        <div aria-hidden="true" style={{ height: movable ? 2 * SCROLL_STEP : 0 }} />
+        <div
+          aria-hidden="true"
+          style={{ height: movable ? 2 * SCROLL_STEP : 0 }}
+        />
       </div>
     </section>
   );
@@ -411,11 +475,21 @@ function ArtistStack({
 
 export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
   const [readIds, setReadIds] = useState<Set<string>>(
-    () => new Set(feed.weeks.flatMap((week) => week.artists.flatMap((stack) => stack.sets.filter((item) => item.read).map((item) => item.id)))),
+    () =>
+      new Set(
+        feed.weeks.flatMap((week) =>
+          week.artists.flatMap((stack) =>
+            stack.sets.filter((item) => item.read).map((item) => item.id),
+          ),
+        ),
+      ),
   );
   const [error, setError] = useState<string | null>(null);
   const allIds = useMemo(
-    () => feed.weeks.flatMap((week) => week.artists.flatMap((stack) => stack.sets.map((item) => item.id))),
+    () =>
+      feed.weeks.flatMap((week) =>
+        week.artists.flatMap((stack) => stack.sets.map((item) => item.id)),
+      ),
     [feed],
   );
   const unreadIds = allIds.filter((id) => !readIds.has(id));
@@ -454,23 +528,34 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
       <div className={styles.topRow}>
         <div>
           <h1 className={styles.title}>New sets</h1>
-          <div className={styles.subtitle}>{unreadIds.length > 0 ? `${unreadIds.length} unread` : "All caught up"}</div>
+          <div className={styles.subtitle}>
+            {unreadIds.length > 0
+              ? `${unreadIds.length} unread`
+              : "All caught up"}
+          </div>
         </div>
         {unreadIds.length > 0 ? (
-          <button className={styles.markAll} onClick={() => void saveRead(unreadIds, true)} type="button">
+          <button
+            className={styles.markAll}
+            onClick={() => void saveRead(unreadIds, true)}
+            type="button"
+          >
             Mark all read
           </button>
         ) : null}
       </div>
       <p className={styles.hint}>
-        Swipe a stack up or pull it down to move through it. Swipe a card right to mark it read.
+        Swipe a stack up or pull it down to move through it. Swipe a card right
+        to mark it read.
       </p>
       {error ? <p className={styles.error}>{error}</p> : null}
 
       {feed.weeks.map((week) => (
         <div className={styles.week} key={week.weekStart}>
           <div className={styles.weekRow}>
-            <span className={styles.weekLabel}>{formatWeekLabel(week.weekStart)}</span>
+            <span className={styles.weekLabel}>
+              {formatWeekLabel(week.weekStart)}
+            </span>
             <span>
               {week.setCount} {week.setCount === 1 ? "SET" : "SETS"} ADDED
             </span>

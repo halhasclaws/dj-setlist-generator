@@ -1,7 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import {
   formatNewSetMeta,
@@ -11,11 +19,22 @@ import {
   type NewSetsFeed,
 } from "@/lib/archive/new-sets";
 
+import atlasStyles from "./archive-artist-explorer.module.css";
 import styles from "./new-sets-inbox.module.css";
+import {
+  ATLAS_CARD_ID_ATTRIBUTE,
+  computeAtlasTopCardId,
+  isHoverCapablePointer,
+  useAtlasStackTouch,
+} from "./use-atlas-stack-touch";
 
-// How far (px) a card has to travel before letting go sends it to the back.
+// How far (px) a card has to be dragged right before letting go marks it read
+// and sends it to the back of the stack.
 const SWIPE_DISTANCE = 84;
-const LEAVE_MS = 220;
+// Matches the atlas card's `transition: transform 0.2s ease`.
+const LEAVE_MS = 200;
+// The artist page's Set Atlas shows up to four cards of a stack at once.
+const MAX_VISIBLE_CARDS = 4;
 
 type SaveRead = (setIds: string[], read: boolean) => Promise<boolean>;
 
@@ -33,32 +52,21 @@ const putReads = async (setIds: string[], read: boolean) => {
   }
 };
 
-function SetCard({ item, read }: { item: NewSetItem; read: boolean }) {
+const joinClasses = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(" ");
+
+function CardArt({ item }: { item: NewSetItem }) {
   const [imageFailed, setImageFailed] = useState(false);
-  return (
-    <div className={`${styles.card} ${read ? styles.cardRead : ""}`}>
-      {item.thumbnailUrl && !imageFailed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          alt=""
-          className={styles.cardImage}
-          draggable={false}
-          loading="lazy"
-          onError={() => setImageFailed(true)}
-          src={item.thumbnailUrl}
-        />
-      ) : (
-        <span className={styles.noImage}>NO IMAGE</span>
-      )}
-      <div className={styles.band}>
-        <div className={styles.bandTitle}>{item.title}</div>
-        <div className={styles.bandMeta}>{formatNewSetMeta(item)}</div>
-      </div>
-      {read ? null : <span aria-label="Unread" className={styles.dot} role="img" />}
-    </div>
+  return item.thumbnailUrl && !imageFailed ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={item.title} draggable={false} loading="lazy" onError={() => setImageFailed(true)} src={item.thumbnailUrl} />
+  ) : (
+    <div aria-hidden="true" className="set-card-fallback" />
   );
 }
 
+// One artist's new sets as a Set Atlas stack: scroll the stack to move through
+// it, tap a card to open the set, swipe a card right to mark it read. A swiped
+// card goes to the back of the stack, so the next set takes its place.
 function ArtistStack({
   readIds,
   saveRead,
@@ -68,96 +76,104 @@ function ArtistStack({
   saveRead: SaveRead;
   stack: NewSetArtistStack;
 }) {
-  // The stack is a ring: the top card is order[0]. Swiping or skipping moves
-  // it to the back, so `step` only ever counts forward and the counter stays
-  // tied to where you are in the stack.
+  const router = useRouter();
   const [order, setOrder] = useState(() => stack.sets.map((item) => item.id));
-  const [step, setStep] = useState(0);
-  const [dragX, setDragX] = useState(0);
-  const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
-  const [entering, setEntering] = useState<"front" | null>(null);
-  const dragRef = useRef<{ id: number; x: number; y: number; horizontal: boolean | null } | null>(null);
-  const movedRef = useRef(false);
+  const [latchedId, setLatchedId] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number } | null>(null);
+  const [leavingId, setLeavingId] = useState<string | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const engagedRef = useRef(false);
+  const pendingTapIdRef = useRef<string | null>(null);
+  const pressRef = useRef<{ id: string; pointerId: number; x: number; y: number; horizontal: boolean | null } | null>(
+    null,
+  );
   const dragXRef = useRef(0);
+  const movedRef = useRef(false);
 
   const byId = useMemo(() => new Map(stack.sets.map((item) => [item.id, item])), [stack.sets]);
-  const total = order.length;
-  const top = byId.get(order[0])!;
-  const topRead = readIds.has(top.id);
+  const cards = order.map((id) => byId.get(id)!);
   const unread = stack.sets.filter((item) => !readIds.has(item.id)).length;
-  const position = (step % total) + 1;
 
-  const sendTopToBack = useCallback(
-    (direction: "left" | "right") => {
-      if (leaving) return;
-      const leavingId = order[0];
-      if (direction === "right" && !readIds.has(leavingId)) {
-        void saveRead([leavingId], true);
-      }
-      setLeaving(direction);
+  const resetRail = useCallback(() => {
+    railRef.current?.scrollTo({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      top: 0,
+    });
+  }, []);
+
+  useAtlasStackTouch({
+    engagedRef,
+    onExit: () => {
+      setLatchedId(null);
+      resetRail();
+    },
+    onLatch: (cardId) => setLatchedId(cardId),
+    pendingTapIdRef,
+    railRef,
+  });
+
+  // After a card goes to the back, the next card sits where it was: on touch,
+  // latch it so the stack stays on the same spot.
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail || isHoverCapablePointer() || !engagedRef.current) return;
+    setLatchedId(computeAtlasTopCardId(rail));
+  }, [order]);
+
+  const sendToBack = useCallback(
+    (id: string) => {
+      if (!readIds.has(id)) void saveRead([id], true);
+      setLeavingId(id);
       window.setTimeout(() => {
-        setOrder((current) => [...current.slice(1), current[0]]);
-        setStep((current) => current + 1);
-        setLeaving(null);
+        setOrder((current) => [...current.filter((cardId) => cardId !== id), id]);
+        setLeavingId(null);
+        setDrag(null);
         dragXRef.current = 0;
-        setDragX(0);
       }, LEAVE_MS);
     },
-    [leaving, order, readIds, saveRead],
+    [readIds, saveRead],
   );
 
-  const bringBackPrevious = () => {
-    if (leaving || total < 2) return;
-    setOrder((current) => [current[current.length - 1], ...current.slice(0, -1)]);
-    setStep((current) => current - 1 + total);
-    // A card that wasn't on screen slides in; one already behind moves up.
-    if (total > 3) {
-      setEntering("front");
-      window.setTimeout(() => setEntering(null), LEAVE_MS);
-    }
-  };
+  const finishPressRef = useRef<() => void>(() => undefined);
+  const windowRelease = useRef(() => finishPressRef.current());
 
-  const finishDragRef = useRef<() => void>(() => undefined);
-  const windowRelease = useRef(() => finishDragRef.current());
-
-  // Drag handling. The release is also caught on the window, so a card can
-  // never stay stuck mid-swipe if the pointer is let go somewhere else.
-  const finishDrag = useCallback(() => {
-    const drag = dragRef.current;
-    dragRef.current = null;
+  // The release is also caught on the window, so a card never stays stuck
+  // mid-swipe when the pointer is let go somewhere else.
+  const finishPress = useCallback(() => {
+    const press = pressRef.current;
+    pressRef.current = null;
     window.removeEventListener("pointerup", windowRelease.current);
     window.removeEventListener("pointercancel", windowRelease.current);
-    if (!drag?.horizontal) return;
-    const dx = dragXRef.current;
-    if (dx >= SWIPE_DISTANCE) sendTopToBack("right");
-    else if (dx <= -SWIPE_DISTANCE) sendTopToBack("left");
-    else {
+    if (!press?.horizontal) return;
+    if (dragXRef.current >= SWIPE_DISTANCE) {
+      sendToBack(press.id);
+    } else {
       dragXRef.current = 0;
-      setDragX(0);
+      setDrag(null);
     }
-  }, [sendTopToBack]);
-  finishDragRef.current = finishDrag;
+  }, [sendToBack]);
+  finishPressRef.current = finishPress;
 
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (leaving || (event.pointerType === "mouse" && event.button !== 0)) return;
-    dragRef.current = { horizontal: null, id: event.pointerId, x: event.clientX, y: event.clientY };
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>, id: string) => {
+    if (leavingId || (event.pointerType === "mouse" && event.button !== 0)) return;
+    pressRef.current = { horizontal: null, id, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     dragXRef.current = 0;
     movedRef.current = false;
     window.addEventListener("pointerup", windowRelease.current);
     window.addEventListener("pointercancel", windowRelease.current);
   };
 
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.id !== event.pointerId) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const press = pressRef.current;
+    if (!press || press.pointerId !== event.pointerId) return;
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
     // Any real movement means this press wasn't a tap, so it mustn't open the set.
     if (Math.hypot(dx, dy) > 10) movedRef.current = true;
-    if (drag.horizontal === null && Math.hypot(dx, dy) > 6) {
-      drag.horizontal = Math.abs(dx) > Math.abs(dy);
-      if (drag.horizontal) {
-        movedRef.current = true;
+    if (press.horizontal === null && Math.hypot(dx, dy) > 6) {
+      // Only a rightward drag is a swipe; anything else is left to the rail.
+      press.horizontal = dx > 0 && Math.abs(dx) > Math.abs(dy);
+      if (press.horizontal) {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -165,19 +181,25 @@ function ArtistStack({
         }
       }
     }
-    if (drag.horizontal) {
-      dragXRef.current = dx;
-      setDragX(dx);
+    if (press.horizontal) {
+      const x = Math.max(0, dx);
+      dragXRef.current = x;
+      setDrag({ id: press.id, x });
     }
   };
 
-  const visible = order.slice(0, Math.min(3, total)).map((id) => byId.get(id)!);
-  const swipeHint = dragX > 24 ? (topRead ? "NEXT" : "✓ READ") : dragX < -24 ? "SKIP" : null;
-  const topTransform = leaving
-    ? `translateX(${leaving === "right" ? 125 : -125}%) rotate(${leaving === "right" ? 8 : -8}deg)`
-    : dragX
-      ? `translateX(${dragX}px) rotate(${dragX / 28}deg)`
-      : undefined;
+  const openSet = (item: NewSetItem) => router.push(`/sets/${item.slug}`);
+
+  const visibleCards = Math.min(MAX_VISIBLE_CARDS, cards.length);
+  const railHeight = `calc(var(--artist-card-height) + ${visibleCards - 1} * var(--artist-card-step))`;
+  const railStyle = {
+    "--artist-cards-visible": visibleCards,
+    flex: "0 0 auto",
+    height: railHeight,
+    maxHeight: railHeight,
+    // A swiped card slides out sideways without scrolling the rail.
+    overflowX: "hidden",
+  } as CSSProperties;
 
   return (
     <section aria-label={`${stack.artistName} new sets`} className={styles.stackBlock}>
@@ -186,90 +208,73 @@ function ArtistStack({
         {unread > 0 ? <span className={styles.artistUnread}>{unread} unread</span> : null}
       </div>
 
-      <div className={styles.stack}>
-        {visible.map((item, depth) => {
-          const isTop = depth === 0;
-          const layerClass = [
-            styles.layer,
-            styles[`depth${depth}`],
-            isTop ? styles.topCard : "",
-            isTop && dragX && !leaving ? styles.dragging : "",
-            isTop && leaving ? styles.leaving : "",
-            isTop && entering === "front" ? styles.enterFront : "",
-          ].join(" ");
-
-          if (!isTop) {
-            return (
-              <div aria-hidden className={layerClass} key={item.id}>
-                <SetCard item={item} read={readIds.has(item.id)} />
-              </div>
-            );
-          }
+      <div
+        className="artist-grid atlas-set-grid"
+        onPointerLeave={() => {
+          if (!isHoverCapablePointer()) return;
+          setLatchedId(null);
+          resetRail();
+        }}
+        ref={railRef}
+        style={railStyle}
+      >
+        {cards.map((item, index) => {
+          const read = readIds.has(item.id);
+          const dragging = drag?.id === item.id;
+          const leaving = leavingId === item.id;
+          const transform = leaving ? "translateX(115%)" : dragging && drag.x ? `translateX(${drag.x}px)` : undefined;
 
           return (
-            <div
-              className={layerClass}
+            <article
+              {...{ [ATLAS_CARD_ID_ATTRIBUTE]: item.id }}
+              aria-label={`${item.title}${read ? "" : ", unread"}`}
+              className={joinClasses(
+                "artist-card",
+                "atlas-set-card",
+                latchedId === item.id && "hover-latched",
+                styles.swipeCard,
+                dragging && !leaving && styles.dragging,
+              )}
               key={item.id}
-              onDragStart={(event) => event.preventDefault()}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              style={{ opacity: leaving ? 0 : undefined, transform: topTransform }}
-            >
-              <Link
-                aria-label={`Open ${item.title}`}
-                className={styles.cardLink}
-                draggable={false}
-                href={`/sets/${item.slug}`}
-                onClickCapture={(event) => {
-                  if (movedRef.current) {
-                    event.preventDefault();
-                    movedRef.current = false;
+              onClick={() => {
+                if (movedRef.current) {
+                  movedRef.current = false;
+                  return;
+                }
+                if (!isHoverCapablePointer()) {
+                  // Only a tap the finger didn't move counts.
+                  if (pendingTapIdRef.current !== item.id) return;
+                  pendingTapIdRef.current = null;
+                  // First tap brings a card to the top; a tap on the top card opens it.
+                  if (latchedId !== item.id) {
+                    engagedRef.current = true;
+                    setLatchedId(item.id);
+                    return;
                   }
-                }}
-              >
-                <SetCard item={item} read={topRead} />
-              </Link>
-            </div>
+                }
+                openSet(item);
+              }}
+              onDragStart={(event) => event.preventDefault()}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                openSet(item);
+              }}
+              onPointerDown={(event) => onPointerDown(event, item.id)}
+              onPointerMove={onPointerMove}
+              role="button"
+              style={{ transform, zIndex: cards.length - index }}
+              tabIndex={0}
+            >
+              <CardArt item={item} />
+              <div className="artist-detail">
+                <h3>{item.title}</h3>
+                <p>{formatNewSetMeta(item)}</p>
+              </div>
+              {read ? null : <span aria-hidden="true" className={styles.dot} />}
+            </article>
           );
         })}
-
-        {swipeHint ? (
-          <span className={`${styles.swipeHint} ${dragX < 0 ? styles.swipeHintLeft : ""}`}>{swipeHint}</span>
-        ) : null}
-      </div>
-
-      <div className={styles.stackControls}>
-        <button
-          aria-label="Previous set"
-          className={styles.navButton}
-          disabled={total < 2}
-          onClick={bringBackPrevious}
-          type="button"
-        >
-          ‹
-        </button>
-        <span className={styles.counter}>
-          {position} OF {total}
-        </span>
-        <button
-          aria-label="Next set"
-          className={styles.navButton}
-          disabled={total < 2}
-          onClick={() => sendTopToBack("left")}
-          type="button"
-        >
-          ›
-        </button>
-        <span className={styles.controlsSpacer} />
-        {topRead ? (
-          <button className={styles.textButton} onClick={() => void saveRead([top.id], false)} type="button">
-            Mark unread
-          </button>
-        ) : (
-          <button className={styles.textButtonLime} onClick={() => sendTopToBack("right")} type="button">
-            ✓ Mark read
-          </button>
-        )}
       </div>
     </section>
   );
@@ -308,7 +313,7 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
 
   if (feed.weeks.length === 0) {
     return (
-      <div className={styles.page}>
+      <div className={joinClasses(atlasStyles.root, styles.page)}>
         <h1 className={styles.title}>New sets</h1>
         <p className={styles.empty}>No new sets in the last few weeks.</p>
       </div>
@@ -316,7 +321,7 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={joinClasses(atlasStyles.root, styles.page)}>
       <div className={styles.topRow}>
         <div>
           <h1 className={styles.title}>New sets</h1>
@@ -328,7 +333,7 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
           </button>
         ) : null}
       </div>
-      <p className={styles.hint}>Swipe a card right to mark it read, left to skip. Tap a card to open the set.</p>
+      <p className={styles.hint}>Scroll a stack to move through it. Swipe a card right to mark it read.</p>
       {error ? <p className={styles.error}>{error}</p> : null}
 
       {feed.weeks.map((week) => (

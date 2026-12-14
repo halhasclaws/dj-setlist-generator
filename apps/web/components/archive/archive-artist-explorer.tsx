@@ -41,6 +41,7 @@ import { buildSearchBlob, extractSpotifyTrackId, normalizeSearchText } from "@/l
 
 import styles from "./archive-artist-explorer.module.css";
 import { LikedFilterButton, useSetLikes } from "./set-likes";
+import { isHoverCapablePointer, useAtlasStackTouch } from "./use-atlas-stack-touch";
 
 type ConfidenceFilter = ArchiveConfidence | "all";
 type AtlasScope = "artist" | "set";
@@ -153,9 +154,6 @@ const formatGeneratedAt = (value: string | null) => {
 
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
-
-const isHoverCapablePointer = () =>
-  typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 const toggleSelectedSetIds = (currentSelectedIds: string[], setId: string) => {
   if (!setId) {
@@ -1276,89 +1274,25 @@ export function ArchiveArtistExplorer({
   }, [atlasDockedSelectedSetIds, atlasPanePointerInside]);
 
   // Touch-only: scroll-driven hover + deferred reorder for set atlas stack
-  useEffect(() => {
-    if (typeof window === "undefined" || isHoverCapablePointer()) {
-      return;
-    }
-
-    const rail = atlasRailRef.current;
-    if (!rail) {
-      return;
-    }
-
-    const exitStack = () => {
-      if (!touchSetStackEngagedRef.current) {
-        return;
-      }
-      touchSetStackEngagedRef.current = false;
+  useAtlasStackTouch({
+    engagedRef: touchSetStackEngagedRef,
+    onExit: () => {
       setAtlasPanePointerInside(false);
       setAtlasHoverLatchedSetId(null);
       setAtlasDockedSelectedSetIds(latestAtlasSelectedSetIdsRef.current);
       pendingAtlasRailResetRef.current = true;
-    };
-
-    const computeTopCard = () => {
-      const style = getComputedStyle(rail);
-      const cardHeight = parseFloat(style.getPropertyValue("--artist-card-height")) || 160;
-      const cardOverlap = parseFloat(style.getPropertyValue("--artist-card-overlap")) || 84;
-      const cardStep = cardHeight - cardOverlap;
-      // Advance hover 18% of a card-height early so the incoming card is fully
-      // visible at the top of the stack before it scrolls out of view.
-      const buffer = cardHeight * 0.25;
-      const index = Math.floor((rail.scrollTop + buffer) / cardStep);
-      const cards = rail.querySelectorAll<HTMLElement>("[data-atlas-set-id]");
-      return cards[index]?.dataset.atlasSetId ?? cards[0]?.dataset.atlasSetId ?? null;
-    };
-
-    const handleRailScroll = () => {
-      touchSetStackEngagedRef.current = true;
-      touchSetDidScrollRef.current = true;
-      touchSetLastScrollTimeRef.current = Date.now();
-      pendingTapSetIdRef.current = null;
-      setAtlasPanePointerInside(true);
-      setAtlasHoverLatchedSetId(computeTopCard());
-    };
-
-    // Both listeners are native so they share the same event phase — pendingTap
-    // is set and clearable before React's root delegation ever runs.
-    let touchMoveStartY = 0;
-    const handleRailTouchStart = (e: TouchEvent) => {
-      touchMoveStartY = e.touches[0]?.clientY ?? 0;
-      const card = (e.target as HTMLElement).closest<HTMLElement>("[data-atlas-set-id]");
-      pendingTapSetIdRef.current = card?.dataset.atlasSetId ?? null;
-    };
-    const handleRailTouchMove = (e: TouchEvent) => {
-      if (Math.abs((e.touches[0]?.clientY ?? 0) - touchMoveStartY) > 6) {
-        pendingTapSetIdRef.current = null;
+    },
+    onLatch: (setId, initial) => {
+      if (!initial) {
+        touchSetDidScrollRef.current = true;
+        touchSetLastScrollTimeRef.current = Date.now();
+        setAtlasPanePointerInside(true);
       }
-    };
-
-    const handleOutsideClick = (e: Event) => {
-      if (rail.contains(e.target as Node)) {
-        return;
-      }
-      exitStack();
-    };
-
-    const handlePageScroll = () => exitStack();
-
-    // Set initial hover to the first card
-    setAtlasHoverLatchedSetId(computeTopCard());
-
-    rail.addEventListener("scroll", handleRailScroll, { passive: true });
-    rail.addEventListener("touchstart", handleRailTouchStart, { passive: true });
-    rail.addEventListener("touchmove", handleRailTouchMove, { passive: true });
-    document.addEventListener("click", handleOutsideClick);
-    window.addEventListener("scroll", handlePageScroll, { passive: true });
-
-    return () => {
-      rail.removeEventListener("scroll", handleRailScroll);
-      rail.removeEventListener("touchstart", handleRailTouchStart);
-      rail.removeEventListener("touchmove", handleRailTouchMove);
-      document.removeEventListener("click", handleOutsideClick);
-      window.removeEventListener("scroll", handlePageScroll);
-    };
-  }, []);
+      setAtlasHoverLatchedSetId(setId);
+    },
+    pendingTapIdRef: pendingTapSetIdRef,
+    railRef: atlasRailRef,
+  });
 
   useEffect(() => {
     setSetPage((current) => Math.min(current, maxSetPage));

@@ -152,6 +152,8 @@ function ArtistStack({
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
+    // Any real movement means this press wasn't a tap, so it mustn't open the set.
+    if (Math.hypot(dx, dy) > 10) movedRef.current = true;
     if (drag.horizontal === null && Math.hypot(dx, dy) > 6) {
       drag.horizontal = Math.abs(dx) > Math.abs(dy);
       if (drag.horizontal) {

@@ -49,9 +49,6 @@ type SaveRead = (setIds: string[], read: boolean) => Promise<boolean>;
 
 // How long the rail has to be still before a finished move counts.
 const SETTLE_MS = 140;
-// A card counts as seen once it has stayed in front this long, so cards that
-// only flash by in a fast flick don't count.
-const SEEN_MS = 350;
 
 const putReads = async (setIds: string[], read: boolean) => {
   try {
@@ -86,12 +83,6 @@ function CardArt({ item }: { item: NewSetItem }) {
   );
 }
 
-// Ways to show that a stack has looped (a Preview comparison, ?loop=...):
-// "count" a "2 of 5" line under the stack, "end" a closing card between the
-// last set and the first, "dots" a row of pips that fill as you see each set.
-export type LoopStyle = "count" | "end" | "dots";
-export const LOOP_STYLES: LoopStyle[] = ["count", "end", "dots"];
-const END_ID = "__end__";
 // Room for this many cards each way before the rail has to recenter.
 const SPAN = 12;
 const CENTER = SPAN * SCROLL_STEP;
@@ -107,7 +98,8 @@ const rotate = <T,>(list: T[], by: number) => {
 // move through it: the front card slides away that way and the next one comes
 // forward. The stack loops, so it never runs out in either direction. Tap the
 // front card to open the set, swipe it right to mark it read (it also goes to
-// the back of the loop).
+// the back of the loop). A "2 of 5" line under the stack says where the front
+// card is in the loop, and goes back to 1 after the last set.
 //
 // The rail is a native scroller with a snap point per card and room for SPAN
 // cards each way from its middle, so quick flicks never wait on anything.
@@ -115,29 +107,20 @@ const rotate = <T,>(list: T[], by: number) => {
 // still for a moment, the order rotates by the cards that went by and the
 // rail jumps back to the middle without anything moving on screen.
 function ArtistStack({
-  loopStyle,
   readIds,
   saveRead,
   stack,
 }: {
-  loopStyle: LoopStyle;
   readIds: ReadonlySet<string>;
   saveRead: SaveRead;
   stack: NewSetArtistStack;
 }) {
   const router = useRouter();
   const setCount = stack.sets.length;
-  const withEnd = loopStyle === "end" && setCount > 1;
-  const [order, setOrder] = useState(() => [
-    ...stack.sets.map((item) => item.id),
-    ...(withEnd ? [END_ID] : []),
-  ]);
+  const [order, setOrder] = useState(() => stack.sets.map((item) => item.id));
   // The card the loop counts from: the first set, unless it was swiped away.
   const [startId, setStartId] = useState(() => stack.sets[0]?.id ?? "");
   const [frontId, setFrontId] = useState(() => stack.sets[0]?.id ?? "");
-  const [seen, setSeen] = useState<ReadonlySet<string>>(
-    () => new Set(stack.sets[0] ? [stack.sets[0].id] : []),
-  );
   const railRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef(new Map<string, HTMLElement>());
   const orderRef = useRef(order);
@@ -159,7 +142,6 @@ function ArtistStack({
   const settleRef = useRef(0);
   const touchingRef = useRef(false);
   const frontIdRef = useRef(frontId);
-  const seenTimerRef = useRef(0);
 
   const byId = useMemo(
     () => new Map(stack.sets.map((item) => [item.id, item])),
@@ -228,20 +210,11 @@ function ArtistStack({
       card.tabIndex = rel === 0 ? 0 : -1;
       card.setAttribute("aria-hidden", rel === 0 ? "false" : "true");
     });
-    // The card most in view counts as seen.
+    // The card most in view is the one the counter shows.
     const shown = list[Math.round(a) % n];
     if (shown && shown !== frontIdRef.current) {
       frontIdRef.current = shown;
       setFrontId(shown);
-      window.clearTimeout(seenTimerRef.current);
-      if (shown !== END_ID) {
-        seenTimerRef.current = window.setTimeout(() => {
-          if (frontIdRef.current !== shown) return;
-          setSeen((current) =>
-            current.has(shown) ? current : new Set(current).add(shown),
-          );
-        }, SEEN_MS);
-      }
     }
   }, [offset]);
 
@@ -326,7 +299,6 @@ function ArtistStack({
       window.removeEventListener("resize", scheduleLayout);
       window.cancelAnimationFrame(frameRef.current);
       window.clearTimeout(settleRef.current);
-      window.clearTimeout(seenTimerRef.current);
     };
   }, [layout, scheduleLayout, settle]);
 
@@ -356,9 +328,6 @@ function ArtistStack({
   const sendToBack = useCallback(
     (id: string) => {
       if (!readIds.has(id)) void saveRead([id], true);
-      setSeen((current) =>
-        current.has(id) ? current : new Set(current).add(id),
-      );
       leavingIdRef.current = id;
       layout();
       window.setTimeout(() => {
@@ -366,19 +335,11 @@ function ArtistStack({
         dragRef.current = null;
         // The cards behind come forward with the same ease.
         easeUntilRef.current = Date.now() + LEAVE_MS + 50;
-        // The swiped card goes last among the sets (before the closing card).
-        normalize((list) => {
-          const rest = list.filter((cardId) => cardId !== id);
-          const end = rest.indexOf(END_ID);
-          return end < 0
-            ? [...rest, id]
-            : [...rest.slice(0, end), id, ...rest.slice(end)];
-        });
-        setStartId((current) => {
-          if (current !== id) return current;
-          const sets = orderRef.current.filter((cardId) => cardId !== END_ID);
-          return sets[0] ?? current;
-        });
+        // The swiped card goes to the back of the loop.
+        normalize((list) => [...list.filter((cardId) => cardId !== id), id]);
+        setStartId((current) =>
+          current === id ? (orderRef.current[0] ?? current) : current,
+        );
         settle();
       }, LEAVE_MS);
     },
@@ -408,7 +369,6 @@ function ArtistStack({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>, id: string) => {
     if (
-      id === END_ID ||
       leavingIdRef.current ||
       (event.pointerType === "mouse" && event.button !== 0)
     )
@@ -453,11 +413,8 @@ function ArtistStack({
   const movable = order.length > 1;
 
   // Where the front card sits in the loop, counted from the start card.
-  const setsInLoop = order.filter((id) => id !== END_ID);
-  const startIndex = Math.max(0, setsInLoop.indexOf(startId));
-  const loopSets = rotate(setsInLoop, startIndex);
-  const position = loopSets.indexOf(frontId);
-  const seenAll = seen.size >= setCount;
+  const startIndex = Math.max(0, order.indexOf(startId));
+  const position = rotate(order, startIndex).indexOf(frontId);
 
   return (
     <section
@@ -475,7 +432,7 @@ function ArtistStack({
               onClick={() => void saveRead(unreadIds, true)}
               type="button"
             >
-              Mark all read
+              Mark read
             </button>
           </span>
         ) : null}
@@ -491,34 +448,6 @@ function ArtistStack({
       >
         <div className={styles.stage} style={{ height: STAGE_HEIGHT }}>
           {order.map((id, index) => {
-            if (id === END_ID) {
-              return (
-                <article
-                  aria-label={`End of ${stack.artistName}: all ${setCount} sets`}
-                  className={joinClasses(styles.card, styles.endCard)}
-                  key={id}
-                  onPointerDown={(event) => onPointerDown(event, id)}
-                  ref={(node) => {
-                    if (node) cardRefs.current.set(id, node);
-                    else cardRefs.current.delete(id);
-                  }}
-                  style={{
-                    height: CARD_HEIGHT,
-                    top: PEEK * DEPTH,
-                    zIndex: order.length - index,
-                  }}
-                >
-                  <span className={styles.endTitle}>
-                    That&apos;s all {setCount} from {stack.artistName}
-                  </span>
-                  <span className={styles.endNote}>
-                    {unread > 0
-                      ? `${unread} still unread · keep going to start over`
-                      : "Keep going to start over"}
-                  </span>
-                </article>
-              );
-            }
             const item = byId.get(id)!;
             const read = readIds.has(item.id);
             return (
@@ -587,33 +516,9 @@ function ArtistStack({
         />
       </div>
 
-      {movable && loopStyle === "count" ? (
+      {movable ? (
         <div className={styles.loopLine} aria-live="polite">
-          <span>
-            {position >= 0 ? position + 1 : setCount} of {setCount}
-          </span>
-          {seenAll ? <span className={styles.loopDone}>seen all</span> : null}
-        </div>
-      ) : null}
-      {movable && loopStyle === "dots" ? (
-        <div className={styles.loopLine}>
-          <span
-            aria-label={`${seen.size} of ${setCount} seen`}
-            className={styles.pips}
-            role="img"
-          >
-            {loopSets.map((id, index) => (
-              <span
-                className={joinClasses(
-                  styles.pip,
-                  seen.has(id) && styles.pipSeen,
-                  index === position && styles.pipCurrent,
-                )}
-                key={id}
-              />
-            ))}
-          </span>
-          {seenAll ? <span className={styles.loopDone}>seen all</span> : null}
+          {position >= 0 ? position + 1 : setCount} of {setCount}
         </div>
       ) : null}
     </section>
@@ -632,13 +537,6 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
       ),
   );
   const [error, setError] = useState<string | null>(null);
-  // Preview comparison: ?loop=count|end|dots picks how a stack shows it looped.
-  const [loopStyle, setLoopStyle] = useState<LoopStyle>("count");
-  useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("loop");
-    if (LOOP_STYLES.includes(asked as LoopStyle))
-      setLoopStyle(asked as LoopStyle);
-  }, []);
   const allIds = useMemo(
     () =>
       feed.weeks.flatMap((week) =>
@@ -717,8 +615,7 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
           <div className={styles.stackGrid}>
             {week.artists.map((stack) => (
               <ArtistStack
-                key={`${week.weekStart}-${stack.artistSlug || stack.artistName}-${loopStyle}`}
-                loopStyle={loopStyle}
+                key={`${week.weekStart}-${stack.artistSlug || stack.artistName}`}
                 readIds={readIds}
                 saveRead={saveRead}
                 stack={stack}

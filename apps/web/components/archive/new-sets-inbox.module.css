@@ -253,3 +253,133 @@
   justify-content: flex-end;
   min-height: 14px;
 }
+
+/* Preview: ways to show that a right swipe will mark the set read. Each card
+   carries --swipe, 0 to 1 as it nears the release point, and data-armed. */
+
+/* "reveal": a panel behind the front card that the swipe uncovers. */
+.revealPanel {
+  align-items: center;
+  background: #1a1f0d;
+  border: 1px solid #4a5a1a;
+  box-sizing: border-box;
+  display: flex;
+  left: 0;
+  opacity: 0;
+  padding-left: 18px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+  z-index: 1000;
+}
+
+.revealPanel[data-armed="true"] {
+  background: var(--lime, #d8ff5a);
+  border-color: var(--lime, #d8ff5a);
+}
+
+.revealLabel {
+  align-items: center;
+  color: var(--lime, #d8ff5a);
+  display: flex;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 8px;
+  letter-spacing: 0.04em;
+  opacity: calc(0.35 + var(--swipe, 0) * 0.65);
+  text-transform: uppercase;
+  transform: scale(calc(0.85 + var(--swipe, 0) * 0.15));
+  transform-origin: left center;
+}
+
+.revealPanel[data-armed="true"] .revealLabel {
+  color: #0b0b0b;
+}
+
+.revealCheck {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.revealPanel[data-read="true"] .revealWord[data-when="unread"],
+.revealPanel[data-read="false"] .revealWord[data-when="read"] {
+  display: none;
+}
+
+.revealPanel[data-read="true"] {
+  background: #1a1a1a;
+  border-color: #3a3a3a;
+}
+
+.revealPanel[data-read="true"] .revealLabel {
+  color: #7a7a7a;
+}
+
+/* "tint": the card turns lime as it goes, with a check badge. */
+.tintCard::after {
+  background: var(--lime, #d8ff5a);
+  content: "";
+  inset: 0;
+  opacity: calc(var(--swipe, 0) * 0.3);
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.tintCard[data-read="true"]::after {
+  opacity: 0;
+}
+
+.tintCard[data-armed="true"][data-read="false"] {
+  border-color: var(--lime, #d8ff5a);
+}
+
+.tintBadge {
+  background: var(--lime, #d8ff5a);
+  border-radius: 999px;
+  color: #0b0b0b;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  left: 10px;
+  letter-spacing: 0.04em;
+  opacity: var(--swipe, 0);
+  padding: 4px 9px;
+  pointer-events: none;
+  position: absolute;
+  text-transform: uppercase;
+  top: 10px;
+  transform: scale(calc(0.7 + var(--swipe, 0) * 0.3));
+  transform-origin: left top;
+  z-index: 3;
+}
+
+/* "stamp": a stamp fades in on the card and pops once letting go marks it. */
+.stamp {
+  border: 2px solid var(--lime, #d8ff5a);
+  color: var(--lime, #d8ff5a);
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  left: 14px;
+  letter-spacing: 0.08em;
+  opacity: var(--swipe, 0);
+  padding: 4px 10px;
+  pointer-events: none;
+  position: absolute;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 60%);
+  text-transform: uppercase;
+  top: 22px;
+  transform: rotate(-12deg) scale(calc(0.8 + var(--swipe, 0) * 0.15));
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+  z-index: 3;
+}
+
+[data-armed="true"] > .stamp {
+  background: var(--lime, #d8ff5a);
+  color: #0b0b0b;
+  text-shadow: none;
+  transform: rotate(-12deg) scale(1.08);
+}

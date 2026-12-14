@@ -241,3 +241,75 @@
   width: 10px;
   z-index: 2;
 }
+
+/* Preview: ways to show a stack has looped. */
+.loopLine {
+  align-items: center;
+  color: #7a7a7a;
+  display: flex;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+  gap: 10px;
+  justify-content: flex-end;
+  min-height: 14px;
+}
+
+.loopDone {
+  color: var(--lime, #d8ff5a);
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.pip {
+  border: 1px solid #5a5a5a;
+  border-radius: 50%;
+  box-sizing: border-box;
+  height: 7px;
+  width: 7px;
+}
+
+.pipSeen {
+  background: #7a7a7a;
+  border-color: #7a7a7a;
+}
+
+.pipCurrent {
+  background: #ededed;
+  border-color: #ededed;
+  transform: scale(1.25);
+}
+
+.endCard {
+  align-items: center;
+  background: repeating-linear-gradient(
+    135deg,
+    #141414 0 10px,
+    #101010 10px 20px
+  );
+  border-style: dashed;
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  padding: 0 18px;
+  text-align: center;
+}
+
+.endTitle {
+  color: #ededed;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.endNote {
+  color: #a3a3a3;
+  font-family: var(--font-mono), "Space Mono", monospace;
+  font-size: 11px;
+}

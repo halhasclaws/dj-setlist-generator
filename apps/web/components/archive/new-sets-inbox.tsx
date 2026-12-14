@@ -83,27 +83,58 @@ function CardArt({ item }: { item: NewSetItem }) {
   );
 }
 
+// Ways to show that a stack has looped (a Preview comparison, ?loop=...):
+// "count" a "2 of 5" line under the stack, "end" a closing card between the
+// last set and the first, "dots" a row of pips that fill as you see each set.
+export type LoopStyle = "count" | "end" | "dots";
+export const LOOP_STYLES: LoopStyle[] = ["count", "end", "dots"];
+const END_ID = "__end__";
+// Room for this many cards each way before the rail has to recenter.
+const SPAN = 12;
+const CENTER = SPAN * SCROLL_STEP;
+
+const rotate = <T,>(list: T[], by: number) => {
+  const n = list.length;
+  if (n === 0) return list;
+  const k = ((by % n) + n) % n;
+  return k === 0 ? list : [...list.slice(k), ...list.slice(0, k)];
+};
+
 // One artist's new sets as a 3D stack. Swipe the stack up or pull it down to
-// move through it: the front card slides away that way, the next one comes
-// forward, and the card that left goes to the back, so the stack never runs
-// out in either direction. Tap the front card to open the set, swipe it right
-// to mark it read (it also goes to the back).
+// move through it: the front card slides away that way and the next one comes
+// forward. The stack loops, so it never runs out in either direction. Tap the
+// front card to open the set, swipe it right to mark it read (it also goes to
+// the back of the loop).
 //
-// The rail is a native scroller with three snap points: it rests in the
-// middle (one step down), and scrolling a step either way moves the front
-// card off. Once the rail settles at either end, the order rotates and the
-// rail goes back to the middle without anything moving on screen.
+// The rail is a native scroller with a snap point per card and room for SPAN
+// cards each way from its middle, so quick flicks never wait on anything.
+// Each step from the middle moves one more card off. Once the rail has been
+// still for a moment, the order rotates by the cards that went by and the
+// rail jumps back to the middle without anything moving on screen.
 function ArtistStack({
+  loopStyle,
   readIds,
   saveRead,
   stack,
 }: {
+  loopStyle: LoopStyle;
   readIds: ReadonlySet<string>;
   saveRead: SaveRead;
   stack: NewSetArtistStack;
 }) {
   const router = useRouter();
-  const [order, setOrder] = useState(() => stack.sets.map((item) => item.id));
+  const setCount = stack.sets.length;
+  const withEnd = loopStyle === "end" && setCount > 1;
+  const [order, setOrder] = useState(() => [
+    ...stack.sets.map((item) => item.id),
+    ...(withEnd ? [END_ID] : []),
+  ]);
+  // The card the loop counts from: the first set, unless it was swiped away.
+  const [startId, setStartId] = useState(() => stack.sets[0]?.id ?? "");
+  const [frontId, setFrontId] = useState(() => stack.sets[0]?.id ?? "");
+  const [seen, setSeen] = useState<ReadonlySet<string>>(
+    () => new Set(stack.sets[0] ? [stack.sets[0].id] : []),
+  );
   const railRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef(new Map<string, HTMLElement>());
   const orderRef = useRef(order);
@@ -124,47 +155,54 @@ function ArtistStack({
   const frameRef = useRef(0);
   const settleRef = useRef(0);
   const touchingRef = useRef(false);
+  const frontIdRef = useRef(frontId);
 
   const byId = useMemo(
     () => new Map(stack.sets.map((item) => [item.id, item])),
     [stack.sets],
   );
-  const cards = order.map((id) => byId.get(id)!);
   const unreadIds = stack.sets
     .filter((item) => !readIds.has(item.id))
     .map((item) => item.id);
   const unread = unreadIds.length;
 
-  // Places every card from the rail's scroll offset from its resting middle,
-  // p in [-1, 1]: p > 0 the stack is being swiped up, p < 0 pulled down. The
-  // front card moves with the finger and fades; card i behind it sits at
-  // depth i - |p|, so it comes forward as the front one leaves.
-  const layout = useCallback(() => {
+  // How far the rail is from its middle, in cards (+ swiped up, - pulled down).
+  const offset = useCallback(() => {
     const rail = railRef.current;
-    if (!rail) return;
-    // A one-card stack can't scroll (its rail stays at 0), so it is always at rest.
-    const p =
-      orderRef.current.length > 1
-        ? Math.max(
-            -1,
-            Math.min(1, (rail.scrollTop - SCROLL_STEP) / SCROLL_STEP),
-          )
-        : 0;
+    if (!rail || orderRef.current.length < 2) return 0;
+    return Math.max(
+      -SPAN,
+      Math.min(SPAN, (rail.scrollTop - CENTER) / SCROLL_STEP),
+    );
+  }, []);
+
+  // Places every card from the rail's offset q: k = whole cards gone by, f =
+  // how far the current front card has moved off (in the direction of q).
+  // Card at loop position rel sits at depth rel - f behind the front one.
+  const layout = useCallback(() => {
+    const q = offset();
+    const a = Math.abs(q);
+    const k = Math.floor(a + 1e-6);
+    const f = Math.max(0, a - k);
+    const s = q < 0 ? -1 : 1;
+    const list = orderRef.current;
+    const n = list.length;
     const ease = Date.now() < easeUntilRef.current;
-    orderRef.current.forEach((id, index) => {
+    list.forEach((id, index) => {
       const card = cardRefs.current.get(id);
       if (!card) return;
+      const rel = (((index - k) % n) + n) % n;
       const width = card.offsetWidth || 340;
       let x = 0;
       let y = 0;
       let scale = 1;
       let opacity = 1;
-      let z = 1000 - index * 10;
-      if (index === 0) {
-        y = -p * CARD_HEIGHT;
-        opacity = 1 - Math.abs(p);
+      let z = 1000 - rel * 10;
+      if (rel === 0) {
+        y = -s * f * CARD_HEIGHT;
+        opacity = 1 - f;
       } else {
-        const d = index - Math.abs(p);
+        const d = rel - f;
         const depth = Math.min(d, DEPTH);
         y = -depth * PEEK;
         scale = 1 - (depth * 2 * INSET) / width;
@@ -179,34 +217,53 @@ function ArtistStack({
       }
       card.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
       card.style.opacity = String(opacity);
-      // The leaving card stays on top until it's gone.
-      card.style.zIndex = String(index === 0 ? 1001 : z);
-      card.style.pointerEvents = index === 0 ? "auto" : "none";
+      card.style.zIndex = String(rel === 0 ? 1001 : z);
+      card.style.pointerEvents = rel === 0 ? "auto" : "none";
       card.style.transition =
         leavingIdRef.current === id || ease ? EASE : "none";
-      card.tabIndex = index === 0 ? 0 : -1;
-      card.setAttribute("aria-hidden", index === 0 ? "false" : "true");
+      card.tabIndex = rel === 0 ? 0 : -1;
+      card.setAttribute("aria-hidden", rel === 0 ? "false" : "true");
     });
-  }, []);
+    // The card most in view counts as seen.
+    const shown = list[Math.round(a) % n];
+    if (shown && shown !== frontIdRef.current) {
+      frontIdRef.current = shown;
+      setFrontId(shown);
+      if (shown !== END_ID) {
+        setSeen((current) =>
+          current.has(shown) ? current : new Set(current).add(shown),
+        );
+      }
+    }
+  }, [offset]);
 
   const scheduleLayout = useCallback(() => {
     window.cancelAnimationFrame(frameRef.current);
     frameRef.current = window.requestAnimationFrame(layout);
   }, [layout]);
 
-  // Every order change (a card moved on, or swiped right) leaves the rail at
-  // rest in the middle, so the new front card shows in place.
+  // Folds the cards that went by into the order and puts the rail back in
+  // the middle, all in one frame, so nothing moves on screen.
+  const normalize = useCallback(
+    (next?: (rotated: string[]) => string[]) => {
+      const rail = railRef.current;
+      const q = offset();
+      const k = Math.round(Math.abs(q));
+      let list = rotate(orderRef.current, k);
+      if (next) list = next(list);
+      if (rail && orderRef.current.length > 1) rail.scrollTop = CENTER;
+      orderRef.current = list;
+      layout();
+      setOrder(list);
+    },
+    [layout, offset],
+  );
+
   useLayoutEffect(() => {
-    const rail = railRef.current;
-    if (rail && orderRef.current.length > 1 && rail.scrollTop !== SCROLL_STEP) {
-      rail.scrollTop = SCROLL_STEP;
-    }
     layout();
   }, [layout, order]);
 
-  // When the rail comes to rest: at either end, the front card has gone, so
-  // send it to the back; part-way, return to the middle (in case snapping
-  // left it there).
+  // Once the rail has been still (and no finger is on it) for a moment.
   const settle = useCallback(() => {
     const rail = railRef.current;
     if (
@@ -216,15 +273,18 @@ function ArtistStack({
       orderRef.current.length < 2
     )
       return;
-    const p = (rail.scrollTop - SCROLL_STEP) / SCROLL_STEP;
-    if (Math.abs(p) >= 0.97) {
-      setOrder((current) => [...current.slice(1), current[0]]);
-    } else if (Math.abs(p) > 0.02) {
-      const target =
-        Math.abs(p) >= 0.5 ? (p > 0 ? 2 * SCROLL_STEP : 0) : SCROLL_STEP;
-      rail.scrollTo({ behavior: "smooth", top: target });
+    const q = offset();
+    const nearest = Math.round(q);
+    if (Math.abs(q - nearest) > 0.03) {
+      // Snapping didn't finish (or wasn't applied): finish it, then settle again.
+      rail.scrollTo({
+        behavior: "smooth",
+        top: CENTER + nearest * SCROLL_STEP,
+      });
+      return;
     }
-  }, []);
+    if (nearest !== 0) normalize();
+  }, [normalize, offset]);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -243,7 +303,7 @@ function ArtistStack({
       window.clearTimeout(settleRef.current);
       settleRef.current = window.setTimeout(settle, SETTLE_MS);
     };
-    rail.scrollTop = orderRef.current.length > 1 ? SCROLL_STEP : 0;
+    rail.scrollTop = orderRef.current.length > 1 ? CENTER : 0;
     layout();
     rail.addEventListener("scroll", onScroll, { passive: true });
     rail.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -261,23 +321,21 @@ function ArtistStack({
     };
   }, [layout, scheduleLayout, settle]);
 
-  // Leaving the stack (page scroll, tap elsewhere, pointer out) puts a
-  // half-moved stack back at rest; the order stays where it is.
+  // Leaving the stack (page scroll, tap elsewhere, pointer out) lets a
+  // half-moved card fall back into place; the stack stays where it was.
   const resetRail = useCallback(() => {
     const rail = railRef.current;
-    if (!rail || orderRef.current.length < 2 || rail.scrollTop === SCROLL_STEP)
-      return;
+    if (!rail || orderRef.current.length < 2) return;
+    const target = CENTER + Math.round(offset()) * SCROLL_STEP;
+    if (rail.scrollTop === target) return;
     rail.scrollTo({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
-      top: SCROLL_STEP,
+      top: target,
     });
-  }, []);
+  }, [offset]);
 
-  // Same touch rules as the artist page's atlas: a moving finger is not a
-  // tap, and scrolling the page or tapping elsewhere returns the stack to
-  // its first card.
   useAtlasStackTouch({
     engagedRef,
     onExit: resetRail,
@@ -296,13 +354,23 @@ function ArtistStack({
         dragRef.current = null;
         // The cards behind come forward with the same ease.
         easeUntilRef.current = Date.now() + LEAVE_MS + 50;
-        setOrder((current) => [
-          ...current.filter((cardId) => cardId !== id),
-          id,
-        ]);
+        // The swiped card goes last among the sets (before the closing card).
+        normalize((list) => {
+          const rest = list.filter((cardId) => cardId !== id);
+          const end = rest.indexOf(END_ID);
+          return end < 0
+            ? [...rest, id]
+            : [...rest.slice(0, end), id, ...rest.slice(end)];
+        });
+        setStartId((current) => {
+          if (current !== id) return current;
+          const sets = orderRef.current.filter((cardId) => cardId !== END_ID);
+          return sets[0] ?? current;
+        });
+        settle();
       }, LEAVE_MS);
     },
-    [layout, readIds, saveRead],
+    [layout, normalize, readIds, saveRead, settle],
   );
 
   const finishPressRef = useRef<() => void>(() => undefined);
@@ -328,6 +396,7 @@ function ArtistStack({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>, id: string) => {
     if (
+      id === END_ID ||
       leavingIdRef.current ||
       (event.pointerType === "mouse" && event.button !== 0)
     )
@@ -369,7 +438,14 @@ function ArtistStack({
   };
 
   const openSet = (item: NewSetItem) => router.push(`/sets/${item.slug}`);
-  const movable = cards.length > 1;
+  const movable = order.length > 1;
+
+  // Where the front card sits in the loop, counted from the start card.
+  const setsInLoop = order.filter((id) => id !== END_ID);
+  const startIndex = Math.max(0, setsInLoop.indexOf(startId));
+  const loopSets = rotate(setsInLoop, startIndex);
+  const position = loopSets.indexOf(frontId);
+  const seenAll = seen.size >= setCount;
 
   return (
     <section
@@ -402,7 +478,36 @@ function ArtistStack({
         style={{ height: STAGE_HEIGHT, overflowY: movable ? "auto" : "hidden" }}
       >
         <div className={styles.stage} style={{ height: STAGE_HEIGHT }}>
-          {cards.map((item, index) => {
+          {order.map((id, index) => {
+            if (id === END_ID) {
+              return (
+                <article
+                  aria-label={`End of ${stack.artistName}: all ${setCount} sets`}
+                  className={joinClasses(styles.card, styles.endCard)}
+                  key={id}
+                  onPointerDown={(event) => onPointerDown(event, id)}
+                  ref={(node) => {
+                    if (node) cardRefs.current.set(id, node);
+                    else cardRefs.current.delete(id);
+                  }}
+                  style={{
+                    height: CARD_HEIGHT,
+                    top: PEEK * DEPTH,
+                    zIndex: order.length - index,
+                  }}
+                >
+                  <span className={styles.endTitle}>
+                    That&apos;s all {setCount} from {stack.artistName}
+                  </span>
+                  <span className={styles.endNote}>
+                    {unread > 0
+                      ? `${unread} still unread · keep going to start over`
+                      : "Keep going to start over"}
+                  </span>
+                </article>
+              );
+            }
+            const item = byId.get(id)!;
             const read = readIds.has(item.id);
             return (
               <article
@@ -438,7 +543,7 @@ function ArtistStack({
                 style={{
                   height: CARD_HEIGHT,
                   top: PEEK * DEPTH,
-                  zIndex: cards.length - index,
+                  zIndex: order.length - index,
                 }}
               >
                 <CardArt item={item} />
@@ -453,9 +558,9 @@ function ArtistStack({
             );
           })}
         </div>
-        {/* Three snap points: pulled down (a card gone), at rest, swiped up (a card gone). */}
+        {/* A snap point per card, SPAN cards each way from the middle. */}
         {movable
-          ? [0, 1, 2].map((step) => (
+          ? Array.from({ length: 2 * SPAN + 1 }, (_, step) => (
               <span
                 aria-hidden="true"
                 className={styles.snapPoint}
@@ -466,9 +571,39 @@ function ArtistStack({
           : null}
         <div
           aria-hidden="true"
-          style={{ height: movable ? 2 * SCROLL_STEP : 0 }}
+          style={{ height: movable ? 2 * SPAN * SCROLL_STEP : 0 }}
         />
       </div>
+
+      {movable && loopStyle === "count" ? (
+        <div className={styles.loopLine} aria-live="polite">
+          <span>
+            {position >= 0 ? position + 1 : setCount} of {setCount}
+          </span>
+          {seenAll ? <span className={styles.loopDone}>seen all</span> : null}
+        </div>
+      ) : null}
+      {movable && loopStyle === "dots" ? (
+        <div className={styles.loopLine}>
+          <span
+            aria-label={`${seen.size} of ${setCount} seen`}
+            className={styles.pips}
+            role="img"
+          >
+            {loopSets.map((id, index) => (
+              <span
+                className={joinClasses(
+                  styles.pip,
+                  seen.has(id) && styles.pipSeen,
+                  index === position && styles.pipCurrent,
+                )}
+                key={id}
+              />
+            ))}
+          </span>
+          {seenAll ? <span className={styles.loopDone}>seen all</span> : null}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -485,6 +620,13 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
       ),
   );
   const [error, setError] = useState<string | null>(null);
+  // Preview comparison: ?loop=count|end|dots picks how a stack shows it looped.
+  const [loopStyle, setLoopStyle] = useState<LoopStyle>("count");
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("loop");
+    if (LOOP_STYLES.includes(asked as LoopStyle))
+      setLoopStyle(asked as LoopStyle);
+  }, []);
   const allIds = useMemo(
     () =>
       feed.weeks.flatMap((week) =>
@@ -563,7 +705,8 @@ export function NewSetsInbox({ feed }: { feed: NewSetsFeed }) {
           <div className={styles.stackGrid}>
             {week.artists.map((stack) => (
               <ArtistStack
-                key={`${week.weekStart}-${stack.artistSlug || stack.artistName}`}
+                key={`${week.weekStart}-${stack.artistSlug || stack.artistName}-${loopStyle}`}
+                loopStyle={loopStyle}
                 readIds={readIds}
                 saveRead={saveRead}
                 stack={stack}

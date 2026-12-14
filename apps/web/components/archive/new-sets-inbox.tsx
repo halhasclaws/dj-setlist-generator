@@ -197,8 +197,13 @@ function ArtistStack({
     flex: "0 0 auto",
     height: railHeight,
     maxHeight: railHeight,
+    // Keep the rail where it is when a swiped card moves to the back, so the
+    // next set takes the swiped card's place instead of the view following it.
+    overflowAnchor: "none",
     // A swiped card slides out sideways without scrolling the rail.
     overflowX: "hidden",
+    // A single card has nothing to scroll to.
+    overflowY: cards.length > 1 ? undefined : "hidden",
   } as CSSProperties;
 
   return (

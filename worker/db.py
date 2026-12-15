@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import os
+import time
 from typing import Any, Iterator
 
-from psycopg import connect as pg_connect
+from psycopg import OperationalError, connect as pg_connect
 from psycopg.rows import dict_row
 from psycopg.types.json import Json
 
@@ -34,8 +35,33 @@ def _database_url() -> str:
 
 @contextmanager
 def connect() -> Iterator[Any]:
-    with pg_connect(_database_url(), autocommit=True, row_factory=dict_row) as conn:
+    with _open_connection() as conn:
         yield conn
+
+
+# A dropped or hung connection to Neon used to leave a recognition lane silent
+# until GitHub killed it. Bound the connect step, keep idle sockets probed, and
+# retry only the connect step: a statement is never re-run here.
+CONNECT_KWARGS = {
+    "connect_timeout": 10,
+    "keepalives": 1,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 3,
+}
+CONNECT_ATTEMPTS = 3
+
+
+def _open_connection() -> Any:
+    url = _database_url()
+    for attempt in range(1, CONNECT_ATTEMPTS + 1):
+        try:
+            return pg_connect(url, autocommit=True, row_factory=dict_row, **CONNECT_KWARGS)
+        except OperationalError:
+            if attempt == CONNECT_ATTEMPTS:
+                raise
+            time.sleep(2 * attempt)
+    raise AssertionError("unreachable")
 
 
 def fetch_one(query: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:

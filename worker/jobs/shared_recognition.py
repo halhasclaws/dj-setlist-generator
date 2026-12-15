@@ -15,6 +15,7 @@ from dataclasses import asdict
 import hashlib
 import json
 import os
+import sys
 import time
 import uuid
 
@@ -162,7 +163,9 @@ class RecognitionStore:
                 yield cur, row, state
         except RolledBackLockTimeout:
             raise RolledBackLockTimeout(RecognitionFence('shared_storage_error')) from None
-        except Error:
+        except Error as exc:
+            # Class and SQLSTATE only: driver messages can carry SQL values.
+            print(f"shared_storage_error: {type(exc).__name__} sqlstate={getattr(exc, 'sqlstate', None)}", file=sys.stderr)
             raise RecognitionFence('shared_storage_error') from None
 
     # Placeholders for counter_update expressions.

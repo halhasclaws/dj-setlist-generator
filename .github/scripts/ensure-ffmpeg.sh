@@ -67,8 +67,12 @@ export DEBIAN_FRONTEND=noninteractive
 for attempt in 1 2 3; do
   echo "Installing FFmpeg via apt-get (attempt ${attempt}/3)..."
 
-  if sudo apt-get update -o Acquire::Retries=3 && \
-    sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ffmpeg; then
+  # A third-party apt source (for example packages.microsoft.com) can fail
+  # update with a 403 while the Ubuntu mirrors are fine; try the install anyway.
+  if ! sudo apt-get update -o Acquire::Retries=3; then
+    echo "apt-get update reported errors; trying the install with the lists we have."
+  fi
+  if sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ffmpeg; then
     if have_path_ffmpeg; then
       echo "FFmpeg installation succeeded."
       copy_to_portable_dir

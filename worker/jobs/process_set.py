@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import re
 import socket
 from contextlib import suppress
 
@@ -1118,7 +1119,10 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
-        # Driver/provider exceptions can contain SQL values or URLs. Durable
-        # state and allowlisted worker events carry the actionable reason.
-        raise SystemExit("Worker phase failed; inspect run status") from None
+    except Exception as exc:
+        # Driver/provider exceptions can contain SQL values or URLs, so print
+        # only the class and a code-like reason. Durable state and allowlisted
+        # worker events carry the rest.
+        code = str(exc) if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", str(exc)) else ""
+        detail = f"{type(exc).__name__}({code})" if code else type(exc).__name__
+        raise SystemExit(f"Worker phase failed: {detail}; inspect run status") from None

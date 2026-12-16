@@ -651,4 +651,16 @@
   .statusWrap[data-align="right"] {
     justify-content: flex-start;
   }
+
+  .statusWrap {
+    max-width: 100%;
+  }
+
+  .statusBadge {
+    max-width: 100%;
+    padding-block: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
 }

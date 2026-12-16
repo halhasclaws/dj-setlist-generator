@@ -117,6 +117,11 @@
   display: grid;
 }
 
+.runList > *,
+.runExpanded > * {
+  min-width: 0;
+}
+
 .runHeader,
 .runSummary {
   display: grid;
@@ -340,5 +345,87 @@
 
   .runList {
     min-width: 860px;
+  }
+}
+
+/* Phones: each set run becomes a stacked card. Title and expand arrow on the first line, then
+   platform and stage, then status and the retry/cancel buttons. */
+@media (max-width: 640px) {
+  .runSectionHeader {
+    flex-wrap: wrap;
+  }
+
+  .runSectionTable {
+    overflow-x: visible;
+    padding: 14px;
+  }
+
+  .runList {
+    min-width: 0;
+  }
+
+  .runHeader {
+    display: none;
+  }
+
+  .runSummary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px;
+    gap: 10px 14px;
+    align-items: start;
+  }
+
+  .runSummary > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .runSummary > :nth-child(1) {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .runSummary > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .runSummary > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .runSummary > :nth-child(4) {
+    grid-column: 2 / 4;
+    grid-row: 3;
+    justify-content: flex-start;
+  }
+
+  .runSummary > :nth-child(5) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .runSummary > :nth-child(6) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .runSummary > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--dark-text-dim);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .runSummary > :nth-child(4):empty {
+    display: none;
+  }
+
+  .runExpanded {
+    padding: 12px;
   }
 }

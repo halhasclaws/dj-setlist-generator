@@ -127,17 +127,20 @@ export function OperatorNotice({
 
 export function OperatorStatusBadge({
   align = "left",
+  cellLabel,
   label,
   status,
 }: {
   align?: "left" | "right";
+  /** Column name shown above the badge when a table collapses to stacked rows on phones. */
+  cellLabel?: string;
   label?: string;
   status: string;
 }) {
   const tone = getStatusTone(status);
 
   return (
-    <div className={styles.statusWrap} data-align={align}>
+    <div className={styles.statusWrap} data-align={align} data-label={cellLabel}>
       <span
         className={styles.statusBadge}
         style={

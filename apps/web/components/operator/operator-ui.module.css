@@ -121,7 +121,14 @@
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
+}
+
+/* Grid items default to min-width: auto, which lets a wide table push the whole page sideways
+   on a phone instead of scrolling or wrapping inside its own box. */
+.stack > * {
+  min-width: 0;
 }
 
 .label {
@@ -393,6 +400,7 @@
   border-radius: 0;
   background: rgba(13, 13, 13, 0.96);
   padding: 12px 16px;
+  overflow-wrap: anywhere;
 }
 
 .factList {
@@ -587,5 +595,60 @@
   .paginationButtonNext,
   .paginationMeta {
     justify-self: start;
+  }
+}
+
+/* Phones: tables become stacked rows. The first cell (the row's name) spans the row, and every
+   other cell shows its column name from data-label above its value, two to a line. */
+@media (max-width: 640px) {
+  .panelBody {
+    padding: 14px;
+  }
+
+  .tableScroller {
+    overflow-x: visible;
+  }
+
+  .tableGrid {
+    min-width: 0;
+  }
+
+  .tableHeaderRow {
+    display: none;
+  }
+
+  .tableRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: start;
+  }
+
+  .tableRow > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tableRow > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tableRow > [data-label]::before,
+  .statusWrap[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--dark-text-dim);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .statusWrap[data-label] {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .statusWrap[data-align="right"] {
+    justify-content: flex-start;
   }
 }

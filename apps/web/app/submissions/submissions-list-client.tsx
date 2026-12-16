@@ -209,14 +209,16 @@ export function SubmissionsListClient({
                         {submission.id.slice(0, 8)}…
                       </div>
                     </div>
-                    <span className={operatorUiStyles.muted}>
+                    <span className={operatorUiStyles.muted} data-label="Mode">
                       {MODE_LABEL[submission.mode] ?? submission.mode}
                     </span>
-                    <div className={operatorUiStyles.muted}>{describeCounts(submission)}</div>
-                    <span className={operatorUiStyles.dim}>
+                    <div className={operatorUiStyles.muted} data-label="Sets">
+                      {describeCounts(submission)}
+                    </div>
+                    <span className={operatorUiStyles.dim} data-label="Submitted">
                       {formatTimestamp(submission.createdAt)}
                     </span>
-                    <StatusPill align="right" status={submission.status} />
+                    <StatusPill align="right" cellLabel="Status" status={submission.status} />
                   </Link>
                 ))
               )}

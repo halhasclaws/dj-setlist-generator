@@ -138,7 +138,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                           </div>
                           <div className={operatorUiStyles.cellMeta}>{user.email}</div>
                         </div>
-                        <span className={operatorUiStyles.muted}>
+                        <span className={operatorUiStyles.muted} data-label="Joined">
                           {user.createdAt
                             ? new Date(user.createdAt).toLocaleDateString("en-US", {
                                 month: "short",
@@ -146,8 +146,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                               })
                             : "—"}
                         </span>
-                        <span className={operatorUiStyles.muted}>{userSubCount}</span>
-                        <div>
+                        <span className={operatorUiStyles.muted} data-label="Submissions">
+                          {userSubCount}
+                        </span>
+                        <div data-label="Admin">
                           <form action={`/api/admin/users/${user.userId}`} method="POST">
                             <input name="isAdmin" type="hidden" value={user.isAdmin ? "false" : "true"} />
                             <button
@@ -159,7 +161,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                             </button>
                           </form>
                         </div>
-                        <span className={operatorUiStyles.dim}>—</span>
+                        <span className={operatorUiStyles.dim} data-label="Spotify">
+                          —
+                        </span>
                       </div>
                     );
                   })}
@@ -195,16 +199,16 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                           </div>
                           <div className={operatorUiStyles.cellMeta}>{submission.userEmail}</div>
                         </div>
-                        <span className={operatorUiStyles.muted}>
+                        <span className={operatorUiStyles.muted} data-label="Submission">
                           {submission.artistName ?? submission.id.slice(0, 8)}
                         </span>
-                        <span className={operatorUiStyles.muted}>
+                        <span className={operatorUiStyles.muted} data-label="Mode">
                           {MODE_LABEL[submission.mode] ?? submission.mode}
                         </span>
-                        <span className={operatorUiStyles.dim}>
+                        <span className={operatorUiStyles.dim} data-label="Time">
                           {formatTimestamp(submission.createdAt)}
                         </span>
-                        <StatusPill align="right" status={submission.status} />
+                        <StatusPill align="right" cellLabel="Status" status={submission.status} />
                       </Link>
                     ))}
                   </div>

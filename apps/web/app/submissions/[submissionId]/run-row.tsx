@@ -106,8 +106,12 @@ export function RunRow({
           <div className={operatorUiStyles.cellTitle}>{title ?? sourceUrl ?? id}</div>
           <div className={styles.runSubtitle}>{sourceUrl}</div>
         </div>
-        <span className={operatorUiStyles.muted}>{sourcePlatform ?? "—"}</span>
-        <span className={operatorUiStyles.muted}>{stage ?? "—"}</span>
+        <span className={operatorUiStyles.muted} data-label="Platform">
+          {sourcePlatform ?? "—"}
+        </span>
+        <span className={operatorUiStyles.muted} data-label="Stage">
+          {stage ?? "—"}
+        </span>
         <div className={styles.runActions} onClick={(event) => event.stopPropagation()}>
           {actions.canRetry ? (
             <button
@@ -133,7 +137,7 @@ export function RunRow({
             <span className={styles.retryExhausted}>Max retries</span>
           ) : null}
         </div>
-        <StatusPill align="right" status={displayStatus} />
+        <StatusPill align="right" cellLabel="Status" status={displayStatus} />
         <button
           aria-expanded={expanded}
           className={styles.runExpandButton}

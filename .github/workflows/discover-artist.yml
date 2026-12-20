@@ -154,7 +154,13 @@ jobs:
           REQUESTER_IS_ADMIN: ${{ github.event.inputs.requester_is_admin == 'true' && 'true' || 'false' }}
         run: python -m worker.jobs.discover_artist --submission-id "${{ github.event.inputs.submission_id }}" --requester-is-admin "$REQUESTER_IS_ADMIN"
 
+      # Best effort: a failed write of the refreshed jar (GitHub's secrets API
+      # returned HTTP 500 on Dec 17, 2026) must not fail a job whose real work
+      # succeeded. It did: four Ben UFO sets finished bootstrap, the job was
+      # marked failed anyway, recognition was skipped and the runs sat for days.
+      # The next job refreshes the jar again.
       - name: Persist refreshed YouTube cookies
+        continue-on-error: true
         if: ${{ success() && github.event.inputs.deployment_target == 'production' && steps.youtube_auth.outputs.cookies_present == 'true' }}
         env:
           GH_PAT: ${{ secrets.GH_PAT }}

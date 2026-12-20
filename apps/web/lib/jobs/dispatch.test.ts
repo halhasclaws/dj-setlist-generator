@@ -239,12 +239,32 @@ describe("set workflow finalization during rollout", () => {
     expect(query.sql).toContain("requeued.shared_version is null");
     expect(dispatchProcessSetWorkflow).not.toHaveBeenCalled();
   });
-  it.each([{ review_required: true }, { in_flight: true }, { paused: false }])("never retries uncertain durable state %j", async (patch) => {
+  it.each([{ review_required: true }, { in_flight: true }, { next_allowed_at: "soon" }])("never retries uncertain durable state %j", async (patch) => {
     prepare({ sourceMetadata: sharedMetadata(patch) });
     const { finalizeSetRunWorkflow } = await import("./dispatch");
     expect((await finalizeSetRunWorkflow(payload)).action).toBe("recognition_requires_reconciliation");
     expect(mockedDb.execute).not.toHaveBeenCalled();
     expect(mockedDb.update).not.toHaveBeenCalled();
+    expect(createWorkerEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: "set_run.recognition_requires_reconciliation" }));
+  });
+  it("continues a run whose workflow ended without pausing once nothing is in flight, counting the attempt", async () => {
+    // Dec 17: bootstrap finished, then a failed cookie-persist step failed the job,
+    // recognition was skipped and the run sat at queued_recognition for days.
+    prepare({ stage: "queued_recognition", sourceMetadata: sharedMetadata({ paused: false, reason: null, requests: 0, continuations: 1 }) });
+    mockedDb.execute.mockResolvedValueOnce({ rows: [{ id: "run-1" }] });
+    const { finalizeSetRunWorkflow } = await import("./dispatch");
+    const result = await finalizeSetRunWorkflow({ ...payload, bootstrapResult: "failure", recognizeResult: "skipped" });
+    expect(result.action).toBe("recognition_continuation_queued");
+    const query = new PgDialect().sqlToQuery(mockedDb.execute.mock.calls[0][0]);
+    expect(query.sql).toContain("reset_shared_leases");
+    const attemptParam = Number(/"attempt_count" \+ \$(\d+)/.exec(query.sql)?.[1]);
+    expect(query.params[attemptParam - 1]).toBe(1);
+  });
+  it("stops continuing an unpaused run at the recovery limit, even with a throttle reason", async () => {
+    prepare({ attemptCount: 3, sourceMetadata: sharedMetadata({ paused: false }) });
+    const { finalizeSetRunWorkflow } = await import("./dispatch");
+    expect((await finalizeSetRunWorkflow(payload)).action).toBe("failed_after_recovery_limit");
+    expect(updateSet).toHaveBeenCalledWith(expect.objectContaining({ status: "failed" }));
   });
   it("allows bounded preparation retry before segment geometry exists", async () => {
     prepare({ sourceMetadata: { ...sharedMetadata({ requests: 0, request_limit: 8192, geometry: undefined }), segment_count: undefined } });

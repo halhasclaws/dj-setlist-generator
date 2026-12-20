@@ -70,7 +70,7 @@ The current CI bootstrap path uses direct runner egress plus authenticated yt-dl
 
 - `YOUTUBE_COOKIES_B64`: Base64-encoded Netscape cookie export from a burner YouTube account
 - `YOUTUBE_USER_AGENT`: matching browser user agent from the same session
-- `GH_PAT`: optional fine-grained token with repo secrets write access so CI can rotate `YOUTUBE_COOKIES_B64` after a successful run
+- `GH_PAT`: optional fine-grained token with repo secrets write access so CI can rotate `YOUTUBE_COOKIES_B64` after a successful run. The rotation step is best effort (`continue-on-error`): a failed secret write never fails the job
 - `PROCESS_SET_MAX_ACTIVE_RUNS`: app-side cap for how many `process-set` workflow runs may be active at once (default `10`)
 
 `process-set` now runs without the WARP proxy by default. On March 28, 2026, direct-egress bootstrap succeeded on three development test runs for:
@@ -137,6 +137,16 @@ Outputs nest under the artist directory (same as discovery mode). If the artist 
 ```bash
 python main.py "https://www.youtube.com/watch?v=xxxxx" --no-resume
 ```
+
+## Stuck and failed Production sets: automatic recovery
+
+Production set runs (GitHub-hosted runners, `process-set.yml`) recover on their own in these cases (Dec 20, 2026):
+
+- **A workflow ends without pausing its recognition.** The finalizer used to leave such a run alone, so it stayed at `recognizing / queued_recognition` with no workflow behind it and kept an active-run slot. It now requeues it as a continuation when nothing is in flight (completed windows kept, claimed leases back to pending), counting each such retry against the 3-attempt limit. State that really is uncertain (a request in flight, `review_required`, malformed state) still waits for reconciliation, and now records a `set_run.recognition_requires_reconciliation` event instead of stopping silently.
+- **Backstop in the scheduler.** Each scheduler tick also requeues shared-recognition runs whose heartbeat is older than 8 hours (no GitHub job lives that long) and whose state is clean, through the same guarded requeue, with a `set_run.requeued` event (`recovery: orphaned_shared_run`). Hal's local D06 runs (stage `local_*`) are never touched. The GitHub cron on the halhasclaws mirror fires every few hours rather than every 15 minutes, so this backstop can take that long.
+- **The cookie rotation step can't fail a run.** On Dec 17 the GitHub secrets API returned HTTP 500 after four Ben UFO bootstraps had finished; the job was marked failed, recognition was skipped, and the runs sat for three days. That step is now `continue-on-error` in `process-set.yml` and `discover-artist.yml`.
+
+A source that is gone for good fails once, at bootstrap, instead of after three full retries: `worker/source_availability.py` recognizes yt-dlp's specific messages for an offline livestream with no recording, age-restricted, copyright-blocked, private, removed and region-blocked videos. The run fails with stage `source_unavailable` and an error summary that starts "Source unavailable:", plus a `set_run.source_unavailable` event. Bot checks, 403s, timeouts and a bare "Video unavailable" stay ordinary retryable failures. Artist discovery (and the weekly refresh) skips a source that failed this way in the last 30 days, then tries it again once.
 
 ## Crash Recovery
 

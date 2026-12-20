@@ -33,6 +33,7 @@ from worker.db import (
     update_set_run_metadata,
 )
 from worker.scheduler import build_scheduler_plan
+from worker.source_availability import SOURCE_UNAVAILABLE_STAGE, classify_unavailable_source
 
 
 class WorkflowSupersededError(RuntimeError):
@@ -511,9 +512,23 @@ async def _bootstrap_phase(set_run_id: str) -> dict[str, object]:
         # Durable reason/cooldown survives; the existing finalizer requeues only
         # when due and budgets permit, without erasing completed evidence.
         raise
-    except Exception:
+    except Exception as error:
         _assert_run_active(set_run_id)
-        if durable_state is not None:
+        unavailable = classify_unavailable_source(error)
+        if unavailable is not None:
+            # Gone for good: fail once with a plain reason instead of three
+            # retries that end as "workflow recovery exhausted".
+            reason, summary = unavailable
+            _mark_failed(run_row, f"Source unavailable: {summary}", stage=SOURCE_UNAVAILABLE_STAGE)
+            with suppress(Exception):
+                insert_worker_event(
+                    submission_id=str(run_row["submission_id"]),
+                    set_run_id=set_run_id,
+                    event_type="set_run.source_unavailable",
+                    message=f"Source unavailable: {summary}",
+                    details={"reason": reason},
+                )
+        elif durable_state is not None:
             durable_store.pause('preparation_failed')
         else:
             _mark_failed(run_row, 'bootstrap_failed', stage="bootstrap_failed")

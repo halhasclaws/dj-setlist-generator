@@ -74,6 +74,33 @@ class CancellationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await job.bootstrap_phase('run'), {})
         prepare.assert_not_called()
 
+    async def _bootstrap_with_download_error(self, message):
+        self.row.update(status='queued', stage='queued')
+        store = MagicMock()
+        store.begin.return_value = {'version': 1}
+        with patch('worker.jobs.shared_recognition.RecognitionStore', return_value=store), \
+             patch.object(job, '_claim_workflow_ownership'), \
+             patch.object(job, '_reuse_prepared_audio', return_value=None), \
+             patch('worker.pipeline.recognize.prepare_set_context', side_effect=Exception(message)):
+            with self.assertRaises(Exception):
+                await job.bootstrap_phase('run')
+        return store
+
+    async def test_bootstrap_fails_an_unavailable_source_once_with_a_plain_reason(self):
+        store = await self._bootstrap_with_download_error('ERROR: [youtube] E30KSRSd6e8: Offline.')
+        store.pause.assert_not_called()
+        kwargs = self.mocks['mark_set_run'].call_args.kwargs
+        self.assertEqual(kwargs['status'], 'failed')
+        self.assertEqual(kwargs['stage'], 'source_unavailable')
+        self.assertIn('livestream that is offline', kwargs['error_summary'])
+        events = [c.kwargs.get('event_type') for c in self.mocks['insert_worker_event'].call_args_list]
+        self.assertIn('set_run.source_unavailable', events)
+
+    async def test_bootstrap_keeps_retrying_ordinary_download_errors(self):
+        store = await self._bootstrap_with_download_error("ERROR: [youtube] x: Sign in to confirm you're not a bot")
+        store.pause.assert_called_once_with('preparation_failed')
+        self.mocks['mark_set_run'].assert_not_called()
+
     async def test_cancelled_before_publish_has_no_provider_or_archive_calls(self):
         self.row['cancel_requested_at'] = 'now'
         with patch.object(job, '_publish_set_run_payload') as publish:

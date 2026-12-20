@@ -94,13 +94,14 @@ const requeueSetRunForFullRecovery = async (
   run: typeof setRuns.$inferSelect,
   reason: string,
   details?: Record<string, unknown>,
+  { countAttempt = false }: { countAttempt?: boolean } = {},
 ) => {
   const now = new Date();
 
   const requeued = await db.execute(buildRequeueWithCleanupQuery({
     predicate: recoveryEligibility(run),
     stage: "queued",
-    incrementAttempt: sharedRecognitionConsumesRecoveryAttempt(sharedRecognition((run.sourceMetadata ?? {}) as Record<string, unknown>)),
+    incrementAttempt: countAttempt || sharedRecognitionConsumesRecoveryAttempt(sharedRecognition((run.sourceMetadata ?? {}) as Record<string, unknown>)),
   }));
   if (requeued.rows.length === 0) return false;
 
@@ -529,11 +530,23 @@ export const finalizeSetRunWorkflow = async (values: {
   }
 
   const shared = sharedRecognition(sourceMetadata);
-  if (Object.prototype.hasOwnProperty.call(sourceMetadata, "shared_recognition") && !shared) {
+  // Uncertain state is left for reconciliation, but never silently: the event
+  // is what the brief and an operator see, instead of a run that just stops.
+  const requiresReconciliation = async (why: string) => {
+    await createWorkerEvent({
+      submissionId: run.submissionId,
+      setRunId: run.id,
+      eventType: "set_run.recognition_requires_reconciliation",
+      message: `Recognition state needs reconciliation before retry: ${why}`,
+      details,
+    });
     return { action: "recognition_requires_reconciliation" as const };
+  };
+  if (Object.prototype.hasOwnProperty.call(sourceMetadata, "shared_recognition") && !shared) {
+    return requiresReconciliation("malformed_shared_state");
   }
   if (shared && sharedRecognitionNeedsReview(shared, state.inFlightCount)) {
-    return { action: "recognition_requires_reconciliation" as const };
+    return requiresReconciliation("review_or_in_flight");
   }
 
   if (recognitionComplete) {
@@ -564,17 +577,30 @@ export const finalizeSetRunWorkflow = async (values: {
       if (failed) await syncSubmissionStatusFromRuns(run.submissionId);
       return { action: failed ? "recognition_budget_exhausted" as const : "recovery_skipped" as const };
     }
-    // Only a clean, explicit pause is an automatic continuation. Crashed or
-    // malformed state remains available for reconciliation without data loss.
-    if (shared.paused !== true || typeof shared.next_allowed_at !== "number" || !Number.isFinite(shared.next_allowed_at)) {
-      return { action: "recognition_requires_reconciliation" as const };
+    // A clean, explicit pause is an automatic continuation. So is a workflow
+    // that ended without pausing (a crashed or skipped job: Dec 17, a failed
+    // cookie-persist step after a finished bootstrap left four runs at
+    // queued_recognition for days) once nothing is in flight: the review check
+    // above rules out in-flight requests and the requeue rechecks it
+    // atomically, completed windows are kept, and such a retry always counts
+    // against the recovery limit. Malformed state still waits for reconciliation.
+    if (typeof shared.next_allowed_at !== "number" || !Number.isFinite(shared.next_allowed_at)) {
+      return requiresReconciliation("malformed_next_allowed_at");
     }
-    if (sharedRecognitionConsumesRecoveryAttempt(shared) && run.attemptCount >= automaticRecoveryAttemptLimit) {
+    const cleanPause = shared.paused === true;
+    if ((!cleanPause || sharedRecognitionConsumesRecoveryAttempt(shared)) && run.attemptCount >= automaticRecoveryAttemptLimit) {
       const failed = await markSetRunFailed(run, "Non-throttle workflow recovery exhausted", details);
       if (failed) await syncSubmissionStatusFromRuns(run.submissionId);
       return { action: failed ? "failed_after_recovery_limit" as const : "recovery_skipped" as const };
     }
-    const requeued = await requeueSetRunForFullRecovery(run, "Durable recognition paused; preserving completed windows for continuation", details);
+    const requeued = await requeueSetRunForFullRecovery(
+      run,
+      cleanPause
+        ? "Durable recognition paused; preserving completed windows for continuation"
+        : "Workflow ended without pausing and nothing is in flight; continuing with completed windows kept",
+      details,
+      { countAttempt: !cleanPause },
+    );
     if (!requeued) return { action: "recovery_skipped" as const };
     return { action: "recognition_continuation_queued" as const, dispatch: await dispatchPendingWork() };
   }

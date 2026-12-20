@@ -1,5 +1,8 @@
 import { sql } from "drizzle-orm";
+import { setRuns } from "@/lib/db/schema";
+import { setRunRetryAttemptLimit } from "./policy";
 import { retireWorkflowOwner } from "./publication";
+import { buildRequeueWithCleanupQuery } from "./requeue";
 
 // Keep recovery predicates in the application release. The older database
 // functions predate cancellation's publication boundary and can erase it.
@@ -66,3 +69,26 @@ export const recoverStaleRunsQuery = sql`
     returning id
   ) select ((select count(*) from recovered) + (select count(*) from expired_shared))::integer as recovered
 `;
+
+// Backstop for shared-recognition runs that stopped without a workflow left to
+// finalize them (a crashed job, a lost finalize callback). The stale-run query
+// above skips shared runs on purpose; this one only takes a run whose heartbeat
+// is older than any GitHub job can live (the longest job is 355 minutes) and
+// whose durable state is clean, and requeues it through the same guarded query
+// the finalizer uses: completed windows are kept, claimed leases go back to
+// pending, an in-flight request blocks it, and each recovery counts against the
+// retry limit. Hal's local D06 runs (stage local_*) are never touched.
+export const orphanedSharedRunAge = "8 hours";
+
+export const recoverOrphanedSharedRunsQuery = buildRequeueWithCleanupQuery({
+  predicate: sql`(${setRuns.status} in ('dispatched', 'resolving', 'recognizing', 'aggregating', 'enriching', 'publishing')
+    and coalesce(${setRuns.sourceMetadata}, '{}'::jsonb) ? 'shared_recognition'
+    and coalesce(${setRuns.stage}, '') not like 'local%'
+    and coalesce(${setRuns.heartbeatAt}, ${setRuns.updatedAt}, ${setRuns.createdAt}) < now() - ${orphanedSharedRunAge}::interval
+    and ${setRuns.cancelRequestedAt} is null
+    and ${setRuns.publishedSetId} is null
+    and ${setRuns.stage} is distinct from 'publishing_committed'
+    and ${setRuns.attemptCount} < ${setRunRetryAttemptLimit})`,
+  stage: "queued",
+  incrementAttempt: true,
+});

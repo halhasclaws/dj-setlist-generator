@@ -12,6 +12,7 @@ from worker.callbacks import post_callback
 from worker.config import get_settings
 from worker.db import execute, fetch_all, fetch_one, finalize_submission_from_runs, insert_worker_event, json_value, mark_submission
 from worker.providers.ytdlp import DjSetDiscoverer
+from worker.source_availability import SOURCE_UNAVAILABLE_STAGE
 
 
 def _dispatch_pending() -> None:
@@ -36,7 +37,11 @@ def _prior_runs(
     skipped, so re-running discovery for an artist (to pick up new sets) does
     not queue the wrong matches again. A source an earlier public discovery for
     this artist already completed is left out before the AI review, so the
-    weekly refresh only reviews and queues sets that are new.
+    weekly refresh only reviews and queues sets that are new. A source whose
+    run failed in the last 30 days because the source itself was unavailable
+    (offline livestream, age-restricted, copyright-blocked, private, removed)
+    is skipped too, so each weekly refresh doesn't queue it to fail again; after
+    30 days it is tried once more in case it came back.
     """
     rows = fetch_all(
         """
@@ -45,11 +50,13 @@ def _prior_runs(
         join ops.submissions s on s.id = r.submission_id
         where lower(s.artist_name) = lower(%s)
           and r.submission_id <> %s
-          and r.status in ('cancelled', 'completed')
+          and (r.status in ('cancelled', 'completed')
+            or (r.status = 'failed' and r.stage = %s
+              and r.updated_at > now() - interval '30 days'))
         order by r.created_at desc
         limit 2000
         """,
-        (artist_name, submission_id),
+        (artist_name, submission_id, SOURCE_UNAVAILABLE_STAGE),
     )
     cancelled: set[str] = set()
     completed: set[str] = set()

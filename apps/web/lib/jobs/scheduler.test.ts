@@ -35,10 +35,11 @@ describe("scheduler recovery", () => {
     mocks.execute
       .mockImplementationOnce(async () => { order.push("leases"); return { rows: [{ recovered: 2 }] }; })
       .mockImplementationOnce(async () => { order.push("runs"); return { rows: [{ recovered: 1 }] }; })
+      .mockImplementationOnce(async () => { order.push("orphans"); return { rows: [] }; })
       .mockImplementationOnce(async () => { order.push("cleanup"); return { rows: [{ counts: {} }] }; });
     mocks.dispatch.mockImplementation(async () => { order.push("dispatch"); return { artistDispatch: [], setDispatch: [] }; });
     const result = await runSchedulerRecovery();
-    expect(order).toEqual(["leases", "runs", "cleanup", "dispatch"]);
+    expect(order).toEqual(["leases", "runs", "orphans", "cleanup", "dispatch"]);
     expect(result).toMatchObject({ recoveredLeases: 2, recoveredRuns: 1 });
     expect(mocks.dispatch).toHaveBeenCalledTimes(1);
     expect(mocks.event).toHaveBeenCalledOnce();
@@ -56,6 +57,25 @@ describe("scheduler recovery", () => {
     }
     expect(queries[1]).toContain("cancel_requested_at is not null or status = 'cancelling'");
     expect(queries[1]).toContain("cancelled_leases");
+  });
+  it("requeues orphaned shared-recognition runs through the guarded requeue and records each", async () => {
+    mocks.execute
+      .mockResolvedValueOnce({ rows: [{ recovered: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ recovered: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ id: "run-a" }, { id: "run-b" }] })
+      .mockResolvedValueOnce({ rows: [{ set_run_id: "run-a", submission_id: "sub-1" }, { set_run_id: "run-b", submission_id: "sub-1" }] })
+      .mockResolvedValue({ rows: [{ counts: {} }] });
+    mocks.dispatch.mockResolvedValue({ artistDispatch: [], setDispatch: [] });
+    const result = await runSchedulerRecovery();
+    expect(result.recoveredRuns).toBe(2);
+    const orphanSql = new PgDialect().sqlToQuery(mocks.execute.mock.calls[2][0]).sql;
+    expect(orphanSql).toContain("? 'shared_recognition'");
+    expect(orphanSql).toContain("not like 'local%'");
+    expect(orphanSql).toContain("'in_flight' = 'false'");
+    expect(orphanSql).toContain("reset_shared_leases");
+    expect(orphanSql).toContain("published_set_id\" is null");
+    expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ setRunId: "run-a", submissionId: "sub-1", eventType: "set_run.requeued" }));
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
   });
   it("does not dispatch when recovery fails", async () => {
     mocks.execute.mockRejectedValueOnce(new Error("database unavailable"));

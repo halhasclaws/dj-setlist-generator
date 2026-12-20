@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { createWorkerEvent } from "@/lib/jobs/internal";
 import { dispatchPendingWork } from "@/lib/jobs/dispatch";
-import { recoverStaleLeasesQuery, recoverStaleRunsQuery } from "./recovery-sql";
+import { recoverOrphanedSharedRunsQuery, recoverStaleLeasesQuery, recoverStaleRunsQuery } from "./recovery-sql";
 import { enqueueWeeklyRefreshes } from "./weekly-refresh";
 
 const db = getDb();
@@ -19,10 +19,31 @@ export const runSchedulerRecovery = async () => {
   const runRecovery = await db.execute(
     recoverStaleRunsQuery,
   );
+  const orphanRecovery = await db.execute(recoverOrphanedSharedRunsQuery);
+  const orphanedRunIds = (orphanRecovery?.rows ?? []).map((row) => String(row.id));
+  if (orphanedRunIds.length > 0) {
+    // Same as a finalizer requeue: keep the artist submission running (not
+    // queued, which would re-run its discovery) and record each recovery.
+    const owners = await db.execute(sql`
+      update ops.submissions s set status = 'running', error_summary = null, completed_at = null, updated_at = now()
+      from ops.set_runs r where r.submission_id = s.id and r.id = any(${orphanedRunIds}::uuid[])
+      returning r.id as set_run_id, s.id as submission_id
+    `);
+    const submissionByRun = new Map((owners?.rows ?? []).map((row) => [String(row.set_run_id), String(row.submission_id)]));
+    for (const id of orphanedRunIds) {
+      await createWorkerEvent({
+        submissionId: submissionByRun.get(id),
+        setRunId: id,
+        eventType: "set_run.requeued",
+        message: "Scheduler recovered a recognition run that stopped without a workflow to finish it; completed windows kept",
+        details: { recovery: "orphaned_shared_run", staleAfter: "8 hours" },
+      });
+    }
+  }
   const cleanup = await db.execute(sql`select ops.cleanup_expired_ops_data() as counts`);
 
   const recoveredLeases = Number(leaseRecovery.rows[0]?.recovered ?? 0);
-  const recoveredRuns = Number(runRecovery.rows[0]?.recovered ?? 0);
+  const recoveredRuns = Number(runRecovery.rows[0]?.recovered ?? 0) + orphanedRunIds.length;
   const cleanupCounts = (cleanup.rows[0]?.counts ?? {}) as Record<string, number>;
 
   if (recoveredLeases > 0 || recoveredRuns > 0) {

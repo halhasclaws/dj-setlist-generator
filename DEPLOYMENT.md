@@ -215,6 +215,10 @@ A Vercel rollback restores web deployment/configuration captured by that build. 
 4. Recover schema/content only from a separately reviewed backup/guarded rollback plan. Never reset Production from development or assume deploying old code reverses a migration. Restore secrets only through the approved credential process, without exposing values.
 5. Check Production alias/source, database role and endpoint, dispatch ref, scheduler source, active-job outcomes, app behavior and callback status. Reconcile failed jobs through the Production app; do not rerun pre-split development-target jobs. Document deviations and the source/deployment now serving users.
 
+### Stuck Production set runs (since 2026-12-20)
+
+Before reconciling a stuck run by hand, check whether the automatic recovery in README "Stuck and failed Production sets: automatic recovery" applies: a run at `queued_recognition` with no workflow behind it is requeued by the finalizer, or by the scheduler once its heartbeat is 8 hours old. A run failed at stage `source_unavailable` is not stuck: its source can't be downloaded (offline livestream, age-restricted, copyright-blocked, private, removed); retrying it will fail the same way. Expired in-flight attempts (`recognition_requires_reconciliation` with `in_flight: true`) still need the guarded manual steps in the vault note "DJ Setlist Generator" (Dec 15).
+
 ## Deployment authorization
 
 This is Russell Algeo's personal project, and he is its only user (see `CLAUDE.md`, "Deployment and approvals").

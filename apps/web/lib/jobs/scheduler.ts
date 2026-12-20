@@ -23,21 +23,31 @@ export const runSchedulerRecovery = async () => {
   const orphanedRunIds = (orphanRecovery?.rows ?? []).map((row) => String(row.id));
   if (orphanedRunIds.length > 0) {
     // Same as a finalizer requeue: keep the artist submission running (not
-    // queued, which would re-run its discovery) and record each recovery.
-    const owners = await db.execute(sql`
-      update ops.submissions s set status = 'running', error_summary = null, completed_at = null, updated_at = now()
-      from ops.set_runs r where r.submission_id = s.id and r.id = any(${orphanedRunIds}::uuid[])
-      returning r.id as set_run_id, s.id as submission_id
-    `);
-    const submissionByRun = new Map((owners?.rows ?? []).map((row) => [String(row.set_run_id), String(row.submission_id)]));
-    for (const id of orphanedRunIds) {
+    // queued, which would re-run its discovery) and record each recovery. The
+    // runs are already requeued, so a failure here must not block dispatch.
+    try {
+      const idList = sql.join(orphanedRunIds.map((id) => sql`${id}::uuid`), sql`, `);
+      const owners = await db.execute(sql`
+        update ops.submissions s set status = 'running', error_summary = null, completed_at = null, updated_at = now()
+        from ops.set_runs r where r.submission_id = s.id and r.id in (${idList})
+        returning r.id as set_run_id, s.id as submission_id
+      `);
+      const submissionByRun = new Map((owners?.rows ?? []).map((row) => [String(row.set_run_id), String(row.submission_id)]));
+      for (const id of orphanedRunIds) {
+        await createWorkerEvent({
+          submissionId: submissionByRun.get(id),
+          setRunId: id,
+          eventType: "set_run.requeued",
+          message: "Scheduler recovered a recognition run that stopped without a workflow to finish it; completed windows kept",
+          details: { recovery: "orphaned_shared_run", staleAfter: "8 hours" },
+        });
+      }
+    } catch (error) {
       await createWorkerEvent({
-        submissionId: submissionByRun.get(id),
-        setRunId: id,
-        eventType: "set_run.requeued",
-        message: "Scheduler recovered a recognition run that stopped without a workflow to finish it; completed windows kept",
-        details: { recovery: "orphaned_shared_run", staleAfter: "8 hours" },
-      });
+        eventType: "scheduler.orphan_bookkeeping_failed",
+        message: error instanceof Error ? error.message.slice(0, 300) : "Orphan recovery bookkeeping failed",
+        details: { setRunIds: orphanedRunIds },
+      }).catch(() => undefined);
     }
   }
   const cleanup = await db.execute(sql`select ops.cleanup_expired_ops_data() as counts`);

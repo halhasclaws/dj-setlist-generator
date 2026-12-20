@@ -76,6 +76,23 @@ describe("scheduler recovery", () => {
     expect(orphanSql).toContain("published_set_id\" is null");
     expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ setRunId: "run-a", submissionId: "sub-1", eventType: "set_run.requeued" }));
     expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+    // ids go in as separate uuid-cast params, never as a row value cast to uuid[]
+    const ownersQuery = new PgDialect().sqlToQuery(mocks.execute.mock.calls[3][0]);
+    expect(ownersQuery.sql).toMatch(/r\.id in \(\$1::uuid, \$2::uuid\)/);
+    expect(ownersQuery.params).toEqual(["run-a", "run-b"]);
+  });
+  it("still dispatches when orphan bookkeeping fails after the requeue", async () => {
+    mocks.execute
+      .mockResolvedValueOnce({ rows: [{ recovered: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ recovered: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ id: "run-a" }] })
+      .mockRejectedValueOnce(new Error("bookkeeping broke"))
+      .mockResolvedValue({ rows: [{ counts: {} }] });
+    mocks.event.mockResolvedValue(undefined);
+    mocks.dispatch.mockResolvedValue({ artistDispatch: [], setDispatch: [] });
+    expect((await runSchedulerRecovery()).recoveredRuns).toBe(1);
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+    expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ eventType: "scheduler.orphan_bookkeeping_failed" }));
   });
   it("does not dispatch when recovery fails", async () => {
     mocks.execute.mockRejectedValueOnce(new Error("database unavailable"));

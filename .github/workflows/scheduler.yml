@@ -12,19 +12,18 @@ on:
           - development
           - production
   schedule:
-    # Recovers stale leases/runs and dispatches queued work every 15 minutes.
-    # GitHub fires scheduled runs on this account only every few hours (best
-    # effort, often dropped), so this cron is just a backstop: Hal's LaunchAgent
-    # com.hal.claude-setlist-scheduler (hal-agent-runtime) dispatches this
-    # workflow at :07/:22/:37/:52 and skips when a run started in the last 10
-    # minutes. Off the :00/:15 marks, where GitHub's scheduler is busiest.
-    - cron: "4,19,34,49 * * * *"
+    # Recovers stale leases/runs, cleans up and dispatches queued work. Hourly,
+    # at :17 (off the busy top-of-hour mark), per Russell 2026-12-20. GitHub
+    # treats scheduled runs as best effort and on this account fires them only
+    # every few hours; that's accepted, since every set finalize already
+    # dispatches all queued work (dispatchPendingWork) and this is a backstop.
+    - cron: "17 * * * *"
 
 permissions:
   contents: read
 
 # At most one running and one waiting run per target: when runners are busy,
-# extra dispatches fold into the waiting one instead of piling up.
+# extra runs fold into the waiting one instead of piling up.
 concurrency:
   group: scheduler-${{ (github.event_name == 'schedule' || github.event.inputs.deployment_target == 'production') && 'production' || 'development' }}
   cancel-in-progress: false

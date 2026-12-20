@@ -103,7 +103,7 @@ Vercel runs the Next.js control plane; GitHub Actions runs media work; Neon stor
 | GitHub callback secret | `INTERNAL_WORKER_SHARED_SECRET` | `DEVELOPMENT_INTERNAL_WORKER_SHARED_SECRET` |
 | Vercel callback variable | `INTERNAL_WORKER_SHARED_SECRET` in Production | Same variable name in Preview, different development value |
 | OAuth clients / metadata providers | Existing Google and Spotify clients; Spotify/Discogs provider credentials | Shared clients/providers, separate callback URLs and development auth records |
-| Scheduler | Default-branch cron every 15 minutes, production target | No unattended Preview cron; manual development check only |
+| Scheduler | Every 15 minutes, production target: dispatched by Hal's `com.hal.claude-setlist-scheduler`, with the default-branch cron as a backstop (README, Scheduler timing) | No unattended Preview cron; manual development check only |
 
 `*_DATABASE_URL_*` above denotes the existing `POOLED`, `DIRECT`, and `MIGRATIONS` names. Vercel uses `DATABASE_URL`, `DATABASE_URL_DIRECT`, and `DATABASE_URL_MIGRATIONS` in each target environment. The web app uses the app role; Actions runtime uses only the direct worker role; migration credentials are for explicitly planned maintenance. Pooled endpoints append `-pooler` to the endpoint name. The development worker guard intentionally accepts the direct host only.
 

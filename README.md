@@ -143,7 +143,7 @@ python main.py "https://www.youtube.com/watch?v=xxxxx" --no-resume
 Production set runs (GitHub-hosted runners, `process-set.yml`) recover on their own in these cases (Dec 20, 2026):
 
 - **A workflow ends without pausing its recognition.** The finalizer used to leave such a run alone, so it stayed at `recognizing / queued_recognition` with no workflow behind it and kept an active-run slot. It now requeues it as a continuation when nothing is in flight (completed windows kept, claimed leases back to pending), counting each such retry against the 3-attempt limit. State that really is uncertain (a request in flight, `review_required`, malformed state) still waits for reconciliation, and now records a `set_run.recognition_requires_reconciliation` event instead of stopping silently.
-- **Backstop in the scheduler.** Each scheduler tick also requeues shared-recognition runs whose heartbeat is older than 8 hours (no GitHub job lives that long) and whose state is clean, through the same guarded requeue, with a `set_run.requeued` event (`recovery: orphaned_shared_run`). Hal's local D06 runs (stage `local_*`) are never touched. The GitHub cron on the halhasclaws mirror fires every few hours rather than every 15 minutes, so this backstop can take that long.
+- **Backstop in the scheduler.** Each scheduler tick also requeues shared-recognition runs whose heartbeat is older than 8 hours (no GitHub job lives that long) and whose state is clean, through the same guarded requeue, with a `set_run.requeued` event (`recovery: orphaned_shared_run`). Hal's local D06 runs (stage `local_*`) are never touched. The scheduler runs every 15 minutes (see "Scheduler timing" below).
 - **The cookie rotation step can't fail a run.** On Dec 17 the GitHub secrets API returned HTTP 500 after four Ben UFO bootstraps had finished; the job was marked failed, recognition was skipped, and the runs sat for three days. That step is now `continue-on-error` in `process-set.yml` and `discover-artist.yml`.
 
 A source that is gone for good fails once, at bootstrap, instead of after three full retries: `worker/source_availability.py` recognizes yt-dlp's specific messages for an offline livestream with no recording, age-restricted, copyright-blocked, private, removed and region-blocked videos. The run fails with stage `source_unavailable` and an error summary that starts "Source unavailable:", plus a `set_run.source_unavailable` event. Bot checks, 403s, timeouts and a bare "Video unavailable" stay ordinary retryable failures. Artist discovery (and the weekly refresh) skips a source that failed this way in the last 30 days, then tries it again once.
@@ -408,6 +408,12 @@ The tool will:
 5. Generate a combined artist summary (`artist_summary.md`, `artist_summary.html`)
 
 Limit the number of sets processed with `MAX_SETS_PER_ARTIST` in `.env`.
+
+### Scheduler timing (every 15 minutes)
+
+The `scheduler` workflow (`.github/workflows/scheduler.yml`) calls `/api/internal/scheduler`, which recovers stale leases and runs, cleans up expired operations data and dispatches queued work. It is meant to run every 15 minutes, but GitHub fires scheduled workflows on the halhasclaws mirror only every 3 to 17 hours (72 scheduled runs from Nov 20 to Dec 20, 2026), because scheduled triggers are best effort and get delayed or dropped under load.
+
+Since Dec 20, 2026 the reliable trigger is Hal: the LaunchAgent `com.hal.claude-setlist-scheduler` (`agents/claude/bin/hal-setlist-scheduler` in hal-agent-runtime) runs at :07, :22, :37 and :52 and dispatches the workflow with `deployment_target=production`, unless a scheduler run is already queued or running or one started in the last 10 minutes. No model calls. The GitHub cron stays as a backstop, moved to :04, :19, :34 and :49, off the busy top-of-the-hour marks. A concurrency group keeps at most one running and one waiting scheduler run per target, so dispatches made while the runner pool is full fold together instead of piling up. A run with nothing to do takes about 5 to 10 seconds of runner time. If Hal is down, the cron backstop and the `resume-when-due` job in `process-set.yml` still apply.
 
 ### Weekly refresh of covered artists (web app)
 

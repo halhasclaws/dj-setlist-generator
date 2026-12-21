@@ -4,7 +4,7 @@ This is the operational runbook for the `halhasclaws/dj-setlist-generator` repos
 
 ## How Production deploys (since 2026-12-13)
 
-Every push to `remote-deployment` that touches the web app deploys Production on its own through `.github/workflows/deploy-web.yml`. The workflow runs on pushes that change `apps/web/**`, `drizzle/**`, the root package/lockfile/workspace files, `.nvmrc` or the workflow itself, and can also be started by hand (`workflow_dispatch`).
+Every push to `remote-deployment` that touches the web app deploys Production on its own through `.github/workflows/deploy-web.yml`. The workflow runs on pushes that change `apps/web/**`, `drizzle/**`, the root package/lockfile/workspace files, `.nvmrc` or the workflow itself, and can also be started by hand (`workflow_dispatch`). Since 2026-12-21 it first runs the `shared-recognition-tests` suite as its `tests` job (Russell asked for deploys to depend on tests), and the `deploy` job needs it, so a failing test stops the Production deploy.
 
 - Why a workflow: the Vercel project's Git integration is still tied to the disabled `russell-algeo` repository, and Vercel will not Git-connect the `halhasclaws` repository from the project owner's login. From 2026-11-19 to 2026-12-13 nothing deployed on push; every Production deploy was manual.
 - Sign-in: Vercel CLI OIDC (`vercel/authenticate-cli-action`). No Vercel token is stored in GitHub. One Vercel OIDC policy (`setlist-deploy-web`) trusts only issuer `https://token.actions.githubusercontent.com`, audience `https://github.com/halhasclaws`, repository `halhasclaws/dj-setlist-generator`, ref `refs/heads/remote-deployment` and this workflow file, for the `deploy` command on this project only. Russell approved this policy on 2026-12-13. Do not widen it.

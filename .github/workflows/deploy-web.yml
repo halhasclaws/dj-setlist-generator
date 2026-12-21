@@ -3,7 +3,8 @@ name: deploy-web
 # Vercel side: OIDC policy "setlist-deploy-web" (added Dec 13 2026) trusts only
 # this workflow on remote-deployment, for deploys of dj-setlist-generator.
 # Deploys the web app to Vercel Production on every push to remote-deployment
-# that touches it. Vercel's own Git integration can't be used: it is tied to the
+# that touches it, once the shared-recognition-tests suite passes (job
+# "tests" below). Vercel's own Git integration can't be used: it is tied to the
 # disabled russell-algeo repo, and a repo owned by halhasclaws can't be
 # connected from the project owner's Vercel login. Auth is Vercel CLI OIDC
 # (no stored token); the Vercel policy trusts only this workflow on this branch.
@@ -29,7 +30,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Production deploys only after the same tests CI runs on every push pass.
+  # The deploy job below needs this one, so a failed or skipped test run
+  # stops the deploy.
+  tests:
+    uses: ./.github/workflows/shared-recognition-tests.yml
+
   deploy:
+    needs: tests
     if: github.repository == 'halhasclaws/dj-setlist-generator' && github.ref == 'refs/heads/remote-deployment'
     permissions:
       contents: read

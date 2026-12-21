@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
+This file provides guidance to Codex when working with code in this repository.
 
 ## Project Overview
 
@@ -123,7 +123,7 @@ All settings in `.env` file (see `config.py` for defaults):
 ## Git Workflow
 
 - **Never commit design docs** (e.g. `docs/plans/`) unless explicitly asked. Writing a design doc is a planning artifact — it stays local until the user says to commit it.
-- Only commit code changes when the user explicitly requests a commit.
+- Commit and push code changes as "Deployment and approvals" below describes: no per-commit approval is needed.
 
 ## Directory Structure
 
@@ -143,3 +143,6 @@ All settings in `.env` file (see `config.py` for defaults):
 
 **Master summary:**
 - `output/index.html` - Overview page across all artists (auto-generated after each artist/curated run)
+
+## Deployment and approvals
+This is Russell Algeo's personal project. He is its only user; it has no other users or customers. Agents working for Russell may commit, merge and push to this repo's deploy branch, and let it deploy, without asking him first each time. After each push, tell Russell what was pushed so he is aware; no approval is needed. Still ask him first before changing or deleting Production data, force-pushing or rewriting history, or anything that costs money.

@@ -1,5 +1,7 @@
 name: shared-recognition-tests
 on:
+  # deploy-web.yml calls this workflow and deploys only if it passes.
+  workflow_call:
   pull_request:
   push:
     branches: [preview, remote-deployment]

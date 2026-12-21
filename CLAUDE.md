@@ -123,7 +123,7 @@ All settings in `.env` file (see `config.py` for defaults):
 ## Git Workflow
 
 - **Never commit design docs** (e.g. `docs/plans/`) unless explicitly asked. Writing a design doc is a planning artifact — it stays local until the user says to commit it.
-- Only commit code changes when the user explicitly requests a commit.
+- Commit and push code changes as "Deployment and approvals" below describes: no per-commit approval is needed.
 
 ## Directory Structure
 

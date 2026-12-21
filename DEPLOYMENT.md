@@ -14,7 +14,7 @@ Every push to `remote-deployment` that touches the web app deploys Production on
 
 ## Git workflow and retained protections
 
-On 2026-11-11 UTC, Russell approved removing the mandatory PR and approving-review requirement. The default-branch ruleset remains active and still blocks force pushes and branch deletion. Authorized direct, non-forced pushes are allowed; PRs and GitHub reviews are optional. Keep source review, required checks, explicit commit authorization and the separate release/deployment approvals below. Removing the PR gate does not authorize a Production release.
+On 2026-11-11 UTC, Russell approved removing the mandatory PR and approving-review requirement. The default-branch ruleset remains active and still blocks force pushes and branch deletion. Authorized direct, non-forced pushes are allowed; PRs and GitHub reviews are optional. Since 2026-12-02, releases follow "Deployment and approvals" at the end of this file: agents may push to `remote-deployment` and let it deploy without asking, then tell Russell what was pushed; force pushes, Production data changes and anything that costs money still need his yes. Since 2026-12-21 the deploy also waits for the test suite (see "How Production deploys").
 
 ## Permanent Preview branch migration
 

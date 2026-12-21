@@ -294,7 +294,8 @@ jobs:
         continue-on-error: true
         run: python -m pip install -r requirements-publish.txt
 
-      - name: Publish set run
+      - id: inline_publish
+        name: Publish set run
         if: ${{ steps.inline_publish_claim.outputs.claimed == 'true' }}
         continue-on-error: true
         env:
@@ -310,6 +311,18 @@ jobs:
           # Same rules as the publish job below.
           CLUSTERING_PROFILE: offset_agreement
         run: python -m worker.jobs.process_set --phase publish --set-run-id "${{ github.event.inputs.set_run_id }}"
+
+      # Start queued sets as soon as this set is live (Dec 21, 2026). Publishing
+      # here frees the set's run slot in the database at once, but the finalize
+      # job, which used to be the only dispatcher, waits behind every queued
+      # lane for a runner: a median 25 min (max about 1 h) on Dec 20-21, while
+      # queued sets looked stuck next to free slots. Same guarded, slot-counted
+      # dispatch as finalize; finalize still dispatches too.
+      - name: Start queued work
+        if: ${{ steps.inline_publish.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 -m worker.callbacks /api/internal/dispatch-pending </dev/null
 
   publish:
     permissions:

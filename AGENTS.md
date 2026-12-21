@@ -58,6 +58,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/test-recognition-offline.py   # provider and database sockets blocked
 ```
 
+All of these checks, plus lint and the PGlite PostgreSQL regressions, run in one script: `bash scripts/check.sh` (uses `.venv/bin/python` if present). CI runs the same script, and Production deploys wait for it.
+
 Never point tests at the Production database.
 
 ## Architecture

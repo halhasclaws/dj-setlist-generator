@@ -28,4 +28,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       # Every pass/fail check lives in scripts/check.sh, so CI and sessions run the same thing.
       - name: Run scripts/check.sh
+        env:
+          # setup-python's interpreter (the one pip installed into), not the runner's system python3
+          PYTHON: python
         run: bash scripts/check.sh

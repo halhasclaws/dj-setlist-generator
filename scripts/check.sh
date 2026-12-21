@@ -13,6 +13,7 @@ PY="${PYTHON:-}"
 if [ -z "$PY" ]; then
   if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=python3; fi
 fi
+PY="$(command -v "$PY")"
 
 echo "== Python offline regressions (provider and database sockets blocked)"
 "$PY" scripts/test-recognition-offline.py

@@ -104,45 +104,69 @@ jobs:
           YOUTUBE_USER_AGENT: ${{ secrets.YOUTUBE_USER_AGENT }}
         run: ./.github/scripts/prepare-youtube-auth.sh
 
+      # WARP is best effort (Dec 22, 2026). On Dec 18 and Dec 22 the container
+      # could not reach Cloudflare from the runner; each health probe then hung
+      # for curl's 5-minute connect timeout and the job failed after ~28 min,
+      # losing that artist's discovery until the next weekly refresh. Probes are
+      # now bounded, a stuck container is recreated once, and if WARP still
+      # isn't up discovery continues on direct egress with the cookie jar, the
+      # way process-set downloads YouTube every day.
       - name: Start WARP proxy
         id: warp_proxy
         if: ${{ github.event.inputs.youtube_network_mode == 'warp' }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
 
-          docker rm -f set-list-warp >/dev/null 2>&1 || true
-          docker pull "${WARP_IMAGE}"
-          docker run \
-            --detach \
-            --name set-list-warp \
-            --publish 127.0.0.1:9091:9091 \
-            "${WARP_IMAGE}"
+          start_warp() {
+            docker rm -f set-list-warp >/dev/null 2>&1 || true
+            docker run \
+              --detach \
+              --name set-list-warp \
+              --publish 127.0.0.1:9091:9091 \
+              "${WARP_IMAGE}" >/dev/null
+          }
 
-          for delay in 2 4 8 16 32 32 32; do
-            if curl -fsSx socks5h://127.0.0.1:9091 https://cloudflare.com/cdn-cgi/trace | grep -q "warp=on"; then
-              echo "WARP proxy is healthy."
-              exit 0
-            fi
+          warp_healthy() {
+            curl -fsS --connect-timeout 10 --max-time 20 -x socks5h://127.0.0.1:9091 \
+              https://cloudflare.com/cdn-cgi/trace 2>/dev/null | grep -q "warp=on"
+          }
 
-            echo "WARP proxy is still starting; waiting ${delay}s."
-            sleep "${delay}"
+          if ! docker pull "${WARP_IMAGE}"; then
+            echo "::warning::Could not pull ${WARP_IMAGE}; using direct runner egress."
+            echo "proxy=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          for attempt in 1 2; do
+            start_warp
+            for delay in 2 4 8 16 32 32; do
+              if warp_healthy; then
+                echo "WARP proxy is healthy (container attempt ${attempt})."
+                echo "proxy=socks5h://127.0.0.1:9091" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "WARP proxy is still starting; waiting ${delay}s."
+              sleep "${delay}"
+            done
+            docker logs --tail 40 set-list-warp || true
+            echo "WARP proxy did not become healthy on container attempt ${attempt}."
           done
 
-          docker logs set-list-warp || true
-          echo "WARP proxy did not become healthy."
-          exit 1
+          docker rm -f set-list-warp >/dev/null 2>&1 || true
+          echo "::warning::WARP proxy did not become healthy; using direct runner egress."
+          echo "proxy=" >> "$GITHUB_OUTPUT"
         env:
           WARP_IMAGE: ${{ github.event.inputs.warp_image || 'monius/docker-warp-socks:v4' }}
 
       - name: Configure YouTube network mode
         run: |
-          if [[ "${YOUTUBE_NETWORK_MODE}" == "warp" ]]; then
+          if [[ -n "${WARP_PROXY}" ]]; then
             echo "Using WARP proxy for yt-dlp traffic."
           else
             echo "Using direct runner egress for yt-dlp traffic."
           fi
         env:
-          YOUTUBE_NETWORK_MODE: ${{ github.event.inputs.youtube_network_mode }}
+          WARP_PROXY: ${{ steps.warp_proxy.outputs.proxy }}
 
       - name: Install Claude Code for the AI review
         if: ${{ env.CLAUDE_CODE_OAUTH_TOKEN != '' }}
@@ -150,7 +174,7 @@ jobs:
 
       - name: Run discovery job
         env:
-          HTTPS_PROXY: ${{ github.event.inputs.youtube_network_mode == 'warp' && 'socks5h://127.0.0.1:9091' || '' }}
+          HTTPS_PROXY: ${{ steps.warp_proxy.outputs.proxy }}
           REQUESTER_IS_ADMIN: ${{ github.event.inputs.requester_is_admin == 'true' && 'true' || 'false' }}
         run: python -m worker.jobs.discover_artist --submission-id "${{ github.event.inputs.submission_id }}" --requester-is-admin "$REQUESTER_IS_ADMIN"
 

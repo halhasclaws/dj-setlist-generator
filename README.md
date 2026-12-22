@@ -31,6 +31,25 @@ Use the permanent `preview` branch for development. The repository's main/Produc
 
 **Preview configuration:** the worker ref is `preview`. Before a ref or deployment cutover, verify the narrowly scoped callback trust and workflow inputs, then build the exact candidate with the Preview configuration and assign the stable alias. Retain the old branch/trust until bounded checks pass. See the [migration checklist](DEPLOYMENT.md#permanent-preview-branch-migration) for required ordering and the recorded migration baseline. This workflow does not rename or replace Production.
 
+## Development setup and tests
+
+Same steps as `.github/workflows/shared-recognition-tests.yml`. A fresh cloud session finishes them in about a minute (installs about 30s, tests about 30s). No secrets or `.env` needed.
+
+```bash
+# Web app (Node 24 per .nvmrc; Node 22 works with an engine warning)
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --filter web test                 # vitest
+pnpm --filter web exec tsc --noEmit
+
+# Python worker (CI uses Python 3.11)
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python scripts/test-recognition-offline.py   # provider and database sockets blocked
+```
+
+All of these checks, plus lint and the PGlite PostgreSQL regressions, run in one script: `bash scripts/check.sh` (uses `.venv/bin/python` if present). CI runs the same script, and Production deploys wait for it.
+
+Never point tests at the Production database.
+
 ## Installation
 
 ### 1. Install Python dependencies
@@ -249,6 +268,10 @@ QUOTA_COOLDOWN_DURATION=180   # Seconds to pause when rate limited (default: 3 m
 CLEANUP_TEMP_FILES=true       # Delete downloaded audio after completion
 CLEANUP_CHECKPOINTS=true      # Delete checkpoint files after completion
 ```
+
+### Clustering and overlap settings
+
+`MIN_CLUSTER_SIZE`, `MIN_CLUSTER_DENSITY` and `MIN_UNKNOWN_GAP_SIZE` control clustering; `OVERLAP_RESOLUTION_ENABLED` and `OVERLAP_THRESHOLD` control overlap resolution. Defaults are in `config.py`.
 
 ### False-Positive Suppression
 - Known bad tracks live in `false_positive_rules.json` at the project root.
@@ -512,6 +535,44 @@ Shared links unfurl as a 1200x630 PNG card in iMessage, Slack and social apps.
 The cards are drawn by `app/sets/[slug]/opengraph-image.tsx`, `app/artists/[slug]/opengraph-image.tsx` (each with a matching `twitter-image.tsx`) and `app/social-card.png/route.tsx`, using `lib/social-card/`. Fonts are embedded in `lib/social-card/font-data.ts`. If artwork can't be downloaded within 4 seconds, or is a format the renderer can't draw (WebP, SVG), the card shows the SS mark instead. YouTube thumbnails use the bar-free `maxresdefault.jpg` where it exists, otherwise `hqdefault.jpg` with its black bars cropped off. The old `public/set-signal-social-card.svg` is no longer used for previews, because iMessage and most apps don't show SVG preview images. Apps cache previews, so a link shared before a change may keep its old card.
 
 [DEPLOYMENT.md](DEPLOYMENT.md) records the Production and Preview branch/database map, completed media and OAuth checks, remaining test gaps, and the validation, reviewed production release, and rollback checklists. Preview workers run their development Git ref without merging into Production. Web rollback, worker rollback and database recovery are separate operations.
+
+## Internals
+
+### Core Algorithm (setlist_builder.py)
+The setlist building uses a clustering approach:
+- Groups all detections of the same track (by `artist|title|shazam_id`)
+- Suppresses clustered matches found in `false_positive_rules.json` before overlap resolution
+- Resolves temporal overlaps using scoring: `detection_count * 10.0 + density * 20.0` (span excluded to prevent scattered detections from winning)
+- Filters noise based on detection count and density thresholds
+- Adds "Unknown Track" entries for unrecognized gaps (configurable via `MIN_UNKNOWN_GAP_SIZE`)
+
+Known false positives are only filtered during setlist building. Checkpoints remain raw and still store the original Shazam recognitions for resume/debug workflows.
+
+### Checkpoint System (checkpoint_manager.py)
+Saves progress during long recognition runs. Checkpoints stored in `checkpoints/<mix_name>/`. Valid stages: `downloaded` → `recognizing` (updated after each batch) → `recognized` → `completed`.
+
+### Discovery cache
+
+Discovery results are cached in `checkpoints/<artist>/discovery.json` during processing and cleaned up afterwards (`CLEANUP_CHECKPOINTS`).
+
+### Working and output folders
+
+**URL mode** (`python main.py "https://..."`)
+- `assets/<mix_name>/` - Downloaded audio (segment files are transient; deleted after each batch)
+- `checkpoints/<mix_name>/` - Crash recovery state
+- `output/<mix_name>/` - Final JSON, Markdown, and HTML output
+
+**Artist mode** (`python main.py "DJ Name"`) and **curated mode** (`--artist` + `--sets`) - everything nested under artist:
+- `assets/<artist_name>/<mix_name>/` - Downloaded audio (segment files are transient)
+- `checkpoints/<artist_name>/discovery.json` - Cached discovery results (cleaned up after processing; discovery mode only)
+- `checkpoints/<artist_name>/<mix_name>/` - Per-set crash recovery state
+- `output/<artist_name>/artist_summary.md` - Aggregate analysis across all sets
+- `output/<artist_name>/artist_summary.json` - Machine-readable aggregate data
+- `output/<artist_name>/artist_summary.html` - Interactive HTML artist summary page
+- `output/<artist_name>/<mix_name>/` - Per-set JSON, Markdown, and HTML output
+
+**Master summary:**
+- `output/index.html` - Overview page across all artists (auto-generated after each artist/curated run)
 
 ## File Structure
 

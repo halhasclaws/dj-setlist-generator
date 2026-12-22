@@ -221,7 +221,7 @@ Before reconciling a stuck run by hand, check whether the automatic recovery in 
 
 ## Deployment authorization
 
-This is Russell Algeo's personal project, and he is its only user (see `CLAUDE.md`, "Deployment and approvals").
+This is Russell Algeo's personal project, and he is its only user (see `AGENTS.md`, "Deployment and approvals").
 
 - Agents working for Russell may commit, merge and push to the deploy branch `remote-deployment` and let it deploy, without asking him first.
 - After each push, tell Russell what was pushed: repo, branch, commit and a one-line summary. No approval is needed.

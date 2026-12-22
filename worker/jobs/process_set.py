@@ -275,11 +275,19 @@ def _finish_cancelled(set_run_id: str) -> None:
         )
 
 
+# How often a recognition lane re-checks cancellation and ownership. Each check
+# opened two new database connections and read the run row; at every 2 s across
+# 8-10 lanes that was a large share of Neon's data transfer (Free plan: 5 GB a
+# month). Shared-recognition requests also re-check the same fence on every
+# window, so a cancel still stops a lane within one window or this interval.
+CANCEL_POLL_SECONDS = max(2.0, float(os.getenv("CANCEL_POLL_SECONDS", "30")))
+
+
 async def _recognize_with_cancellation(set_run_id: str, recognition) -> None:
     task = asyncio.create_task(recognition)
     try:
         while True:
-            done, _ = await asyncio.wait({task}, timeout=2)
+            done, _ = await asyncio.wait({task}, timeout=CANCEL_POLL_SECONDS)
             _assert_run_active(set_run_id)
             if done:
                 await task
@@ -550,11 +558,16 @@ async def _recognize_phase(set_run_id: str, *, slot_index: int) -> dict[str, int
     if (source_metadata.get("shared_recognition") or {}).get("version") == 1:
         from worker.jobs.shared_recognition import RecognitionStore, recognize_continuation
         result = {}
+        from worker.db import ReusableConnection
+        lane_connection = ReusableConnection()
         async def run_continuation():
             nonlocal result
-            result = await recognize_continuation(RecognitionStore(set_run_id), context,
+            result = await recognize_continuation(RecognitionStore(set_run_id, connect=lane_connection), context,
                                                    check_active=lambda: _assert_run_active(set_run_id), slot_index=slot_index)
-        await _recognize_with_cancellation(set_run_id, run_continuation())
+        try:
+            await _recognize_with_cancellation(set_run_id, run_continuation())
+        finally:
+            lane_connection.close()
         return result
 
     worker_name = (

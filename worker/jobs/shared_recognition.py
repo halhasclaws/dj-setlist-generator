@@ -152,7 +152,10 @@ class RecognitionStore:
             with recognition_transaction(self.connect) as conn, conn.cursor() as cur:
                 cur.execute("SET LOCAL lock_timeout='5s'")
                 cur.execute("SET LOCAL statement_timeout='15s'")
-                cur.execute(f'''SELECT r.*,extract(epoch FROM clock_timestamp())::float8 AS db_now
+                # Only the recognition state is read: the whole run row was ~3 KB per
+                # step, sent on every window (Neon data transfer).
+                cur.execute(f'''SELECT jsonb_build_object('shared_recognition',r.source_metadata->'shared_recognition') AS source_metadata,
+                  extract(epoch FROM clock_timestamp())::float8 AS db_now
                   FROM ops.set_runs r JOIN ops.submissions u ON u.id=r.submission_id
                   WHERE {self.FENCE} AND u.visibility='public' AND u.cancel_requested_at IS NULL
                   {'FOR UPDATE OF r,u' if lock else ''}''', (self.run_id, self.workflow, self.generation))

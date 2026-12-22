@@ -316,6 +316,8 @@ Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evide
 
 This removed the `shared_storage_error` lock and statement timeouts seen with about 14 slots per set (D06, Dec 2026). The same code runs against Neon and Hal's local D06 store, and it needs no migration.
 
+**Neon data transfer (Dec 22, 2026).** Neon's Free plan allows 5 GB of transfer a month, and it counts every byte the database sends, including each connection's TLS and login handshake (about 5.8 KB, measured). So each recognition lane keeps one connection (`worker.db.ReusableConnection`, reopened when it has been idle over 60 s or breaks) instead of opening one per step, the fenced read fetches only the recognition state rather than the whole run row, and a lane re-checks cancellation and ownership every `CANCEL_POLL_SECONDS` (default 30) instead of every 2 s. Before this, processing cost about 52 KB of transfer per Shazam window (about 17 MB per set). A cancel still stops a lane within one window or that interval.
+
 Measured on Hal's local D06 runs (Dec 2, 2026): at 10 lanes, 0 lock or statement timeouts and 0 slot deaths across 802 windows, and throughput rose from 30.8 to 35.9 windows/min. At 15 lanes the machine runs out of CPU (15 timeouts in 40 min, 3 restarted slots), so use 10 lanes there.
 
 Each recognize slot is a lane, one GitHub runner with its own IP, as on Hal's local runner. Since Dec 8, 2026 a lane waits out Shazam's 429s in place with its own exponential backoff (60 s doubling to 1 h per wait, with no limit on 429 retries). Lanes are isolated:

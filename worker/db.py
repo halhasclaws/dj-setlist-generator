@@ -64,6 +64,54 @@ def _open_connection() -> Any:
     raise AssertionError("unreachable")
 
 
+class ReusableConnection:
+    """One connection reused across a recognition lane's many short transactions.
+
+    Opening a connection costs a TLS and auth handshake, and Neon counts every
+    byte it sends as data transfer (Free plan: 5 GB a month). The lane used to
+    open a fresh connection for each step, about four per Shazam window, which
+    was roughly half of all transfer. Calls are serialized; a closed or broken
+    connection is replaced on the next call, so a dropped socket costs only the
+    statement it interrupted (never replayed here).
+    """
+
+    # A connection idle longer than this is reopened rather than trusted, so a
+    # socket Neon dropped quietly (compute restart, proxy timeout) is not found
+    # out by a recognition step failing on it.
+    MAX_IDLE_SECONDS = 60.0
+
+    def __init__(self) -> None:
+        import threading
+
+        self._conn: Any = None
+        self._last_used = 0.0
+        self._lock = threading.RLock()
+
+    @contextmanager
+    def __call__(self) -> Iterator[Any]:
+        with self._lock:
+            stale = time.monotonic() - self._last_used > self.MAX_IDLE_SECONDS
+            if self._conn is not None and (stale or self._conn.closed or self._conn.broken):
+                self.close()
+            if self._conn is None:
+                self._conn = _open_connection()
+            conn = self._conn
+            try:
+                yield conn
+            finally:
+                self._last_used = time.monotonic()
+                if conn.broken:
+                    self.close()
+
+    def close(self) -> None:
+        with self._lock:
+            if self._conn is not None:
+                try:
+                    self._conn.close()
+                finally:
+                    self._conn = None
+
+
 def fetch_one(query: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
     with connect() as conn, conn.cursor() as cur:
         cur.execute(query, params)

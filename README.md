@@ -576,6 +576,12 @@ Discovery results are cached in `checkpoints/<artist>/discovery.json` during pro
 
 ## File Structure
 
+The tree below covers the Python worker, which downloads, recognizes and enriches sets and runs in GitHub Actions (`.github/workflows/process-set.yml`). The rest of the repo:
+
+- `apps/web/`: the Next.js app on Vercel (catalogue, jobs, inbox, internal API).
+- `drizzle/`: database migrations for Neon Postgres, shared by the web app and the worker.
+- `scripts/`: checks, regression tests and database tools.
+
     setlist-generator/
     ├── .env.example               # Template configuration (copy to .env)
     ├── .env                      # Your configuration (git-ignored)

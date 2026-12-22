@@ -2,7 +2,7 @@
 # Every pass/fail check for this repo in one place. CI runs it
 # (.github/workflows/shared-recognition-tests.yml, which deploy-web.yml waits
 # on), and any session can run it from a fresh clone after the installs in
-# AGENTS.md "Setup and tests": `bash scripts/check.sh`. No secrets or .env are
+# README.md "Development setup and tests": `bash scripts/check.sh`. No secrets or .env are
 # needed, and provider and database sockets are blocked. Stops at the first
 # failure with a non-zero exit.
 set -euo pipefail

@@ -444,17 +444,26 @@ Limit the number of sets processed with `MAX_SETS_PER_ARTIST` in `.env`.
 
 ### Scheduler timing (hourly cron, best effort)
 
-The `scheduler` workflow (`.github/workflows/scheduler.yml`) calls `/api/internal/scheduler`, which recovers stale leases and runs, cleans up expired operations data and dispatches queued work. Since Dec 20, 2026 its cron is hourly, at :17 (it was `*/15`). GitHub treats scheduled runs as best effort, and on the halhasclaws mirror it fired the `*/15` cron only every 3 to 17 hours (72 scheduled runs from Nov 20 to Dec 20, 2026), so expect gaps of a few hours. That is accepted (Russell, Dec 20): the scheduler is a backstop. Every set finalize, every in-lane publish (since Dec 21) and every normal enqueue already calls `dispatchPendingWork`, which fills all free run slots, and a paused set is requeued and dispatched by its own finalize. What waits on the scheduler: recovery of orphaned or stale runs, the weekly refresh of covered artists, cleanup, and queued work added straight to the database. A concurrency group keeps at most one running and one waiting scheduler run per target. A run with nothing to do takes about 5 to 10 seconds of runner time. To run it now: `gh workflow run scheduler.yml -R halhasclaws/dj-setlist-generator -f deployment_target=production`.
+The `scheduler` workflow (`.github/workflows/scheduler.yml`) calls `/api/internal/scheduler`, which recovers stale leases and runs, cleans up expired operations data and dispatches queued work. Since Dec 20, 2026 its cron is hourly, at :17 (it was `*/15`). GitHub treats scheduled runs as best effort, and on the halhasclaws mirror it fired the `*/15` cron only every 3 to 17 hours (72 scheduled runs from Nov 20 to Dec 20, 2026), so expect gaps of a few hours. That is accepted (Russell, Dec 20): the scheduler is a backstop. Every set finalize, every in-lane publish (since Dec 21) and every normal enqueue already calls `dispatchPendingWork`, which fills all free run slots, and a paused set is requeued and dispatched by its own finalize. What waits on the scheduler: recovery of orphaned or stale runs, starting the Friday-night refresh of covered artists, cleanup, and queued work added straight to the database. A concurrency group keeps at most one running and one waiting scheduler run per target. A run with nothing to do takes about 5 to 10 seconds of runner time. To run it now: `gh workflow run scheduler.yml -R halhasclaws/dj-setlist-generator -f deployment_target=production`.
 
 ### Weekly refresh of covered artists (web app)
 
-The 15-minute scheduler (`/api/internal/scheduler`, `apps/web/lib/jobs/weekly-refresh.ts`)
+The scheduler (`/api/internal/scheduler`, `apps/web/lib/jobs/weekly-refresh.ts`)
 re-runs public artist discovery for artists the site already covers, so their new sets get
 processed without a manual submission.
 
+- **Once a week, Friday night.** By default (`DISCOVERY_REFRESH_WINDOW=weekend`) the refresh
+  queues artists only from Friday 8 PM to Saturday 11:59 PM Pacific, so a week's new sets are
+  up by Saturday or Sunday. The window runs into Saturday because GitHub fires the scheduler
+  cron only every few hours. Inside it, every covered artist whose latest discovery is more
+  than 2 days old is due, and each finished artist discovery queues the next due artists
+  itself (`finalizeArtistDiscoveryWorkflow`), so the batch keeps going between cron runs.
+  `DISCOVERY_REFRESH_WINDOW=always` restores a rolling refresh any day, due after
+  `DISCOVERY_REFRESH_DAYS` (default 7).
+- Manual discoveries from the site are not held for the window: they are queued and dispatched
+  at once, and they count against the active limit below.
 - An artist is covered when an earlier public artist discovery for that name has at least one
-  completed set run. It is due when its latest discovery is older than `DISCOVERY_REFRESH_DAYS`
-  (default 7) and none is queued or running.
+  completed set run, and it is never refreshed while one of its discoveries is queued or running.
 - At most `DISCOVERY_REFRESH_MAX_ACTIVE` (default 2) public artist discoveries are queued or
   running at once, counting manual ones, so the refresh never piles onto a busy queue. The
   oldest due artists go first. An advisory lock stops two scheduler runs queueing the same artist.

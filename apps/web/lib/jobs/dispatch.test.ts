@@ -36,6 +36,9 @@ vi.mock("@/lib/jobs/submissions", () => ({
   syncSubmissionStatusFromRuns: vi.fn(),
 }));
 
+const enqueueWeeklyRefreshes = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock("./weekly-refresh", () => ({ enqueueWeeklyRefreshes }));
+
 vi.mock("@/lib/jobs/status", () => ({
   isActiveSubmissionStatus: (status: string) => ["queued", "running", "cancelling"].includes(status),
   isTerminalSetRunStatus: (status: string) =>
@@ -159,6 +162,7 @@ describe("finalizeArtistDiscoveryWorkflow", () => {
     mockedDb.delete.mockReset();
     dispatchProcessSetWorkflow.mockReset();
     createWorkerEvent.mockReset();
+    enqueueWeeklyRefreshes.mockClear();
   });
 
   it("marks an active submission failed when discovery workflow fails before creating runs", async () => {
@@ -182,6 +186,7 @@ describe("finalizeArtistDiscoveryWorkflow", () => {
     });
 
     expect(result.action).toBe("marked_failed");
+    expect(enqueueWeeklyRefreshes).toHaveBeenCalledTimes(1);
     expect(mockedDb.update).toHaveBeenCalledTimes(1);
     expect(createWorkerEvent).toHaveBeenCalledWith({
       submissionId: "sub-1",

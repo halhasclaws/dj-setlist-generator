@@ -22,6 +22,40 @@ export const refreshMaxActive = () => {
 export const weeklyRefreshEnabled = () => (process.env.DISCOVERY_WEEKLY_REFRESH ?? "on").toLowerCase() !== "off";
 
 /**
+ * When the refresh may queue artists. "weekend" (the default, Russell's ask on
+ * Dec 23, 2026): Friday 8 PM to Saturday 11:59 PM Pacific, so a week's new sets
+ * are up by Saturday or Sunday. The window runs past Friday night because
+ * GitHub fires the scheduler cron only every few hours. "always": any time,
+ * every DISCOVERY_REFRESH_DAYS days per artist.
+ */
+export const refreshWindowMode = () =>
+  (process.env.DISCOVERY_REFRESH_WINDOW ?? "weekend").toLowerCase() === "always" ? "always" : "weekend";
+
+const pacificWeekdayHour = (now: Date) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    weekday: "short",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const weekday = parts.find((part) => part.type === "weekday")?.value ?? "";
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  return { weekday, hour };
+};
+
+export const inWeekendRefreshWindow = (now = new Date()) => {
+  const { weekday, hour } = pacificWeekdayHour(now);
+  return (weekday === "Fri" && hour >= 20) || weekday === "Sat";
+};
+
+/**
+ * Days since an artist's latest discovery before it is due. In the weekend
+ * window every covered artist gets one refresh, except one discovered in the
+ * last 2 days (for example a manual submission on Thursday).
+ */
+export const effectiveRefreshDays = () => (refreshWindowMode() === "always" ? refreshIntervalDays() : 2);
+
+/**
  * One statement that queues a new public artist discovery for each covered
  * artist whose latest discovery is older than the interval, up to the free
  * slots. "Covered" means an earlier public artist discovery for the name has at
@@ -85,9 +119,10 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
   returning id, artist_name
 `;
 
-export const enqueueWeeklyRefreshes = async () => {
+export const enqueueWeeklyRefreshes = async (now = new Date()) => {
   if (!weeklyRefreshEnabled()) return [];
-  const result = await db.execute(enqueueWeeklyRefreshQuery(refreshIntervalDays(), refreshMaxActive()));
+  if (refreshWindowMode() === "weekend" && !inWeekendRefreshWindow(now)) return [];
+  const result = await db.execute(enqueueWeeklyRefreshQuery(effectiveRefreshDays(), refreshMaxActive()));
   const queued = result.rows.map((row) => ({ id: String(row.id), artistName: String(row.artist_name) }));
   for (const submission of queued) {
     await createWorkerEvent({

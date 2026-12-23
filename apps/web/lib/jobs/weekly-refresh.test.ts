@@ -4,7 +4,11 @@ const mocks = vi.hoisted(() => ({ execute: vi.fn(), event: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({ execute: mocks.execute }) }));
 vi.mock("@/lib/jobs/internal", () => ({ createWorkerEvent: mocks.event }));
-import { enqueueWeeklyRefreshQuery, enqueueWeeklyRefreshes, refreshIntervalDays, refreshMaxActive } from "./weekly-refresh";
+import { effectiveRefreshDays, enqueueWeeklyRefreshQuery, enqueueWeeklyRefreshes, inWeekendRefreshWindow, refreshIntervalDays, refreshMaxActive } from "./weekly-refresh";
+
+// Friday Dec 25, 2026 9 PM PST (inside the window) and Wednesday Dec 23 noon PST (outside).
+const FRIDAY_NIGHT = new Date("2026-12-26T05:00:00Z");
+const WEDNESDAY = new Date("2026-12-23T20:00:00Z");
 
 describe("weekly artist refresh", () => {
   beforeEach(() => vi.resetAllMocks());
@@ -23,7 +27,7 @@ describe("weekly artist refresh", () => {
 
   it("logs one event per queued refresh", async () => {
     mocks.execute.mockResolvedValue({ rows: [{ id: "a", artist_name: "Ben UFO" }, { id: "b", artist_name: "Raresh" }] });
-    expect(await enqueueWeeklyRefreshes()).toEqual([{ id: "a", artistName: "Ben UFO" }, { id: "b", artistName: "Raresh" }]);
+    expect(await enqueueWeeklyRefreshes(FRIDAY_NIGHT)).toEqual([{ id: "a", artistName: "Ben UFO" }, { id: "b", artistName: "Raresh" }]);
     expect(mocks.event).toHaveBeenCalledTimes(2);
     expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ submissionId: "a", eventType: "submission.weekly_refresh" }));
   });
@@ -39,5 +43,27 @@ describe("weekly artist refresh", () => {
     vi.stubEnv("DISCOVERY_REFRESH_MAX_ACTIVE", "-3");
     expect(refreshIntervalDays()).toBe(7);
     expect(refreshMaxActive()).toBe(2);
+  });
+
+  it("queues nothing outside the Friday night to Saturday window by default", async () => {
+    expect(await enqueueWeeklyRefreshes(WEDNESDAY)).toEqual([]);
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it("opens Friday 8 PM Pacific and closes after Saturday", () => {
+    expect(inWeekendRefreshWindow(new Date("2026-12-26T03:59:00Z"))).toBe(false); // Fri 7:59 PM PST
+    expect(inWeekendRefreshWindow(new Date("2026-12-26T04:00:00Z"))).toBe(true); // Fri 8:00 PM PST
+    expect(inWeekendRefreshWindow(new Date("2026-12-27T07:59:00Z"))).toBe(true); // Sat 11:59 PM PST
+    expect(inWeekendRefreshWindow(new Date("2026-12-27T08:00:00Z"))).toBe(false); // Sun 12:00 AM PST
+    expect(inWeekendRefreshWindow(new Date("2026-07-11T03:30:00Z"))).toBe(true); // Fri 8:30 PM PDT
+  });
+
+  it("refreshes every covered artist once per weekend, or by DISCOVERY_REFRESH_DAYS when always on", async () => {
+    expect(effectiveRefreshDays()).toBe(2);
+    vi.stubEnv("DISCOVERY_REFRESH_WINDOW", "always");
+    expect(effectiveRefreshDays()).toBe(7);
+    mocks.execute.mockResolvedValue({ rows: [] });
+    await enqueueWeeklyRefreshes(WEDNESDAY);
+    expect(mocks.execute).toHaveBeenCalledTimes(1);
   });
 });

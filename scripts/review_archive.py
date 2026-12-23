@@ -109,6 +109,10 @@ def main() -> int:
                 "kind": verdict.kind,
                 "reason": verdict.reason,
             })
+        for v in entry["verdicts"]:
+            if v["verdict"] != "keep":
+                # Logged too, so the result can be read from the job log alone.
+                print("VERDICT\t" + json.dumps({"artist": artist, **v}), flush=True)
         rejected = sum(v["verdict"] == "reject" for v in entry["verdicts"])
         print(f"{artist}: {rejected} reject of {len(targets)}", flush=True)
         report["artists"].append(entry)

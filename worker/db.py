@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import os
+import threading
 import time
 from typing import Any, Iterator
 
-from psycopg import OperationalError, connect as pg_connect
+from psycopg import Connection as PgConnection, OperationalError, connect as pg_connect
+from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 from psycopg.types.json import Json
 
@@ -35,7 +37,13 @@ def _database_url() -> str:
 
 @contextmanager
 def connect() -> Iterator[Any]:
-    with _open_connection() as conn:
+    """A connection for one helper call: this thread's reused connection, or a
+    fresh one when WORKER_DB_REUSE=off (see ReusableConnection)."""
+    if not _reuse_enabled():
+        with _open_connection() as conn:
+            yield conn
+        return
+    with _thread_connection()() as conn:
         yield conn
 
 
@@ -65,42 +73,73 @@ def _open_connection() -> Any:
 
 
 class ReusableConnection:
-    """One connection reused across a recognition lane's many short transactions.
+    """One connection reused across a worker's many short database steps.
 
-    Opening a connection costs a TLS and auth handshake, and Neon counts every
-    byte it sends as data transfer (Free plan: 5 GB a month). The lane used to
-    open a fresh connection for each step, about four per Shazam window, which
-    was roughly half of all transfer. Calls are serialized; a closed or broken
-    connection is replaced on the next call, so a dropped socket costs only the
-    statement it interrupted (never replayed here).
+    Opening a connection costs a TLS and login handshake (about 5.8 KB, measured
+    Dec 22, 2026), and Neon counts every byte it sends as data transfer (Free
+    plan: 5 GB a month). The worker used to open a fresh connection for every
+    helper call and recognition step, which was most of its transfer.
+
+    Semantics stay those of a fresh connection per call: a call made while the
+    shared connection is already in use (a nested helper inside an open block or
+    transaction) gets its own temporary connection, as before, so it commits on
+    its own. A connection idle for a while is checked with a tiny query before
+    reuse, and a closed, broken or failed one is replaced, so a socket Neon
+    dropped quietly costs a reconnect, not a failed step. Statements are never
+    re-run here.
     """
 
-    # A connection idle longer than this is reopened rather than trusted, so a
-    # socket Neon dropped quietly (compute restart, proxy timeout) is not found
-    # out by a recognition step failing on it.
-    MAX_IDLE_SECONDS = 60.0
+    # Reused after this long idle only once a one-row ping succeeds.
+    PING_AFTER_IDLE_SECONDS = 30.0
 
     def __init__(self) -> None:
         import threading
 
         self._conn: Any = None
+        self._url: str | None = None
         self._last_used = 0.0
+        self._depth = 0
         self._lock = threading.RLock()
+
+    def _healthy(self) -> bool:
+        conn = self._conn
+        if conn is None or conn.closed or conn.broken:
+            return False
+        if conn.info.transaction_status != TransactionStatus.IDLE:
+            return False
+        if time.monotonic() - self._last_used > self.PING_AFTER_IDLE_SECONDS:
+            try:
+                conn.execute("select 1")
+            except Exception:
+                return False
+        return True
 
     @contextmanager
     def __call__(self) -> Iterator[Any]:
         with self._lock:
-            stale = time.monotonic() - self._last_used > self.MAX_IDLE_SECONDS
-            if self._conn is not None and (stale or self._conn.closed or self._conn.broken):
+            url = _database_url()
+            if self._depth > 0:
+                with _open_connection() as temporary:
+                    yield temporary
+                return
+            if self._url != url or not self._healthy():
                 self.close()
-            if self._conn is None:
-                self._conn = _open_connection()
+                conn = _open_connection()
+                if not isinstance(conn, PgConnection):
+                    # Not a real psycopg connection (a test double): keep the
+                    # old one-connection-per-call behaviour.
+                    with conn:
+                        yield conn
+                    return
+                self._conn, self._url = conn, url
             conn = self._conn
+            self._depth += 1
             try:
                 yield conn
             finally:
+                self._depth -= 1
                 self._last_used = time.monotonic()
-                if conn.broken:
+                if conn.broken or conn.closed or conn.info.transaction_status != TransactionStatus.IDLE:
                     self.close()
 
     def close(self) -> None:
@@ -108,8 +147,24 @@ class ReusableConnection:
             if self._conn is not None:
                 try:
                     self._conn.close()
+                except Exception:
+                    pass
                 finally:
                     self._conn = None
+
+
+_thread_state = threading.local()
+
+
+def _reuse_enabled() -> bool:
+    return os.getenv("WORKER_DB_REUSE", "on").lower() != "off"
+
+
+def _thread_connection() -> ReusableConnection:
+    shared = getattr(_thread_state, "connection", None)
+    if shared is None:
+        shared = _thread_state.connection = ReusableConnection()
+    return shared
 
 
 def fetch_one(query: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
@@ -330,6 +385,26 @@ def claim_workflow_run(set_run_id: str, *, workflow_run_id: str, force: bool, di
     )
 
 
+def get_run_activity(set_run_id: str) -> dict[str, Any] | None:
+    """The few fields a lane's ownership and cancellation check needs, without
+    the run's metadata blob (lanes call this often; Neon counts the bytes)."""
+    return fetch_one(
+        """
+        select
+          r.status,
+          r.cancel_requested_at,
+          r.source_metadata->>'active_workflow_run_id' as active_workflow_run_id,
+          coalesce(r.source_metadata->>'dispatch_generation', '') as dispatch_generation
+        from ops.set_runs r
+        inner join ops.submissions s on s.id = r.submission_id
+        where r.id = %s
+          and r.publication_visibility = 'public'
+          and s.visibility = 'public'
+        """,
+        (set_run_id,),
+    )
+
+
 def get_active_workflow_run_id(set_run_id: str) -> str | None:
     row = fetch_one(
         """
@@ -481,13 +556,47 @@ def upsert_segment_hit(
     )
 
 
+def _trim_shazam_sql(expr: str) -> str:
+    """SQL keeping only what aggregation reads from a Shazam reply: the match
+    list (offsets, skews) and the track's ISRC. Key presence and types are kept,
+    so coverage and validity checks see the same shape."""
+    expr = f"({expr})"
+    return f"""(case when jsonb_typeof({expr}) = 'object' then
+        ({expr} - array(select k from jsonb_object_keys({expr}) k where k not in ('matches', 'track')))
+        || case when jsonb_typeof({expr}->'track') = 'object'
+             then jsonb_build_object('track', jsonb_strip_nulls(jsonb_build_object('isrc', {expr}->'track'->'isrc')))
+             else '{{}}'::jsonb end
+      else {expr} end)"""
+
+
+_SR = "(h.raw_data->'shared_recognition')"
+_TRIMMED_RAW_DATA = f"""case
+      when jsonb_typeof({_SR}) = 'object' then
+        (h.raw_data - 'shared_recognition') || jsonb_build_object('shared_recognition',
+          ({_SR} - 'attempts')
+          || case when jsonb_typeof({_SR}->'response') = 'object' then
+               jsonb_build_object('response', ({_SR}->'response')
+                 || case when jsonb_typeof({_SR}->'response'->'raw_data') = 'object'
+                      then jsonb_build_object('raw_data', {_trim_shazam_sql(_SR + "->'response'->'raw_data'")})
+                      else '{{}}'::jsonb end)
+             else '{{}}'::jsonb end)
+      else {_trim_shazam_sql('h.raw_data')}
+    end"""
+
+
 def list_segment_hits(set_run_id: str) -> list[dict[str, Any]]:
+    # Only what coverage checks and aggregation read: the full ~5 KB Shazam
+    # track body and the attempt history stay in the database (Neon data
+    # transfer, Dec 2026).
     return fetch_all(
-        """
-        select *
-        from ops.segment_hits
-        where set_run_id = %s
-        order by segment_index asc
+        f"""
+        select
+          h.id, h.set_run_id, h.lease_id, h.segment_index, h.timestamp_seconds,
+          h.recognized, h.track_title, h.artist, h.shazam_track_id,
+          {_TRIMMED_RAW_DATA} as raw_data
+        from ops.segment_hits h
+        where h.set_run_id = %s
+        order by h.segment_index asc
         """,
         (set_run_id,),
     )

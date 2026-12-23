@@ -21,6 +21,7 @@ from worker.db import (
     claim_workflow_run,
     complete_lease,
     fetch_one,
+    get_run_activity,
     finalize_submission_from_runs,
     get_active_workflow_run_id,
     get_lease_rollup,
@@ -254,8 +255,25 @@ def _assert_not_cancelled(set_run_id: str) -> None:
 
 
 def _assert_run_active(set_run_id: str) -> None:
-    _assert_workflow_ownership(set_run_id)
-    _assert_not_cancelled(set_run_id)
+    """Ownership, dispatch generation and cancellation in one small read.
+
+    Same checks and errors as _assert_workflow_ownership + _assert_not_cancelled,
+    which read the whole run row (with its metadata) twice; lanes call this
+    often, and Neon counts every byte it sends (Dec 2026).
+    """
+    row = get_run_activity(set_run_id)
+    if not row:
+        raise RuntimeError(f"Set run {set_run_id} was not found")
+    workflow_run_id = _workflow_run_id()
+    active = row.get("active_workflow_run_id")
+    if workflow_run_id and active and str(active) != workflow_run_id:
+        raise WorkflowSupersededError(
+            f"Workflow run {workflow_run_id} is no longer the active owner for {set_run_id}",
+        )
+    if row.get("dispatch_generation") != (os.getenv("SET_LIST_DISPATCH_GENERATION") or ""):
+        raise WorkflowSupersededError("This dispatch generation is no longer current")
+    if row.get("cancel_requested_at") or row.get("status") in {"cancelling", "cancelled"}:
+        raise RunCancelledError(f"Cancellation requested for {set_run_id}")
 
 
 def _finish_cancelled(set_run_id: str) -> None:
@@ -558,16 +576,11 @@ async def _recognize_phase(set_run_id: str, *, slot_index: int) -> dict[str, int
     if (source_metadata.get("shared_recognition") or {}).get("version") == 1:
         from worker.jobs.shared_recognition import RecognitionStore, recognize_continuation
         result = {}
-        from worker.db import ReusableConnection
-        lane_connection = ReusableConnection()
         async def run_continuation():
             nonlocal result
-            result = await recognize_continuation(RecognitionStore(set_run_id, connect=lane_connection), context,
+            result = await recognize_continuation(RecognitionStore(set_run_id), context,
                                                    check_active=lambda: _assert_run_active(set_run_id), slot_index=slot_index)
-        try:
-            await _recognize_with_cancellation(set_run_id, run_continuation())
-        finally:
-            lane_connection.close()
+        await _recognize_with_cancellation(set_run_id, run_continuation())
         return result
 
     worker_name = (

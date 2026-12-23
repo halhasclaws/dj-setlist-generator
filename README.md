@@ -339,7 +339,13 @@ Hosted runs (`worker/jobs/shared_recognition.py`) keep durable recognition evide
 
 This removed the `shared_storage_error` lock and statement timeouts seen with about 14 slots per set (D06, Dec 2026). The same code runs against Neon and Hal's local D06 store, and it needs no migration.
 
-**Neon data transfer (Dec 22, 2026).** Neon's Free plan allows 5 GB of transfer a month, and it counts every byte the database sends, including each connection's TLS and login handshake (about 5.8 KB, measured). So each recognition lane keeps one connection (`worker.db.ReusableConnection`, reopened when it has been idle over 60 s or breaks) instead of opening one per step, the fenced read fetches only the recognition state rather than the whole run row, and a lane re-checks cancellation and ownership every `CANCEL_POLL_SECONDS` (default 30) instead of every 2 s. Before this, processing cost about 52 KB of transfer per Shazam window (about 17 MB per set). A cancel still stops a lane within one window or that interval.
+**Neon data transfer (Dec 2026).** Neon's Free plan allows 5 GB of transfer a month, and it counts every byte the database sends, including each connection's TLS and login handshake (about 5.8 KB, measured). So:
+
+- `worker.db.connect()` reuses one connection per thread (`ReusableConnection`) instead of opening one per helper call. A call made while that connection is busy gets its own temporary connection, as before; one idle over 30 s is pinged before reuse and replaced if dead. `WORKER_DB_REUSE=off` brings back a fresh connection per call.
+- Lanes re-check cancellation and ownership every `CANCEL_POLL_SECONDS` (default 30, was 2) with one small read (`get_run_activity`), and the fenced read returns only the recognition state. A cancel still stops a lane within one window or that interval.
+- Publishing reads only the Shazam fields aggregation uses (`list_segment_hits`: the match list and the track's ISRC), about 0.7 KB per window instead of 5.8 KB.
+
+Processing cost about 52 KB of transfer per Shazam window before Dec 22, and 17 KB after the first round.
 
 Measured on Hal's local D06 runs (Dec 2, 2026): at 10 lanes, 0 lock or statement timeouts and 0 slot deaths across 802 windows, and throughput rose from 30.8 to 35.9 windows/min. At 15 lanes the machine runs out of CPU (15 timeouts in 40 min, 3 restarted slots), so use 10 lanes there.
 

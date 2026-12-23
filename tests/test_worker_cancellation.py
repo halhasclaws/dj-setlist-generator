@@ -30,6 +30,13 @@ class CancellationTests(unittest.IsolatedAsyncioTestCase):
                      'update_set_run_metadata', '_revalidate']:
             self.mocks[name] = self.stack.enter_context(patch.object(job, name))
         self.mocks['_load_run'].side_effect = lambda _: dict(self.row)
+        def run_activity(_):
+            owner = self.mocks['get_active_workflow_run_id'].return_value
+            return {'status': self.row['status'], 'cancel_requested_at': self.row['cancel_requested_at'],
+                    'active_workflow_run_id': owner if isinstance(owner, str) else None,
+                    'dispatch_generation': (self.row.get('source_metadata') or {}).get('dispatch_generation') or ''}
+        self.mocks['get_run_activity'] = self.stack.enter_context(
+            patch.object(job, 'get_run_activity', side_effect=run_activity))
         self.mocks['mark_run_stage'].return_value = {'id': 'run'}
         self.mocks['cancel_set_run'].return_value = {'id': 'run', 'submission_id': 'submission'}
         self.context = SimpleNamespace(mix_info={'title': 'Test'})

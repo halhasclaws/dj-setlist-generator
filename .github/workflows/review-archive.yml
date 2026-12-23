@@ -1,0 +1,63 @@
+name: review-archive
+
+# Dry run of the discovery AI review over published Production sets
+# (scripts/review_archive.py). SELECT only: it changes nothing on the site and
+# uploads its verdicts as an artifact. Runs on Russell's Claude subscription.
+on:
+  workflow_dispatch:
+    inputs:
+      artists:
+        description: Comma-separated artist names to review (empty = every artist)
+        required: false
+        default: ""
+        type: string
+      submissions:
+        description: Comma-separated artist submission ids whose published sets to review (empty = all of each artist's sets)
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-archive
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+      DATABASE_URL_DIRECT: ${{ secrets.PRODUCTION_DATABASE_URL_DIRECT }}
+      WORKER_DEPLOYMENT_TARGET: production
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Review published sets (dry run)
+        env:
+          ARTISTS: ${{ github.event.inputs.artists }}
+          SUBMISSIONS: ${{ github.event.inputs.submissions }}
+        run: python scripts/review_archive.py --out review-archive.json --artists "$ARTISTS" --submissions "$SUBMISSIONS"
+
+      - name: Upload verdicts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-archive-${{ github.run_id }}
+          path: review-archive.json
+          retention-days: 30

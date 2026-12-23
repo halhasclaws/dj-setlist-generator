@@ -260,3 +260,15 @@ class WorkerRoleTests(_JobTestBase):
         with patch.object(job, 'run') as run, patch('sys.argv', ['discover_artist', '--submission-id', 's2']):
             job.main()
         run.assert_called_once_with('s2', requester_is_admin=False)
+
+
+class DispatchPendingTests(unittest.TestCase):
+    def test_failed_dispatch_is_recorded_not_raised(self):
+        settings = SimpleNamespace(api_base_url='https://app.test', internal_secret='secret')
+        with patch.object(job, 'get_settings', return_value=settings), \
+             patch.object(job, 'post_callback', side_effect=RuntimeError('403')), \
+             patch.object(job, 'insert_worker_event') as event:
+            job._dispatch_pending('submission')
+        self.assertEqual(event.call_args.kwargs['event_type'], 'submission.dispatch_deferred')
+        self.assertEqual(event.call_args.kwargs['submission_id'], 'submission')
+

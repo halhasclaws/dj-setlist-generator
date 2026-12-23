@@ -65,6 +65,7 @@ class ManagedSpotifyTokenTests(unittest.TestCase):
             allow_redirects=False,
             json={"setRunId": "test-run"},
             timeout=30,
+            proxies={'http': None, 'https': None},
         )
 
     def test_production_preserves_shared_secret_without_oidc(self):

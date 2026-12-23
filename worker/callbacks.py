@@ -71,6 +71,10 @@ def callback_headers(settings: WorkerSettings) -> dict[str, str]:
 def post_callback(settings: WorkerSettings, path: str, **kwargs):
     import requests
 
+    # Callbacks go straight to the app, never through a proxy in the job's
+    # environment: discover-artist sets HTTPS_PROXY to WARP for yt-dlp, and on
+    # Dec 23, 2026 Vercel answered a callback from a WARP address with 403.
+    kwargs.setdefault("proxies", {"http": None, "https": None})
     response = requests.post(
         f"{settings.api_base_url}{path}",
         headers=callback_headers(settings),

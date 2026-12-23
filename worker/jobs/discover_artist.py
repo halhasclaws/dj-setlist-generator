@@ -15,16 +15,30 @@ from worker.providers.ytdlp import DjSetDiscoverer
 from worker.source_availability import SOURCE_UNAVAILABLE_STAGE
 
 
-def _dispatch_pending() -> None:
+def _dispatch_pending(submission_id: str | None = None) -> None:
+    """Start the queued sets now. Best effort: the sets are already queued, and
+    the workflow's finalize step dispatches them too, so a failed call must not
+    mark a finished discovery as failed (Dec 23, 2026: Project Pablo)."""
     settings = get_settings()
     if not settings.api_base_url or not settings.internal_secret:
         return
 
-    post_callback(
-        settings,
-        "/api/internal/dispatch-pending",
-        timeout=30,
-    ).raise_for_status()
+    try:
+        post_callback(
+            settings,
+            "/api/internal/dispatch-pending",
+            timeout=30,
+        ).raise_for_status()
+    except Exception as exc:
+        print(f"Dispatch after discovery failed; finalize will dispatch: {type(exc).__name__}")
+        try:
+            insert_worker_event(
+                submission_id=submission_id,
+                event_type="submission.dispatch_deferred",
+                message=f"Dispatch after discovery failed ({type(exc).__name__}); the finalize step dispatches instead",
+            )
+        except Exception:
+            pass
 
 
 def _prior_runs(
@@ -450,7 +464,7 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
             finalize_submission_from_runs(submission_id)
         else:
             mark_submission(submission_id, status="running")
-            _dispatch_pending()
+            _dispatch_pending(submission_id)
     except Exception as exc:
         mark_submission(submission_id, status="failed", error_summary=str(exc))
         insert_worker_event(

@@ -112,6 +112,12 @@ class CallbackTests(unittest.TestCase):
         self.assertFalse(request.call_args.kwargs['allow_redirects'])
         self.assertEqual(request.call_args.kwargs['json'], {'paths': []})
 
+    def test_requests_callbacks_ignore_proxy_environment(self):
+        response = MagicMock(status_code=200)
+        with patch('requests.post', return_value=response) as request:
+            post_callback(settings(), '/api/internal/dispatch-pending', timeout=30)
+        self.assertEqual(request.call_args.kwargs['proxies'], {'http': None, 'https': None})
+
     def test_cli_posts_payload_without_printing_response_or_credentials(self):
         response = MagicMock(status=200)
         response.__enter__.return_value = response

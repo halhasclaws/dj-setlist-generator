@@ -22,7 +22,9 @@ describe("weekly artist refresh", () => {
     expect(query.sql).toContain("not a.active");
     expect(query.sql).toContain("pg_try_advisory_xact_lock");
     expect(query.sql).toContain("is_admin");
-    expect(query.params).toEqual([7, 2]);
+    expect(query.sql).toContain("latest_held");
+    expect(query.sql).toContain("like 'Held: AI review unavailable%'");
+    expect(query.params).toEqual([3, 7, 2]);
   });
 
   it("logs one event per queued refresh", async () => {
@@ -66,5 +68,15 @@ describe("weekly artist refresh", () => {
     mocks.execute.mockResolvedValue({ rows: [] });
     await enqueueWeeklyRefreshes(WEDNESDAY);
     expect(mocks.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("outside the window queues only held retries, and only when the scheduler asks", async () => {
+    expect(await enqueueWeeklyRefreshes(WEDNESDAY)).toEqual([]);
+    expect(mocks.execute).not.toHaveBeenCalled();
+    mocks.execute.mockResolvedValue({ rows: [{ id: "h", artist_name: "DJ Pipe", held_retry: true }] });
+    expect(await enqueueWeeklyRefreshes(WEDNESDAY, { includeHeld: true })).toEqual([{ id: "h", artistName: "DJ Pipe" }]);
+    const query = new PgDialect().sqlToQuery(mocks.execute.mock.calls[0][0]);
+    expect(query.params).toEqual([3, 36500, 2]);
+    expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ submissionId: "h", eventType: "submission.review_held_retry" }));
   });
 });

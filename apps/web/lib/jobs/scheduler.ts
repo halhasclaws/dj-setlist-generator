@@ -68,7 +68,7 @@ export const runSchedulerRecovery = async () => {
   // refresh goes out on this tick. A failure here must not block dispatch.
   let weeklyRefresh: { id: string; artistName: string }[] = [];
   try {
-    weeklyRefresh = await enqueueWeeklyRefreshes();
+    weeklyRefresh = await enqueueWeeklyRefreshes(new Date(), { includeHeld: true });
   } catch (error) {
     await createWorkerEvent({
       eventType: "scheduler.weekly_refresh_failed",

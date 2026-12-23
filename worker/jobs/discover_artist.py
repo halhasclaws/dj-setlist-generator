@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 
 import discovery_review
 from checkpoint_manager import ArtistManager
@@ -121,6 +122,37 @@ def _ai_review_blocker(requester_is_admin: bool) -> str | None:
     return None
 
 
+# A discovery the AI review should have checked but couldn't is held, not
+# queued unchecked: on Dec 18-20, 2026 Claude was signed out and 11 refreshes
+# published 107 unreviewed sets, some by other artists. The weekly refresh
+# retries a held artist about 3 hours later (apps/web/lib/jobs/weekly-refresh.ts
+# matches this prefix). DISCOVERY_REVIEW_REQUIRED=false restores the old
+# behaviour of queuing without the review.
+HELD_SUMMARY_PREFIX = "Held: AI review unavailable"
+_HOLD_BLOCKERS = {"claude CLI not installed", "Claude usage unavailable"}
+
+
+def _review_required(requester_is_admin: bool) -> bool:
+    return (
+        requester_is_admin
+        and Config.DISCOVERY_AI_REVIEW != "off"
+        and os.getenv("DISCOVERY_REVIEW_REQUIRED", "true").strip().lower() != "false"
+    )
+
+
+def _hold_for_review(submission_id: str, artist_name: str, reason: str) -> None:
+    insert_worker_event(
+        submission_id=submission_id,
+        event_type="submission.discovery.review_held",
+        message=f"Discovery for {artist_name} held, nothing queued: AI review unavailable ({reason}); retried in about 3 hours",
+    )
+    mark_submission(
+        submission_id,
+        status="failed",
+        error_summary=f"{HELD_SUMMARY_PREFIX} ({reason}); retried in about 3 hours",
+    )
+
+
 def _ai_review(
     submission_id: str,
     artist_name: str,
@@ -140,7 +172,7 @@ def _ai_review(
         insert_worker_event(
             submission_id=submission_id,
             event_type="submission.discovery.review_failed",
-            message=f"AI review failed, queuing without it: {exc}"[:500],
+            message=f"AI review failed: {exc}"[:500],
         )
         return None
     insert_worker_event(
@@ -184,6 +216,9 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
     mark_submission(submission_id, status="running")
 
     review_blocker = _ai_review_blocker(requester_is_admin)
+    if review_blocker in _HOLD_BLOCKERS and _review_required(requester_is_admin):
+        _hold_for_review(submission_id, artist_name, review_blocker)
+        return
     if review_blocker and Config.DISCOVERY_AI_REVIEW != "off":
         insert_worker_event(
             submission_id=submission_id,
@@ -262,6 +297,10 @@ def run(submission_id: str, requester_is_admin: bool = False) -> None:
             ],
             accepted,
         )
+        if verdicts is None and canonical_sets and review_blocker is None and _review_required(requester_is_admin):
+            # The review should have run but failed part way (logged as review_failed).
+            _hold_for_review(submission_id, artist_name, "review failed")
+            return
         rejected = []
         if verdicts is not None:
             rejected = [(entry, v) for entry, v in zip(canonical_sets, verdicts) if v.verdict == "reject"]

@@ -173,6 +173,8 @@ class DiscoveryFilterTests(_JobTestBase):
     def test_ai_review_failure_queues_everything(self):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [
             _set('https://soundcloud.com/x/a'), _set('https://soundcloud.com/x/b')]
+        # With DISCOVERY_REVIEW_REQUIRED=false discovery still queues without the review.
+        self.stack.enter_context(patch.dict('os.environ', {'DISCOVERY_REVIEW_REQUIRED': 'false'}))
         with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
              patch.object(job.discovery_review, 'available', return_value=True), \
              patch.object(job.discovery_review, 'can_run', return_value=True), \
@@ -184,6 +186,8 @@ class DiscoveryFilterTests(_JobTestBase):
 
     def test_missing_cli_skips_review(self):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/a')]
+        # With DISCOVERY_REVIEW_REQUIRED=false discovery still queues without the review.
+        self.stack.enter_context(patch.dict('os.environ', {'DISCOVERY_REVIEW_REQUIRED': 'false'}))
         with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
              patch.object(job.discovery_review, 'available', return_value=False), \
              patch.object(job.discovery_review, 'review') as review:
@@ -231,6 +235,8 @@ class DiscoveryFilterTests(_JobTestBase):
 
     def test_out_of_usage_runs_without_the_review(self):
         self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [_set('https://soundcloud.com/x/a')]
+        # With DISCOVERY_REVIEW_REQUIRED=false discovery still queues without the review.
+        self.stack.enter_context(patch.dict('os.environ', {'DISCOVERY_REVIEW_REQUIRED': 'false'}))
         with patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'), \
              patch.object(Config, 'DISCOVERY_DEEP_SOUNDCLOUD', 'auto'), \
              patch.object(job.discovery_review, 'available', return_value=True), \
@@ -271,4 +277,45 @@ class DispatchPendingTests(unittest.TestCase):
             job._dispatch_pending('submission')
         self.assertEqual(event.call_args.kwargs['event_type'], 'submission.dispatch_deferred')
         self.assertEqual(event.call_args.kwargs['submission_id'], 'submission')
+
+
+class ReviewHoldTests(_JobTestBase):
+    def setUp(self):
+        super().setUp()
+        self.stack.enter_context(patch.object(Config, 'DISCOVERY_AI_REVIEW', 'auto'))
+
+    def test_admin_discovery_is_held_when_claude_is_unavailable(self):
+        with patch.object(job, '_ai_review_blocker', return_value='Claude usage unavailable'):
+            job.run('submission', requester_is_admin=True)
+        self.mocks['DjSetDiscoverer'].assert_not_called()
+        self.mocks['_dispatch_pending'].assert_not_called()
+        events = [call.kwargs['event_type'] for call in self.mocks['insert_worker_event'].call_args_list]
+        self.assertIn('submission.discovery.review_held', events)
+        held = self.mocks['mark_submission'].call_args
+        self.assertEqual(held.kwargs['status'], 'failed')
+        self.assertTrue(held.kwargs['error_summary'].startswith(job.HELD_SUMMARY_PREFIX))
+
+    def test_hold_can_be_switched_off(self):
+        with patch.object(job, '_ai_review_blocker', return_value='Claude usage unavailable'), \
+             patch.dict('os.environ', {'DISCOVERY_REVIEW_REQUIRED': 'false'}):
+            self.mocks['DjSetDiscoverer'].return_value.discover.return_value = []
+            job.run('submission', requester_is_admin=True)
+        self.mocks['DjSetDiscoverer'].assert_called_once()
+
+    def test_non_admin_discovery_is_not_held(self):
+        with patch.object(job, '_ai_review_blocker', return_value='requester is not an admin'):
+            self.mocks['DjSetDiscoverer'].return_value.discover.return_value = []
+            job.run('submission', requester_is_admin=False)
+        self.mocks['DjSetDiscoverer'].assert_called_once()
+
+    def test_review_that_fails_part_way_holds_instead_of_queuing(self):
+        candidate = SimpleNamespace(url='https://soundcloud.com/test/set', platform='soundcloud',
+            title='Test set', duration_minutes=30, event=None, year=None, source_links=[])
+        self.mocks['DjSetDiscoverer'].return_value.discover.return_value = [candidate]
+        with patch.object(job, '_ai_review_blocker', return_value=None), \
+             patch.object(job, '_ai_review', return_value=None):
+            job.run('submission', requester_is_admin=True)
+        statements = [call.args[0] for call in self.mocks['execute'].call_args_list]
+        self.assertFalse(any('insert into ops.set_runs' in sql for sql in statements))
+        self.assertEqual(self.mocks['mark_submission'].call_args.kwargs['status'], 'failed')
 

@@ -417,8 +417,12 @@ The tool will:
      the flag up when it dispatches and passes it as the workflow's `requester_is_admin` input.
      Everyone else gets discovery without the review or the deep SoundCloud searches.
    - Before discovery, two tiny Claude calls check the plan still has usage. If they fail
-     (out of usage, expired token), discovery runs without the review instead of failing.
-     The submission's events say why the review was skipped or failed.
+     (out of usage, expired or signed-out token), or the review fails part way, an admin's
+     discovery is held: nothing is queued, the submission ends `failed` with an error summary
+     starting "Held: AI review unavailable", and a `submission.discovery.review_held` event says
+     why. The scheduler queues that artist again about 3 hours later, in or out of the weekend
+     window, with a `submission.review_held_retry` event. `DISCOVERY_REVIEW_REQUIRED=false` in
+     the workflow environment brings back queuing without the review.
    - Admins see the artist profile, the namesakes and the rejected candidates in a
      "Discovery AI review" panel on the submission page.
    - Groups and members are kept apart. The profile lists a group's members (and their solo

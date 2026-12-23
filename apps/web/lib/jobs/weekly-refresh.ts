@@ -59,9 +59,23 @@ export const inWeekendRefreshWindow = (now = new Date()) => {
 export const effectiveRefreshDays = () => (refreshWindowMode() === "always" ? refreshIntervalDays() : 2);
 
 /**
+ * A discovery the worker held because the AI review couldn't run (its error
+ * summary starts with this, see worker/jobs/discover_artist.py) doesn't count
+ * as a discovery: the artist is queued again HELD_RETRY_HOURS later, in or out
+ * of the weekend window, covered or not.
+ */
+export const HELD_SUMMARY_PREFIX = "Held: AI review unavailable";
+export const HELD_RETRY_HOURS = 3;
+/** Days passed when only held retries may be queued (outside the window). */
+const HELD_ONLY_DAYS = 36500;
+const heldSubmission = sql.raw(
+  `(s.status = 'failed' and coalesce(s.error_summary, '') like '${HELD_SUMMARY_PREFIX}%')`,
+);
+
+/**
  * One statement that queues a new public artist discovery for each covered
- * artist whose latest discovery is older than the interval, up to the free
- * slots. "Covered" means an earlier public artist discovery for the name has at
+ * artist whose latest reviewed discovery is older than the interval, and for each
+ * artist whose latest discovery was held, up to the free slots. "Covered" means an earlier public artist discovery for the name has at
  * least one completed set run. The discovery worker leaves out sets it already
  * processed, so a refresh only reviews and queues new ones.
  *
@@ -87,6 +101,8 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
       (array_agg(s.artist_aliases order by s.created_at desc))[1] as artist_aliases,
       (array_agg(s.requested_by order by s.created_at desc))[1] as requested_by,
       max(s.created_at) as last_created,
+      max(s.created_at) filter (where not ${heldSubmission}) as last_reviewed_created,
+      (array_agg(${heldSubmission} order by s.created_at desc))[1] as latest_held,
       bool_or(s.status in ('queued', 'running')) as active,
       bool_or(c.submission_id is not null) as covered
     from ops.submissions s
@@ -101,13 +117,16 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
     select a.*
     from artists a, lock, active
     where lock.ok
-      and a.covered
       and not a.active
-      and a.last_created < now() - make_interval(days => ${intervalDays})
+      and a.last_created < now() - make_interval(hours => ${HELD_RETRY_HOURS})
+      and (
+        (a.covered and coalesce(a.last_reviewed_created, '-infinity'::timestamptz) < now() - make_interval(days => ${intervalDays}))
+        or a.latest_held
+      )
     order by a.last_created
     limit greatest(0, ${maxActive} - (select n from active))
   )
-  insert into ops.submissions (requested_by, mode, visibility, status, artist_name, artist_aliases)
+  insert into ops.submissions as ins (requested_by, mode, visibility, status, artist_name, artist_aliases)
   select
     coalesce(
       (select p.user_id from authn.user_profiles p where p.user_id = due.requested_by and p.is_admin),
@@ -119,20 +138,35 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
       (select p.user_id from authn.user_profiles p where p.user_id = due.requested_by and p.is_admin),
       (select user_id from fallback_admin)
     ) is not null
-  returning id, artist_name
+  returning ins.id, ins.artist_name, exists (
+    select 1 from due d where lower(d.artist_name) = lower(ins.artist_name) and d.latest_held
+  ) as held_retry
 `;
 
-export const enqueueWeeklyRefreshes = async (now = new Date()) => {
+/**
+ * Queue due refreshes. Outside the weekend window nothing is queued, except
+ * held retries when includeHeld is set (the scheduler sets it; the per-dispatch
+ * call doesn't, so it stays free of database work outside the window).
+ */
+export const enqueueWeeklyRefreshes = async (now = new Date(), options: { includeHeld?: boolean } = {}) => {
   if (!weeklyRefreshEnabled()) return [];
-  if (refreshWindowMode() === "weekend" && !inWeekendRefreshWindow(now)) return [];
-  const result = await db.execute(enqueueWeeklyRefreshQuery(effectiveRefreshDays(), refreshMaxActive()));
-  const queued = result.rows.map((row) => ({ id: String(row.id), artistName: String(row.artist_name) }));
+  const inWindow = refreshWindowMode() === "always" || inWeekendRefreshWindow(now);
+  if (!inWindow && !options.includeHeld) return [];
+  const days = inWindow ? effectiveRefreshDays() : HELD_ONLY_DAYS;
+  const result = await db.execute(enqueueWeeklyRefreshQuery(days, refreshMaxActive()));
+  const queued = result.rows.map((row) => ({
+    id: String(row.id),
+    artistName: String(row.artist_name),
+    heldRetry: row.held_retry === true,
+  }));
   for (const submission of queued) {
     await createWorkerEvent({
       submissionId: submission.id,
-      eventType: "submission.weekly_refresh",
-      message: `Weekly refresh queued for ${submission.artistName}`,
+      eventType: submission.heldRetry ? "submission.review_held_retry" : "submission.weekly_refresh",
+      message: submission.heldRetry
+        ? `Discovery for ${submission.artistName} queued again after the AI review was unavailable`
+        : `Weekly refresh queued for ${submission.artistName}`,
     });
   }
-  return queued;
+  return queued.map(({ id, artistName }) => ({ id, artistName }));
 };

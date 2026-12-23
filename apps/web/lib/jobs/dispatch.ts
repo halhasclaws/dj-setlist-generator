@@ -355,18 +355,11 @@ export const dispatchAllQueuedSetRuns = async () => {
   };
 };
 
-export const dispatchPendingWork = async () => {
-  const [artistDispatch, setDispatch] = await Promise.all([
-    dispatchQueuedArtistSubmission(),
-    dispatchAllQueuedSetRuns(),
-  ]);
-
-  return { artistDispatch, setDispatch };
-};
-
-// In the weekend window, each finished discovery queues the next due artists
-// itself, so the refresh keeps going between the scheduler's sparse cron runs.
-// Best effort: a failure here must not block dispatch.
+// In the weekend window, every dispatch (a set publishing or finalizing, a
+// discovery finishing, a manual submit) also queues the next due artists, so
+// the refresh starts and keeps going between the scheduler's sparse cron runs.
+// Outside the window this returns before touching the database. Best effort:
+// a failure here must not block dispatch.
 const continueWeeklyRefresh = async () => {
   try {
     await enqueueWeeklyRefreshes();
@@ -376,6 +369,16 @@ const continueWeeklyRefresh = async () => {
       message: error instanceof Error ? error.message : "Weekly refresh failed",
     }).catch(() => undefined);
   }
+};
+
+export const dispatchPendingWork = async () => {
+  await continueWeeklyRefresh();
+  const [artistDispatch, setDispatch] = await Promise.all([
+    dispatchQueuedArtistSubmission(),
+    dispatchAllQueuedSetRuns(),
+  ]);
+
+  return { artistDispatch, setDispatch };
 };
 
 export const finalizeArtistDiscoveryWorkflow = async (values: {
@@ -403,14 +406,14 @@ export const finalizeArtistDiscoveryWorkflow = async (values: {
     return {
       action: "synced_from_runs" as const,
       status,
-      dispatch: await continueWeeklyRefresh().then(dispatchPendingWork),
+      dispatch: await dispatchPendingWork(),
     };
   }
 
   if (values.workflowResult === "success") {
     return {
       action: "success_noop" as const,
-      dispatch: await continueWeeklyRefresh().then(dispatchPendingWork),
+      dispatch: await dispatchPendingWork(),
     };
   }
 
@@ -418,7 +421,7 @@ export const finalizeArtistDiscoveryWorkflow = async (values: {
     return {
       action: "already_terminal" as const,
       status: submission.status,
-      dispatch: await continueWeeklyRefresh().then(dispatchPendingWork),
+      dispatch: await dispatchPendingWork(),
     };
   }
 
@@ -449,7 +452,7 @@ export const finalizeArtistDiscoveryWorkflow = async (values: {
 
   return {
     action: "marked_failed" as const,
-    dispatch: await continueWeeklyRefresh().then(dispatchPendingWork),
+    dispatch: await dispatchPendingWork(),
   };
 };
 

@@ -50,12 +50,13 @@ describe("weekly artist refresh", () => {
     expect(mocks.execute).not.toHaveBeenCalled();
   });
 
-  it("opens Friday 8 PM Pacific and closes after Saturday", () => {
-    expect(inWeekendRefreshWindow(new Date("2026-12-26T03:59:00Z"))).toBe(false); // Fri 7:59 PM PST
-    expect(inWeekendRefreshWindow(new Date("2026-12-26T04:00:00Z"))).toBe(true); // Fri 8:00 PM PST
+  it("opens Friday 10 AM Pacific and closes after Saturday", () => {
+    expect(inWeekendRefreshWindow(new Date("2026-12-25T17:59:00Z"))).toBe(false); // Fri 9:59 AM PST
+    expect(inWeekendRefreshWindow(new Date("2026-12-25T18:00:00Z"))).toBe(true); // Fri 10:00 AM PST
     expect(inWeekendRefreshWindow(new Date("2026-12-27T07:59:00Z"))).toBe(true); // Sat 11:59 PM PST
     expect(inWeekendRefreshWindow(new Date("2026-12-27T08:00:00Z"))).toBe(false); // Sun 12:00 AM PST
-    expect(inWeekendRefreshWindow(new Date("2026-07-11T03:30:00Z"))).toBe(true); // Fri 8:30 PM PDT
+    expect(inWeekendRefreshWindow(new Date("2026-07-10T17:30:00Z"))).toBe(true); // Fri 10:30 AM PDT
+    expect(inWeekendRefreshWindow(new Date("2026-12-24T20:00:00Z"))).toBe(false); // Thu noon PST
   });
 
   it("refreshes every covered artist once per weekend, or by DISCOVERY_REFRESH_DAYS when always on", async () => {

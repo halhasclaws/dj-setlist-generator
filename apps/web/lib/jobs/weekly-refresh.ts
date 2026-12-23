@@ -22,11 +22,11 @@ export const refreshMaxActive = () => {
 export const weeklyRefreshEnabled = () => (process.env.DISCOVERY_WEEKLY_REFRESH ?? "on").toLowerCase() !== "off";
 
 /**
- * When the refresh may queue artists. "weekend" (the default, Russell's ask on
- * Dec 23, 2026): Friday 8 PM to Saturday 11:59 PM Pacific, so a week's new sets
- * are up by Saturday or Sunday. The window runs past Friday night because
- * GitHub fires the scheduler cron only every few hours. "always": any time,
- * every DISCOVERY_REFRESH_DAYS days per artist.
+ * When the refresh may queue artists. "weekend" (the default): Friday 10 AM to
+ * Saturday 11:59 PM Pacific. It opens Friday morning so the batch is done
+ * before the Saturday morning brief even when GitHub fires the scheduler cron
+ * up to ~10 hours late; it stays open through Saturday in case it starts very
+ * late. "always": any time, every DISCOVERY_REFRESH_DAYS days per artist.
  */
 export const refreshWindowMode = () =>
   (process.env.DISCOVERY_REFRESH_WINDOW ?? "weekend").toLowerCase() === "always" ? "always" : "weekend";
@@ -43,9 +43,12 @@ const pacificWeekdayHour = (now: Date) => {
   return { weekday, hour };
 };
 
+/** Hour (Pacific, 24 h) on Friday when the weekend refresh window opens. */
+export const REFRESH_WINDOW_FRIDAY_START_HOUR = 10;
+
 export const inWeekendRefreshWindow = (now = new Date()) => {
   const { weekday, hour } = pacificWeekdayHour(now);
-  return (weekday === "Fri" && hour >= 20) || weekday === "Sat";
+  return (weekday === "Fri" && hour >= REFRESH_WINDOW_FRIDAY_START_HOUR) || weekday === "Sat";
 };
 
 /**

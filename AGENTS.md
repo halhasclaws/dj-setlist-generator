@@ -11,6 +11,7 @@
 - The Production branch is `remote-deployment`; there is no `main`. `preview` is the permanent development branch (README, "Development and release workflow").
 - Push to `halhasclaws/dj-setlist-generator`; GitHub disabled the `russell-algeo` copy.
 - Never point tests at the Production database.
+- When test-running `main.py`, set `ENABLE_SPOTIFY_PLAYLISTS=false` and leave `NTFY_TOPIC` empty, or it can prompt for a Spotify playlist or send real pushes.
 - Never commit design docs (e.g. `docs/plans/`) unless explicitly asked.
 
 ## Deployment and approvals

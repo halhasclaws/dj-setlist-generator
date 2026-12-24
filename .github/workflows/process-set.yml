@@ -59,6 +59,7 @@ jobs:
       slot_matrix: ${{ steps.scheduler.outputs.slot_matrix }}
       effective_slot_count: ${{ steps.scheduler.outputs.effective_slot_count }}
       effective_lease_size: ${{ steps.scheduler.outputs.effective_lease_size }}
+      source_unavailable: ${{ steps.bootstrap.outputs.source_unavailable }}
     env:
       DATABASE_URL_DIRECT: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_DATABASE_URL_DIRECT' || 'DEVELOPMENT_DATABASE_URL_DIRECT'] }}
       APP_BASE_URL: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_APP_BASE_URL' || 'DEVELOPMENT_APP_BASE_URL'] }}
@@ -133,12 +134,17 @@ jobs:
           path: assets
           key: ${{ steps.audio_cache_lookup.outputs.key }}
 
-      - name: Bootstrap set run
+      # A source that is gone for good (removed, private, age-restricted, blocked)
+      # is recorded on the set run and ends this step cleanly with
+      # source_unavailable=true: the later steps and jobs are skipped and the
+      # workflow run stays green, so red runs mean the pipeline itself failed.
+      - id: bootstrap
+        name: Bootstrap set run
         run: python -m worker.jobs.process_set --phase bootstrap --set-run-id "${{ github.event.inputs.set_run_id }}"
 
       - id: audio_cache_save_lookup
         name: Look up prepared-audio cache key to save
-        if: ${{ success() && steps.audio_cache_restore.outputs.cache-hit != 'true' }}
+        if: ${{ success() && steps.bootstrap.outputs.source_unavailable != 'true' && steps.audio_cache_restore.outputs.cache-hit != 'true' }}
         continue-on-error: true
         env:
           SET_RUN_ID: ${{ github.event.inputs.set_run_id }}
@@ -167,6 +173,7 @@ jobs:
 
       - id: scheduler
         name: Emit scheduler outputs
+        if: ${{ steps.bootstrap.outputs.source_unavailable != 'true' }}
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
@@ -200,6 +207,7 @@ jobs:
           SET_RUN_ID: ${{ github.event.inputs.set_run_id }}
 
       - name: Upload prepared audio
+        if: ${{ steps.bootstrap.outputs.source_unavailable != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: set-runtime-${{ github.event.inputs.set_run_id }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -213,7 +221,7 @@ jobs:
   recognize:
     needs:
       - bootstrap
-    if: ${{ github.event.inputs.resume_mode != 'publish_only' }}
+    if: ${{ github.event.inputs.resume_mode != 'publish_only' && needs.bootstrap.outputs.source_unavailable != 'true' }}
     runs-on: ubuntu-latest
     # Each slot is a lane: it keeps its chunk and waits out Shazam cooldowns in
     # place, up to GitHub's 6 h job limit (the session ends at 5 h 40 min).
@@ -221,7 +229,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slot_index: ${{ fromJSON(needs.bootstrap.outputs.slot_matrix) }}
+        slot_index: ${{ fromJSON(needs.bootstrap.outputs.slot_matrix || '[0]') }}
     env:
       DATABASE_URL_DIRECT: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_DATABASE_URL_DIRECT' || 'DEVELOPMENT_DATABASE_URL_DIRECT'] }}
       APP_BASE_URL: ${{ secrets[(github.event.inputs.deployment_target == 'production') && 'PRODUCTION_APP_BASE_URL' || 'DEVELOPMENT_APP_BASE_URL'] }}
@@ -328,7 +336,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    if: ${{ always() && (github.event.inputs.resume_mode == 'publish_only' || needs.bootstrap.result == 'success') }}
+    if: ${{ always() && (github.event.inputs.resume_mode == 'publish_only' || (needs.bootstrap.result == 'success' && needs.bootstrap.outputs.source_unavailable != 'true')) }}
     needs:
       - bootstrap
       - recognize

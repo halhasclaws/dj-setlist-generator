@@ -7,6 +7,7 @@ import asyncio
 import os
 import re
 import socket
+import traceback
 from contextlib import suppress
 
 from psycopg.errors import ForeignKeyViolation
@@ -34,7 +35,7 @@ from worker.db import (
     update_set_run_metadata,
 )
 from worker.scheduler import build_scheduler_plan
-from worker.source_availability import SOURCE_UNAVAILABLE_STAGE, classify_unavailable_source
+from worker.source_availability import SOURCE_UNAVAILABLE_STAGE, SourceUnavailableError, classify_unavailable_source
 
 
 class WorkflowSupersededError(RuntimeError):
@@ -554,6 +555,7 @@ async def _bootstrap_phase(set_run_id: str) -> dict[str, object]:
                     message=f"Source unavailable: {summary}",
                     details={"reason": reason},
                 )
+            raise SourceUnavailableError(reason, summary) from error
         elif durable_state is not None:
             durable_store.pause('preparation_failed')
         else:
@@ -1099,6 +1101,55 @@ async def run_phase(set_run_id: str) -> str | None:
     return published_set_id
 
 
+def _report_source_unavailable(error: SourceUnavailableError) -> None:
+    """End the job cleanly: the set run is already marked failed with the reason.
+
+    process-set.yml reads the output to skip recognition and publishing, so the
+    workflow run ends green instead of counting as a pipeline failure.
+    """
+    output_path = os.getenv("GITHUB_OUTPUT")
+    if output_path:
+        with open(output_path, "a", encoding="utf-8") as output:
+            output.write("source_unavailable=true\n")
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        print(f"::notice title=Source unavailable::{error.summary} ({error.reason})")
+    print(f"{error} ({error.reason}); set run marked {SOURCE_UNAVAILABLE_STAGE}, nothing left to do")
+
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _describe_failure(error: BaseException) -> str:
+    """Why the phase failed, safe for this public repo's logs.
+
+    Driver and provider exceptions can contain SQL values or URLs, so only
+    code-like messages, SQLSTATEs and yt-dlp's own error line (which yt-dlp has
+    already printed; URLs are cut anyway) are shown, plus where it was raised.
+    """
+    text = str(error)
+    detail = type(error).__name__
+    sqlstate = getattr(error, "sqlstate", None)
+    if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", text):
+        detail += f"({text})"
+    elif isinstance(sqlstate, str) and re.fullmatch(r"[0-9A-Z]{5}", sqlstate):
+        detail += f"(SQLSTATE {sqlstate})"
+    elif type(error).__module__.split(".")[0] == "yt_dlp" and text.strip():
+        reason = re.sub(r"\x1b\[[0-9;]*m", "", text.strip().splitlines()[0])
+        reason = re.sub(r"\S+://\S+", "<url>", reason)
+        detail += f"({reason[:200]})"
+    frames = [
+        frame for frame in traceback.extract_tb(error.__traceback__)
+        if os.path.abspath(frame.filename).startswith(_REPO_ROOT + os.sep)
+        and not {"site-packages", ".venv"} & set(frame.filename.split(os.sep))
+    ]
+    if frames:
+        detail += f" at {os.path.relpath(os.path.abspath(frames[-1].filename), _REPO_ROOT)}:{frames[-1].lineno}"
+    cause = error.__cause__
+    if cause is not None and cause is not error:
+        detail += f", caused by {type(cause).__name__}"
+    return detail
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Process a queued set run")
     parser.add_argument("--set-run-id", required=True)
@@ -1160,10 +1211,9 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
+    except SourceUnavailableError as exc:
+        _report_source_unavailable(exc)
     except Exception as exc:
-        # Driver/provider exceptions can contain SQL values or URLs, so print
-        # only the class and a code-like reason. Durable state and allowlisted
-        # worker events carry the rest.
-        code = str(exc) if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", str(exc)) else ""
-        detail = f"{type(exc).__name__}({code})" if code else type(exc).__name__
-        raise SystemExit(f"Worker phase failed: {detail}; inspect run status") from None
+        # Never the raw message: see _describe_failure. Durable state and
+        # allowlisted worker events carry the rest.
+        raise SystemExit(f"Worker phase failed: {_describe_failure(exc)}; inspect run status") from None

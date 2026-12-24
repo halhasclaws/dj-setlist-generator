@@ -217,7 +217,7 @@ A Vercel rollback restores web deployment/configuration captured by that build. 
 
 ### Stuck Production set runs (since 2026-12-20)
 
-Before reconciling a stuck run by hand, check whether the automatic recovery in README "Stuck and failed Production sets: automatic recovery" applies: a run at `queued_recognition` with no workflow behind it is requeued by the finalizer, or by the scheduler once its heartbeat is 8 hours old. A run failed at stage `source_unavailable` is not stuck: its source can't be downloaded (offline livestream, age-restricted, copyright-blocked, private, removed); retrying it will fail the same way. Expired in-flight attempts (`recognition_requires_reconciliation` with `in_flight: true`) still need the guarded manual steps in the vault note "DJ Setlist Generator" (Dec 15).
+Before reconciling a stuck run by hand, check whether the automatic recovery in README "Stuck and failed Production sets: automatic recovery" applies: a run at `queued_recognition` with no workflow behind it is requeued by the finalizer, or by the scheduler once its heartbeat is 8 hours old. A run failed at stage `source_unavailable` is not stuck: its source can't be downloaded (offline livestream, age-restricted, copyright-blocked, private, removed, region-blocked); retrying it will fail the same way. Its `process-set` workflow run is green, with a "Source unavailable" notice on the run page. Expired in-flight attempts (`recognition_requires_reconciliation` with `in_flight: true`) still need the guarded manual steps in the vault note "DJ Setlist Generator" (Dec 15).
 
 ## Deployment authorization
 

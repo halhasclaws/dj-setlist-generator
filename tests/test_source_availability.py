@@ -32,8 +32,24 @@ class ClassifyUnavailableSourceTest(unittest.TestCase):
             "geo_blocked",
         )
 
+    def test_soundcloud_sources_that_are_gone(self):
+        # Phil Weeks and Joost van Bellen (Dec 2026), Flume (Dec 2): each used up its retries.
+        self.assertEqual(
+            self.reason("ERROR: [soundcloud] dnzagency/dnz-podcast-01-phil-weeks: Unable to download JSON metadata: "
+                        "HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"),
+            "removed",
+        )
+        self.assertEqual(
+            self.reason("ERROR: [soundcloud] This video is not available from your location due to geo restriction"),
+            "geo_blocked",
+        )
+
     def test_retryable_failures_stay_ordinary(self):
         for message in (
+            # Two sets that failed with this in Dec 2026 were published by the retry.
+            "ERROR: [youtube] NSnnXwo1iFk: Video unavailable. This content isn\u2019t available.",
+            "ERROR: [soundcloud] 123: Unable to download JSON metadata: HTTP Error 503: Service Unavailable",
+            "ERROR: unable to download video data: HTTP Error 404: Not Found",
             "ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser",
             "ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate. Sign in to confirm you're not a bot",
             "ERROR: unable to download video data: HTTP Error 403: Forbidden",

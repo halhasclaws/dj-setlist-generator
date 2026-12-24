@@ -2,10 +2,12 @@
 
 A set whose source YouTube will never serve again (an ended livestream with no
 recording, an age-restricted upload, a video blocked by a copyright claim, a
-private or removed video) used to burn three full workflow retries and then
-fail as "Non-throttle workflow recovery exhausted", which reads like a stuck
-pipeline. Bootstrap now fails such a run once, at once, with a plain reason, and
-discovery skips the source for a while instead of queuing it again.
+private or removed video, a deleted SoundCloud track) used to burn three full
+workflow retries and then fail as "Non-throttle workflow recovery exhausted",
+which reads like a stuck pipeline. Bootstrap now fails such a run once, at once,
+with a plain reason, and discovery skips the source for a while instead of
+queuing it again. The set run is marked failed; the workflow run is not, because
+the worker did its job (SourceUnavailableError, handled in process_set.main).
 
 Only messages that are specific about the cause match. A bot check ("Sign in
 to confirm you're not a bot"), a 403, a timeout or a bare "Video unavailable"
@@ -43,14 +45,21 @@ _RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "the source was removed",
         re.compile(
             r"video has been removed|account associated with this video has been terminated"
-            r"|this video is no longer available",
+            r"|this video is no longer available"
+            # SoundCloud answers 404 for a deleted or private track. Only its own
+            # metadata lookup counts, not a 404 on a media segment.
+            r"|\[soundcloud[^\]]*\][^\n]*unable to download json metadata: http error 404",
             re.I,
         ),
     ),
     (
         "geo_blocked",
         "the source is blocked in the worker's country",
-        re.compile(r"not made this video available in your country|blocked it in your country", re.I),
+        re.compile(
+            r"not made this video available in your country|blocked it in your country"
+            r"|not available from your location due to geo restriction",
+            re.I,
+        ),
     ),
 )
 
@@ -70,3 +79,12 @@ def classify_unavailable_source(error: BaseException | str) -> tuple[str, str] |
 
 
 SOURCE_UNAVAILABLE_STAGE = "source_unavailable"
+
+
+class SourceUnavailableError(RuntimeError):
+    """The source is gone for good and the set run is already marked so."""
+
+    def __init__(self, reason: str, summary: str) -> None:
+        super().__init__(f"Source unavailable: {summary}")
+        self.reason = reason
+        self.summary = summary

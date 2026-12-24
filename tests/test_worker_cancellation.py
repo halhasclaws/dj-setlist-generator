@@ -1,6 +1,7 @@
 """Cancellation regressions with synthetic rows, no provider/database requests."""
 import asyncio
 import os
+import tempfile
 import unittest
 from contextlib import ExitStack
 from types import SimpleNamespace
@@ -102,6 +103,38 @@ class CancellationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('livestream that is offline', kwargs['error_summary'])
         events = [c.kwargs.get('event_type') for c in self.mocks['insert_worker_event'].call_args_list]
         self.assertIn('set_run.source_unavailable', events)
+
+    async def test_unavailable_source_raises_its_own_error(self):
+        self.row.update(status='queued', stage='queued')
+        with patch('worker.jobs.shared_recognition.RecognitionStore'), \
+             patch.object(job, '_claim_workflow_ownership'), \
+             patch.object(job, '_reuse_prepared_audio', return_value=None), \
+             patch('worker.pipeline.recognize.prepare_set_context', side_effect=Exception('ERROR: [youtube] x: Private video')):
+            with self.assertRaises(job.SourceUnavailableError) as raised:
+                await job.bootstrap_phase('run')
+        self.assertEqual(raised.exception.reason, 'private')
+
+    def test_unavailable_source_tells_the_workflow_to_stop_cleanly(self):
+        with tempfile.NamedTemporaryFile('r+') as output, \
+             patch.dict(os.environ, {'GITHUB_OUTPUT': output.name}), patch('builtins.print') as shown:
+            job._report_source_unavailable(job.SourceUnavailableError('removed', 'the source was removed'))
+            self.assertEqual(output.read(), 'source_unavailable=true\n')
+        self.assertIn('the source was removed', shown.call_args.args[0])
+
+    def test_failure_line_names_the_cause_without_leaking_values(self):
+        from yt_dlp.utils import DownloadError
+
+        def describe(error):
+            try:
+                raise error
+            except Exception as caught:
+                return job._describe_failure(caught)
+        shown = describe(DownloadError('ERROR: [youtube] x: HTTP Error 403: Forbidden https://a.test/?sig=SECRET'))
+        self.assertIn('HTTP Error 403: Forbidden', shown)
+        self.assertNotIn('SECRET', shown)
+        self.assertIn('tests/test_worker_cancellation.py:', shown)
+        self.assertNotIn('hunter2', describe(RuntimeError('password hunter2 rejected')))
+        self.assertIn('ValueError(lease_lost)', describe(ValueError('lease_lost')))
 
     async def test_bootstrap_keeps_retrying_ordinary_download_errors(self):
         store = await self._bootstrap_with_download_error("ERROR: [youtube] x: Sign in to confirm you're not a bot")

@@ -71,6 +71,7 @@ set_list.code-workspace
 skills-lock.json
 .agents/skills/neon-postgres/SKILL.md
 
-docs/
+docs/*
+!docs/*.md
 .vercel
 tmp/

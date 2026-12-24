@@ -50,6 +50,7 @@ def connect() -> Iterator[Any]:
 # A dropped or hung connection to Neon used to leave a recognition lane silent
 # until GitHub killed it. Bound the connect step, keep idle sockets probed, and
 # retry only the connect step: a statement is never re-run here.
+# Passed to the driver, not added to the URL, so validate_database_target's URL check is unchanged.
 CONNECT_KWARGS = {
     "connect_timeout": 10,
     "keepalives": 1,

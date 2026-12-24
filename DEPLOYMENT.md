@@ -1,168 +1,177 @@
-# Deployment, Preview validation, and recovery
+# Deployment, Preview and recovery
 
-This is the operational runbook for the `halhasclaws/dj-setlist-generator` repository (the working copy since GitHub disabled `russell-algeo/dj-setlist-generator` on 2026-11-20) and Vercel project `dj-setlist-generator`. Read `AGENTS.md` before changing source or committing. This document is not authorization to deploy, change access, migrate data, or incur charges. Use the current task's authorization and applicable confirmation rules.
+The runbook for deploying, testing and recovering the hosted app: the repository `halhasclaws/dj-setlist-generator` and the Vercel project `dj-setlist-generator`. Read `AGENTS.md` before changing source or committing. What agents may do without asking is under [Deployment authorization](#deployment-authorization); anything else needs approval in the current task.
 
-## How Production deploys (since 2026-12-13)
+GitHub disabled `russell-algeo/dj-setlist-generator`, so `halhasclaws` is the working copy.
 
-Every push to `remote-deployment` that touches the web app deploys Production on its own through `.github/workflows/deploy-web.yml`. The workflow runs on pushes that change `apps/web/**`, `drizzle/**`, the root package/lockfile/workspace files, `.nvmrc` or the workflow itself, and can also be started by hand (`workflow_dispatch`). Since 2026-12-21 it first runs the `shared-recognition-tests` suite as its `tests` job (Russell asked for deploys to depend on tests), and the `deploy` job needs it, so a failing test stops the Production deploy.
+| I want to... | Go to |
+|---|---|
+| Understand what deploys on a push | [How Production deploys](#how-production-deploys) |
+| Put a commit on Preview | [Permanent Preview branch](#permanent-preview-branch) |
+| Look up a branch, database, secret or address | [Environments](#environments) |
+| Test a candidate | [Validate a new Preview candidate](#checklist-validate-a-new-preview-candidate) |
+| Release | [Release to Production](#checklist-release-the-reviewed-source-to-production) |
+| Undo something, or fix a stuck run | [Rollback and incident recovery](#checklist-rollback-and-incident-recovery) |
 
-- Why a workflow: the Vercel project's Git integration is still tied to the disabled `russell-algeo` repository, and Vercel will not Git-connect the `halhasclaws` repository from the project owner's login. From 2026-11-19 to 2026-12-13 nothing deployed on push; every Production deploy was manual.
-- Sign-in: Vercel CLI OIDC (`vercel/authenticate-cli-action`). No Vercel token is stored in GitHub. One Vercel OIDC policy (`setlist-deploy-web`) trusts only issuer `https://token.actions.githubusercontent.com`, audience `https://github.com/halhasclaws`, repository `halhasclaws/dj-setlist-generator`, ref `refs/heads/remote-deployment` and this workflow file, for the `deploy` command on this project only. Russell approved this policy on 2026-12-13. Do not widen it.
-- What it uploads: a `git archive` copy of the pushed commit (no `.git`), deployed from the repository root so Vercel's `apps/web` root directory and the shared `drizzle/` folder are both included. The archive avoids the Hobby block on deploys whose latest commit author is not the project owner.
-- Checking a deploy: the deploy-web run on GitHub Actions prints the commit and deployment URL in its log and run summary. On Vercel these show as source `cli`. First automatic deploy: push of `56619676` on 2026-12-13, run 49156706800, deployment `dpl_CJ15oDKziJvmMYt3TWpep47xRTh9`, READY and aliased to Production with no manual step.
-- Manual deploys are still possible from Hal with the signed-in CLI, but are only needed if the workflow is broken.
+## Deployment authorization
 
-## Git workflow and retained protections
+This is Russell Algeo's personal project and he is its only user (`AGENTS.md`, "Deployment and approvals").
 
-On 2026-11-11 UTC, Russell approved removing the mandatory PR and approving-review requirement. The default-branch ruleset remains active and still blocks force pushes and branch deletion. Authorized direct, non-forced pushes are allowed; PRs and GitHub reviews are optional. Since 2026-12-02, releases follow "Deployment and approvals" at the end of this file: agents may push to `remote-deployment` and let it deploy without asking, then tell Russell what was pushed; force pushes, Production data changes and anything that costs money still need his yes. Since 2026-12-21 the deploy also waits for the test suite (see "How Production deploys").
+- **No approval needed:** agents working for Russell may commit, merge and push to `remote-deployment` and let it deploy. After each push, tell him the repo, branch, commit and a one-line summary.
+- **Ask Russell first** before:
+  - changing or deleting Production data, including migrations on the Production Neon branch;
+  - force-pushing or rewriting history;
+  - anything that costs money;
+  - changing Vercel environment variables, aliases or domains, credentials, or other account or security settings, or posting publicly.
+- Don't pull remote environment values into local files without explicit approval of where they go and the secret-handling risk.
+- Don't use Vercel Cron to run the worker. GitHub Actions owns the scheduler and the long-running jobs.
+- An approval recorded in a note is not standing permission for a later change.
 
-## Permanent Preview branch migration
+## How Production deploys
 
-Russell requested `preview` as the permanent development branch on 2026-11-09. Agents develop and test there, then integrate tested changes into the current main/Production branch, `remote-deployment`, through an authorized non-forced push or an optional PR. Keep `preview` after merges. Do not create a branch named `main` or rename Production as part of this change. The [README workflow](README.md#development-and-release-workflow) is the intended ongoing process.
+```mermaid
+flowchart LR
+  push["Push to remote-deployment"] --> q{"Web app files changed?"}
+  q -->|yes| tests["deploy-web.yml: tests"] -->|pass| dep["Vercel Production"]
+  tests -->|fail| stop["No deploy"]
+  q -->|no| none["No web deploy"]
+  push --> worker["Worker and workflow code: live for the next run, without waiting for tests"]
+```
 
-**Migration baseline, observed 2026-11-09 before cutover:**
+`.github/workflows/deploy-web.yml` runs on pushes that change `apps/web/**`, `drizzle/**`, the root package, lockfile or workspace files, `.nvmrc`, or the workflow itself. Its `deploy` job needs the `shared-recognition-tests` suite to pass. You can also start it by hand (`workflow_dispatch`). A push that changes only root documentation doesn't deploy, but one that changes `apps/web/README.md` does.
 
-- Production/mainline: `remote-deployment` at `57734820de733a76a032846538979b679a4edd02` (PR #30), READY deployment `dpl_93FnGkVUC8DukJ5Tyzjy76umfWEE`.
-- Reviewed repair candidate: open draft [PR #31](https://github.com/russell-algeo/dj-setlist-generator/pull/31), head `be84b9b755b39ed43bae6b3e38cd39c22d21d9e2`; its separate Vercel Preview build `dpl_AVnxwiEqQpw3K5TXsmMwdZMTvuAg` is READY. It is not the stable Preview alias or a Production release.
-- Existing Preview worker ref: `codex/preview-worker-isolation` at `6e522e9c55547334b77a8cf0e681ac5cc3b6ea6f`. The Preview-scoped `GITHUB_WORKFLOW_REF` still names this branch, with no branch-specific override. `APP_ENVIRONMENT=preview` resolves to the development worker target.
-- Stable Preview alias: `dj-setlist-generator-listened-preview.vercel.app`, still on `dpl_HLExpWtjnfwAc8X68QwwrfoS8iJH`, source `76c5e994e7b044e8e0f7b3a4d42f1c9d901df509`. It is a deployment alias, not an automatically advancing branch domain.
-- The remote `preview` ref now exists at the reviewed PR #31 head `be84b9b755b39ed43bae6b3e38cd39c22d21d9e2`; no existing ref was overwritten. At this baseline, routing, trust and stable-alias cutover were pending. Branch creation alone is not migration completion. Recheck the live configuration and release evidence rather than treating these historical deployment IDs as the latest state.
+- **Why a workflow:** Vercel's own Git integration is still tied to the disabled repository, and the project owner's login can't connect the `halhasclaws` one. Without the workflow, nothing deploys on a push.
+- **Sign-in:** Vercel CLI OIDC (`vercel/authenticate-cli-action`), so no Vercel token is stored in GitHub. One policy, `setlist-deploy-web`, trusts only this workflow file on `refs/heads/remote-deployment` of `halhasclaws/dj-setlist-generator` (issuer `https://token.actions.githubusercontent.com`, audience `https://github.com/halhasclaws`), and only to run `deploy` on this project. Russell approved exactly this policy. Don't widen it.
+- **What it uploads:** a `git archive` copy of the commit, from the repository root, so that both `apps/web` and `drizzle/` are included. A copy without `.git` avoids Vercel Hobby's block on deploys whose latest commit author isn't the project owner.
+- **Checking a deploy:** the workflow run prints the commit and deployment URL in its log and summary. On Vercel these deployments show the source `cli`.
+- **By hand:** only needed if the workflow is broken. Use the signed-in CLI on Hal, with the same `git archive` copy.
 
-### Ordered cutover acceptance checklist
+## Permanent Preview branch
 
-- Recheck PR #31, all relevant branch heads, active/queued workflows and development submissions. Preserve concurrent edits and account for in-flight callbacks; an old empty-queue observation is not a lock.
-- Confirm the exact candidate commit and create/update `preview` without force or overwriting existing work. Keep `codex/preview-worker-isolation` available through the transition. Do not merge PR #31 or change Production merely to establish Preview.
-- Obtain the required per-action approval before adding or materially changing persistent Vercel OIDC access. The intended additional rules are Preview-only, issuer `https://token.actions.githubusercontent.com`, audience `https://github.com/russell-algeo`, repository `russell-algeo/dj-setlist-generator`, branch `preview`, and only workflow names `process-set`, `discover-artist`, and `scheduler`. Preserve existing protection and old rules while jobs drain; do not wildcard the branch, repository, workflow or environment.
-- With the applicable deployment/configuration approval, set only Preview `GITHUB_WORKFLOW_REF=preview`. Keep the development database, callback secret, OAuth clients/redirects and stable origin unchanged. The new workflow ref must include PR #31's `dispatch_generation` input before the updated dispatcher sends it.
-- Build the exact `preview` commit with Preview configuration after the ref change. Environment edits do not alter old immutable deployments. Verify READY state, source SHA and development routing before assigning the stable Preview alias to that deployment.
-- Run the approved bounded callback/cancellation test through the stable application. Verify the worker `headSha` matches the web deployment, the target is development, callbacks succeed, cancelled work does not publish, and queue/final state reconcile. No additional Spotify playlist creation is included without its own specific approval.
-- Record the verified branch, ref, trust, alias and test evidence in the release record and the existing Vault note. Only then mark migration complete. Remove obsolete branch/trust entries only with their own applicable authorization and after no deployment or job depends on them.
+`preview` is the permanent development branch. Work is tested there, then goes to `remote-deployment` with an authorized normal push or an optional pull request. Keep `preview` after merges, and don't create a branch named `main` or rename Production. The everyday steps are in the [README](README.md#development-and-release-workflow).
 
-The new trust permits the named GitHub workflows on `preview` to pass protected Preview access checks; the application still requires its internal development secret. It must not grant access to Production or replace the application's authentication. Keep the old verified ref/alias available for a controlled rollback until the transition is proven.
+A push to `preview` runs tests but builds no Preview. Deploy the exact commit, then point both Preview addresses at it:
 
-## Historical release state and evidence
+```bash
+site=$(mktemp -d) && git archive <preview-sha> | tar -x -C "$site" && cd "$site"
+export VERCEL_ORG_ID=team_7WP1WzvXd2jc0u8BVL9wfuOA VERCEL_PROJECT_ID=prj_kcX4JDQLVjc2yRbdmc43GTveMo11
+url=$(vercel deploy --yes --scope "$VERCEL_ORG_ID" --meta commit=<preview-sha>)   # no --prod
+vercel alias set "$url" dj-setlist-generator-git-preview-russell-algeos-projects.vercel.app --scope "$VERCEL_ORG_ID"
+vercel alias set "$url" dj-setlist-generator-preview.vercel.app --scope "$VERCEL_ORG_ID"
+```
 
-The following dated material predates the current state above. Keep its exact source/test attribution; statements that the PR #30 worker patch was not yet in Production describe that earlier checkpoint, not the current release. The cutover checklist is a reusable acceptance procedure; dated execution results belong in the release evidence and the existing project Vault note.
+Delete the temporary folder afterwards.
 
-Branch heads and Vercel aliases were rechecked on **2026-11-08 UTC**. Tests below were performed on **2026-11-07 UTC**. Recheck live state before another release; these identifiers are a recovery reference, not a moving "latest" pointer.
+- The addresses are aliases and don't follow the branch by themselves. Check the live configuration rather than trusting a deployment ID written down earlier.
+- Preview is behind Vercel Authentication, so plain `curl` gets a 302. Use `vercel curl <path> --deployment <url> --scope <team>`.
+- After a release, bring `remote-deployment` back into `preview`: fast-forward when possible, otherwise a reviewed normal merge.
 
-| Environment | Source | Vercel deployment | Result |
-| --- | --- | --- | --- |
-| Production | `remote-deployment`, `faaedec434c0854fda7fa0f5dfb4a1cb67efecae` | `dpl_A9rsRehPLkzvk8kRuMX65YTwFuvq` | READY; reviewed PR #28, matching fixes, manual listened markers and database-specific archive caches already released |
-| Preview | `codex/preview-worker-isolation`, `76c5e994e7b044e8e0f7b3a4d42f1c9d901df509` | `dpl_HLExpWtjnfwAc8X68QwwrfoS8iJH` | READY; development worker safeguards and protected callbacks verified |
+### Moving Preview to another branch or origin
 
-- [Production](https://dj-setlist-generator.vercel.app)
-- [Stable Preview](https://dj-setlist-generator-listened-preview.vercel.app)
-- [Completed Preview workflow](https://github.com/russell-algeo/dj-setlist-generator/actions/runs/42421827559)
-- [Preview submission](https://dj-setlist-generator-listened-preview.vercel.app/submissions/854fa1d8-c8f9-4226-8cf1-69cdae2a029d)
-- [Published Preview result](https://dj-setlist-generator-listened-preview.vercel.app/sets/never-be-like-you-feat-kai-28202150)
+Follow this order if Preview's branch, repository, address or trust rules ever change:
 
-**The Preview worker patch is not released to Production.** Its implementation is on the Preview branch above. A copy of this runbook on the production branch describes that candidate; it does not imply that `worker/isolation.py`, the new callback helper, or workflow guards are present in the production source yet.
+1. **Look first.** Check branch heads, active and queued workflows and development submissions. Keep concurrent edits and allow for callbacks still in flight; a queue that was empty earlier isn't a lock.
+2. **Create or update the branch** at the exact commit, without force and without overwriting work. Keep the old branch until the move is done. Don't change Production just to set up Preview.
+3. **Update the Vercel trust rules,** after getting approval for each change. Rules are Preview-only and name the exact issuer, audience, repository, branch and workflow (`process-set`, `discover-artist`, `scheduler`), with no wildcards. Keep the old rules and protection while jobs drain.
+4. **Set Preview's `GITHUB_WORKFLOW_REF`,** with the applicable approval. Leave the development database, callback secret, OAuth clients and address alone unless the address is what moves. The new branch's workflows must accept every input the dispatcher sends, such as `dispatch_generation`, before the new dispatcher goes live.
+5. **If the address moves,** set exactly the same value in all of these, and never accept two addresses to hide a mismatch:
+   - Vercel Preview `APP_BASE_URL` and `NEXTAUTH_URL`;
+   - the GitHub secret `DEVELOPMENT_APP_BASE_URL`;
+   - every `WORKER_EXPECTED_PREVIEW_ORIGIN` in `.github/workflows/`;
+   - `tests/test_worker_callbacks.py` and `tests/test_spotify_playlist_creator.py`.
 
-| Verification | Observed result and limit |
-| --- | --- |
-| Worker tests at `76c5e99` | 104 Python tests passed, including 12 callback and 7 database-isolation tests; actionlint 1.7.12 passed for all three workflows with external shellcheck/pyflakes disabled; diff check passed |
-| Released PR #28 | 103 web tests, 85 Python tests, TypeScript, production build and lint passed (four existing lint warnings); these are prior release results, not a new web-suite run on every later SHA |
-| Preview process-set E2E | Normal app intake, anonymous SoundCloud download, bootstrap, one recognition slot, publish and finalize succeeded at the exact Preview SHA; final protected callback HTTP 200 |
-| Recognition quality | 235-second source, 15 segment results, 9 recognized, 6 Shazam rate-limit failures; one expected Flume track published. Pipeline success is not 100% segment recognition |
-| Persistence and browser | Development submission/run completed, one archive entry persisted, result survived reload, queue drained to zero; playlist creation was false; Production cookie preparation/persistence skipped |
-| Google authentication | Real Preview sign-in, repeated sign-in and authenticated reload passed |
-| Spotify authentication | User completed existing-account login; returned Preview session displayed Connected before and after reload. Read-only counts verified one Spotify account with refresh token, one active encrypted connection and an active session joined to it; no token values read |
-| Not yet live-tested for the worker patch | Artist discovery, manual development scheduler, forced failure/cancellation finalization, long-running token renewal, anonymous YouTube processing, multiple simultaneous sets/slots, Spotify playlist writes, production worker execution, and rollback drill |
+   Add the new `/api/auth/callback/google` and `/api/auth/callback/spotify` redirects to the existing clients first.
+6. **Build the exact commit after the settings change,** because existing deployments keep their old settings. Check that it is READY, its commit and its development routing, and only then assign the Preview alias.
+7. **Run an approved, bounded callback and cancellation test.** The worker's `headSha` must match the web deployment, the target must be development, callbacks must succeed, cancelled work must not publish, and the queue must reconcile. Creating a Spotify playlist needs its own approval.
+8. **Record the result in the vault note.** Remove the old branch or trust rules only with approval, and once nothing depends on them. Keep the old verified setup available for rollback until then.
 
-### Worker promotion checks (2026-11-08)
+Preview trust lets the named workflows through Vercel's protection. The app still checks its own development secret. The trust must never reach Production or replace the app's authentication.
 
-Candidate `b6e1070` was tested against production source `93c9c3e` (the documentation-only PR #29 merge). The worker source has not yet been released. Local checks passed: 109 Python tests, 110 web tests, TypeScript, actionlint (external shellcheck/pyflakes disabled), and lint with the same four existing warnings. The candidate Vercel build is READY (`dpl_24qwo4yumTV3SSnKH6MsXo3PhrCy`).
+If a change alters workflow concurrency groups, the new groups don't cancel workflows started under the old ones. Drain affected runs before merging, and don't redispatch an existing run during the change.
 
-Three bounded development workflows ran at that exact candidate SHA using the existing protected Preview callback and unchanged web application code:
+## Environments
 
-- Scheduler [42489963821](https://github.com/russell-algeo/dj-setlist-generator/actions/runs/42489963821): success, callback HTTP 200, initially empty queue.
-- Discovery failure [42489991475](https://github.com/russell-algeo/dj-setlist-generator/actions/runs/42489991475): intentionally invalid test submission (missing artist name), expected workflow failure, finalizer HTTP 200, persisted failed submission. No provider search or media run was triggered.
-- Cancellation [42489993425](https://github.com/russell-algeo/dj-setlist-generator/actions/runs/42489993425): cancelled during bootstrap setup; finalizer succeeded, isolated submission/run persisted cancelled, no published set and no retry. The development queue returned to zero active submissions/runs.
+Vercel runs the web app, GitHub Actions runs media work, and Neon stores application, sign-in and operations data. Production and Preview share one repository and one Actions account, but have separate database branches and callback secrets.
 
-Successful discovery orchestration, empty results, provider failure, deduplication, recovery ordering, retry limits and superseded finalization are covered by local tests with external providers/database calls stubbed. A fresh live successful artist search, stale-lease recovery with real concurrent jobs, cancellation during recognition/publish, long-running token renewal, multi-slot processing and production execution of the candidate remain unverified. The earlier live process-set success remains evidence for `76c5e99`, not a claim that every later source SHA was media-tested.
-
-Rollout constraint: no schema, secret, callback payload or production endpoint changes are proposed. Existing jobs keep their checked-out source. The new concurrency-group format will not cancel older-format workflows, so drain affected runs before merging and never redispatch an existing run during the transition. Recheck both active/queued Actions and application queue state immediately before merge; an earlier empty-queue observation is not a release lock. Independent PR review was required for this historical rollout; use the current Git workflow and separate release approvals above for new changes. This section supersedes only the corresponding scheduler/failure/cancellation gaps in the historical table above.
-
-Local sanitized evidence on Hal is in `/Users/hal/Documents/Codex/2026-11-06/task-3/live-check/`: `preview-worker-completion.json`, `preview-e2e-github-result.json`, `preview-e2e-current.json`, `preview-e2e-callback-log.txt`, `preview-media-completed.png`, `preview-spotify-completion.json`, and `preview-spotify-connected.png`. These are local audit artifacts, not files expected in a fresh clone. Do not commit credentials, browser sessions, downloaded media, or raw diagnostic logs.
-
-## Architecture and target environment map
-
-Vercel runs the Next.js control plane; GitHub Actions runs media work; Neon stores application, authentication and operation state. Production and Preview share one repository and existing Actions dispatch control. They have separate database branches and callback credentials.
-
-| Component | Production | Preview / development |
+| | Production | Preview / development |
 | --- | --- | --- |
-| Web and dispatched worker ref | `remote-deployment` | `preview`; see the migration baseline above for the previous worker ref |
-| `APP_BASE_URL` | `https://dj-setlist-generator.vercel.app` | `https://dj-setlist-generator-listened-preview.vercel.app` |
-| App dispatch target | `APP_ENVIRONMENT=production` | Current `APP_ENVIRONMENT=preview` resolves to `deployment_target=development` |
-| Neon project/database | `late-haze-65748644` / `neondb` | Same project/database name, independent branch |
+| Address (`APP_BASE_URL`) | https://dj-setlist-generator.vercel.app | https://dj-setlist-generator-git-preview-russell-algeos-projects.vercel.app; a second alias, `https://dj-setlist-generator-preview.vercel.app`, is moved separately and can be on another deployment. Callbacks accept only the `git-preview` address |
+| Web and worker branch | `remote-deployment` | `preview` |
+| `APP_ENVIRONMENT` | `production` | `preview`, which selects `deployment_target=development` |
+| Neon project / database | `late-haze-65748644` / `neondb` | the same names, on an independent branch |
 | Neon branch | `production`, `br-blue-field-a412pexb` | `development`, `br-flat-cake-a4nsqzd6` |
 | Direct endpoint | `ep-rough-dust-a4q90lxc.us-east-1.aws.neon.tech` | `ep-autumn-bar-a4f9xp8v.us-east-1.aws.neon.tech` |
 | Roles (app / worker / migrations) | `set_list_app` / `set_list_worker` / `set_list_migrator` | `set_list_dev_app` / `set_list_dev_worker` / `set_list_dev_migrator` |
-| GitHub database and URL secrets | `PRODUCTION_DATABASE_URL_*`, `PRODUCTION_APP_BASE_URL` | `DEVELOPMENT_DATABASE_URL_*`, `DEVELOPMENT_APP_BASE_URL` |
-| GitHub callback secret | `INTERNAL_WORKER_SHARED_SECRET` | `DEVELOPMENT_INTERNAL_WORKER_SHARED_SECRET` |
-| Vercel callback variable | `INTERNAL_WORKER_SHARED_SECRET` in Production | Same variable name in Preview, different development value |
-| OAuth clients / metadata providers | Existing Google and Spotify clients; Spotify/Discogs provider credentials | Shared clients/providers, separate callback URLs and development auth records |
-| Scheduler | Default-branch cron hourly at :17, production target; GitHub fires it only every few hours, accepted as a backstop (README, Scheduler timing) | No unattended Preview cron; manual development check only |
+| GitHub secrets: database and address | `PRODUCTION_DATABASE_URL_*`, `PRODUCTION_APP_BASE_URL` | `DEVELOPMENT_DATABASE_URL_*`, `DEVELOPMENT_APP_BASE_URL` |
+| GitHub secret: callbacks | `INTERNAL_WORKER_SHARED_SECRET` | `DEVELOPMENT_INTERNAL_WORKER_SHARED_SECRET` |
+| Vercel variable: callbacks | `INTERNAL_WORKER_SHARED_SECRET` | the same name, with a different value |
+| Sign-in and metadata providers | Google and Spotify clients; Spotify and Discogs keys | the same clients and keys, with separate callback URLs and sign-in records |
+| Scheduler | hourly at :17, which GitHub runs only every few hours ([why that's fine](docs/recognition.md#scheduler)) | by hand only: `gh workflow run scheduler.yml -R halhasclaws/dj-setlist-generator --ref preview -f deployment_target=development` |
 
-`*_DATABASE_URL_*` above denotes the existing `POOLED`, `DIRECT`, and `MIGRATIONS` names. Vercel uses `DATABASE_URL`, `DATABASE_URL_DIRECT`, and `DATABASE_URL_MIGRATIONS` in each target environment. The web app uses the app role; Actions runtime uses only the direct worker role; migration credentials are for explicitly planned maintenance. Pooled endpoints append `-pooler` to the endpoint name. The development worker guard intentionally accepts the direct host only.
+**Database access**
 
-**Worker connections (`worker/db.py`).** Each store call opens its own short autocommit connection. The connect step is bounded (`connect_timeout` 10 s) and idle sockets are probed with TCP keepalives (30 s idle, 10 s interval, 3 probes), so a dropped or hung Neon connection fails within about a minute instead of leaving a recognition lane silent until the job times out. Only the connect step is retried (3 attempts, 2 s then 4 s apart); a statement is never re-run, because a lost reply can hide a committed write. The parameters are passed to the driver, not added to the URL, so the development guard's URL check is unchanged. When a store transaction fails, the lane logs `shared_storage_error: <class> sqlstate=<code>`, and a failed process-set phase exits with `Worker phase failed: <class>(<code>)`. Neither prints driver messages, which can carry SQL values or URLs.
+- `*_DATABASE_URL_*` stands for the `POOLED`, `DIRECT` and `MIGRATIONS` secrets. In Vercel they are `DATABASE_URL`, `DATABASE_URL_DIRECT` and `DATABASE_URL_MIGRATIONS`. Pooled endpoints add `-pooler` to the endpoint name.
+- The web app uses the app role and GitHub Actions the direct worker role. Migration credentials are only for planned maintenance. The development guard accepts only the direct host.
+- Production was branched from development but is independent. Never copy, merge, reset or replace Production data as part of a code release.
+- How the worker connects: [docs/recognition.md](docs/recognition.md#database-connections-and-data-transfer).
 
-The branch names were changed without moving live data. Development is the historical root and production its independently writable child; neither branch name nor lineage is permission to reset/copy data. Do not merge, reset, or replace Neon production as part of a source-code release. The former separate temporary Preview project was retired. Local web development currently uses real isolated Neon development credentials; PGlite was evaluated but is not integrated.
+**The retired Preview address.** On `remote-deployment`, the `process-set`, `discover-artist` and `scheduler` workflows and two test files still name `https://dj-setlist-generator-listened-preview.vercel.app` as the expected Preview origin, so development-target runs work only from `preview`. When merging either way, keep the `git-preview` origin on `preview`. The old site's Google and Spotify callbacks were removed on purpose: don't use it or restore them.
 
-### Runtime and local setup
+### Runtimes and local setup
 
-- Vercel root: **`apps/web`**, Next.js; repository package manager: **pnpm 10.8.0**.
-- `.nvmrc`: **24.15.0**; root and web `package.json` engines: **24.x**.
-- Vercel project Node setting: **24.x** (changed from the old 20.x default on 2026-12-17, approved by Russell, so it matches the engines pin; engines already made builds run 24.x). Inspect a build log if the effective runtime matters. See [Vercel Node version precedence](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
-- Media workflows use **Python 3.11** and install their phase-specific requirements. Deno/FFmpeg are prepared by the workflow.
-- From the repository root, use the pinned runtime, `pnpm install --frozen-lockfile`, then `pnpm --filter web dev`. Use an ignored private local environment file containing development-only credentials; do not copy Production values into it. Confirm the resolved database target before writes.
-- Production deploys run automatically from `deploy-web.yml` (see "How Production deploys" above). When a manual CLI deployment/linking is needed, verify the existing project/team first. Root `deploy:*` wrappers currently invoke Vercel from the repository root; do not use them as a shortcut. Do not copy another checkout's `.vercel` metadata or authorize a new CLI identity merely because the browser is already signed in.
-
-Current `/sets`, `/artists`, and archive pages are rendered from normalized Neon rows and database-scoped caches. Local `output/` JSON/HTML is a separate CLI artifact, not automatically deployed. The old `archive:stage` package script is absent; do not follow the former static-HTML staging instructions. Imports/backfills are separately scoped data mutations and must include the relevant materialized-view/cache refresh.
+- Web: Next.js, Vercel root `apps/web`, Node 24.x (`.nvmrc` pins 24.15.0; so do the Vercel project and `package.json`, as 24.x), pnpm 10.8.0. If the Node version matters, check the build log ([precedence](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)).
+- Worker: Python 3.11 with a requirements file per phase. The workflows install Deno and FFmpeg.
+- Local web app: `pnpm install --frozen-lockfile`, then `pnpm --filter web dev`, with an ignored environment file that holds development credentials only. It uses the real development database, so confirm the target before writing. PGlite is only for the test scripts.
+- **Linking the CLI by hand:** verify the project and team first. Don't use the root `deploy:*` scripts, copy another checkout's `.vercel` folder, or authorize a new CLI identity just because the browser is signed in.
+- `/sets`, `/artists` and archive pages come from Neon and its caches. Local `output/` files never deploy, and there is no `archive:stage` script. Imports and backfills are separate data changes and must refresh the affected materialized views and caches.
 
 ## Submission and callback flow
 
-1. An authenticated user submits through Preview UI or `POST /api/jobs`. A single hand-picked source uses `mode=curated_artist`, `artistName`, and `sourceUrls`; default `createPlaylist=false` avoids Spotify writes.
-2. The app writes ownership, submission and set-run state to its Neon branch, then dispatches the existing workflow on `GITHUB_WORKFLOW_REF`. `APP_ENVIRONMENT` takes precedence over `VERCEL_ENV`; only `production` selects production secrets. Never leave Preview's ref unset: code falls back to `remote-deployment`.
-3. GitHub checks out the dispatched commit and selects target-specific database, app URL and callback secret. A branch can move after the web build, so compare Vercel's source SHA with every workflow `headSha`; stop for drift rather than assuming matching branch names prove matching code.
-4. Bootstrap checks routing, downloads public audio and creates recognition leases. Artifacts pass audio to recognition slots (one-day retention). Recognition persists segment results; publication enriches and sends the payload to the app.
-5. Preview callbacks send both `x-internal-secret` and a newly minted `x-vercel-trusted-oidc-idp-token`. Vercel validates OIDC trust; the app validates its separate development secret. Publishing, revalidation, dispatch and finalization must all target the same Preview origin. Redirects are refused.
-6. The app persists the archive result, refreshes the archive, and reconciles submission/run state. Inspect `/submissions/<id>`, then `/sets/<slug>` and reload. Workflow success alone is insufficient.
+1. **Submit.** A signed-in user submits in the app or with `POST /api/jobs`. For one hand-picked source use `mode=curated_artist`, `artistName` and `sourceUrls`. `createPlaylist` defaults to false, which avoids Spotify writes.
+2. **Dispatch.** The app records the submission in its Neon branch and starts the workflow on `GITHUB_WORKFLOW_REF`. `APP_ENVIRONMENT` takes precedence over `VERCEL_ENV`, and only `production` selects Production secrets. **Never leave Preview's ref unset:** the code falls back to `remote-deployment`.
+3. **Select secrets.** GitHub checks out the commit and picks the target's database, address and callback secret. A branch can move after the web build, so compare Vercel's commit with each workflow's `headSha` and stop if they differ.
+4. **Process.** Bootstrap checks routing, downloads the audio and creates leases. Audio reaches the recognition jobs as an artifact kept for one day. Publishing adds links and sends the result to the app.
+5. **Call back.** Preview callbacks send `x-internal-secret` and a freshly made `x-vercel-trusted-oidc-idp-token`. Vercel checks the token and the app checks the secret. All callbacks must go to the same Preview address, and redirects are refused.
+6. **Verify.** The app saves the set and refreshes the archive. Check `/submissions/<id>`, then `/sets/<slug>`, and reload. A successful workflow alone isn't proof.
 
-Direct `process-set.yml`/`discover-artist.yml` dispatch is not user intake: their IDs must already exist in the correct app database. Do not rerun historical development-target jobs from before the split; they originally used live data, but development secrets now point elsewhere. GitHub reruns preserve the original SHA/ref, not necessarily the historical external configuration ([GitHub rerun behavior](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs?tool=cli)). Recover through the correct app and reconcile the exact run IDs.
+Don't start `process-set.yml` or `discover-artist.yml` by hand to submit work, because their IDs must already exist in the right database. Don't rerun development-target jobs from before the database split: they used live data then, and the development secrets now point elsewhere. A GitHub rerun keeps the original commit but not the original configuration ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs?tool=cli)). Recover through the right app, using the exact run IDs.
 
-### Guards and shared trust
+A successful pipeline doesn't mean every segment was recognized. Record provider failures, such as Shazam rate limits, separately from the run's state.
 
-The Preview patch checks the exact development worker host, role, `neondb`, port and SSL settings, rejects connection overrides and production/migrator fallbacks, and checks the exact Preview callback origin before media work. Missing development callback credentials never select the production callback secret. `process-set` concurrency includes branch, deployment target and run UUID; discovery and scheduler do not gain such a group from this patch.
+### Guards against using the wrong environment
 
-Development skips Production YouTube-cookie preparation and persistence. The persistence script also requires `WORKER_DEPLOYMENT_TARGET=production`. Do not import Production cookies to work around anonymous-provider rejection.
+- Before media work, the worker checks the exact development host, role, database, port and SSL settings, and the Preview callback address. It rejects connection overrides and any fallback to Production or migration credentials.
+- Missing development callback credentials never fall back to the Production secret.
+- `process-set` concurrency is per branch, target and run. `scheduler` has one group per target on `remote-deployment`. `discover-artist` has none, so two dispatches for one submission can overlap.
+- **Development never saves YouTube cookies.** It uses them in one case only: `process-set` bootstrap on `refs/heads/preview` with the development target. A challenge, invalidation or throttle there can affect Production too. Don't extend this to other branches or to discovery, and don't copy Production cookies elsewhere to get around a rejected download. The script that saves cookies also requires `WORKER_DEPLOYMENT_TARGET=production`.
 
-This is an accidental-misrouting defense, **not isolation from hostile workflow code**. Repository-scoped Production secrets remain available to trusted development code; shared Actions access can cancel production runs. Provider credentials, OAuth client revocation, quotas, runner/storage allowances and possible provider/IP throttling are shared. Keep the Free-only constraint, bounded work and short retention; verify current allowances before tests. Do not add paid services, bigger runners or overage.
+**These guards prevent accidents. They don't isolate hostile code.** Trusted development code can still reach repository-wide Production secrets, and shared Actions access can cancel Production runs. Provider credentials, OAuth revocation, quotas, runner and storage allowances, and throttling by provider or IP address are shared. Keep to the free plans, bounded work and short retention; check current allowances before tests; and don't add paid services, bigger runners or overage.
 
-### Existing protected Preview configuration
+### Vercel trust rules for Preview
 
-These three rules are already saved. Inspect and preserve them; do not add duplicates:
+Three rules are already saved. Keep them and don't add duplicates:
 
-| Claim / destination | Value |
+| Claim | Value |
 | --- | --- |
 | Provider / issuer | GitHub Actions / `https://token.actions.githubusercontent.com` |
-| Audience | `https://github.com/russell-algeo` |
-| Repository | `russell-algeo/dj-setlist-generator` |
-| Branch | `codex/preview-worker-isolation` |
-| Workflow names (three separate rules) | `process-set`, `discover-artist`, `scheduler` — YAML `name`, not filenames |
+| Audience | `https://github.com/halhasclaws` |
+| Repository | `halhasclaws/dj-setlist-generator` |
+| Ref | `refs/heads/preview` |
+| Workflow (one rule each) | `process-set`, `discover-artist`, `scheduler`: the YAML `name`, not the filename |
 | Vercel environment | Preview only |
 
-Keep the existing project self-access rule and Vercel Authentication. Workflows default to `contents: read`. Only callback jobs (`publish`, `finalize`, `discover`, and `scheduler`) receive job-scoped `id-token: write`; bootstrap and recognition cannot mint OIDC tokens. Production callback jobs retain that job capability because permissions are static, but mint no token: their OIDC audience is empty and existing shared-secret authentication remains unchanged. No additional Vercel trust or provider grant is created by promoting this source. A new worker branch needs an explicitly scoped trust update before its callbacks will work; changing the web/ref alone is insufficient. New credentials/trust changes require their own applicable authorization.
-
-The existing Google and Spotify clients have the exact stable-Preview destinations `/api/auth/callback/google` and `/api/auth/callback/spotify`. Both real sign-in flows and reload persistence passed. Do not create replacement clients or repeat redirect writes. Browser Vercel access, provider login and app login are separate sessions; an authenticated CLI/service callback does not prove an authenticated user flow. Preserve deployment protection and use existing authorized access; involve the user when provider login/consent is needed. Playlist creation remains a real external write and was not part of the completed test.
+- Vercel requires every claim in a rule to match. The dashboard's GitHub provider can't pick `halhasclaws`, so the rules are set through the API (`PATCH /v9/projects/{id}`, `trustedSources`).
+- Also keep the project's self-access rule and Vercel Authentication.
+- Workflows default to `contents: read`. Only the callback jobs (`publish`, `finalize`, `discover`, `scheduler`) can request OIDC tokens; bootstrap and recognition can't. In Production those jobs have the permission but make no token, because the audience is empty and the shared secret is used.
+- A new worker branch needs its own trust rule before its callbacks work. New credentials or trust need approval.
+- The Google and Spotify clients already have the Preview redirects `/api/auth/callback/google` and `/api/auth/callback/spotify`. Don't create replacement clients or add the redirects again.
+- Vercel access, provider sign-in and app sign-in are three separate sessions. A working service callback doesn't prove that a user can sign in. Involve Russell when a provider asks for sign-in or consent.
 
 ## Checklist: validate a new Preview candidate
 
-- [ ] Record branch, exact commit/tree, diff, current production/Preview deployment IDs, environment mapping, database migration state and pending/active run IDs. Keep secret values out of the record. Freeze the candidate while testing.
-- [ ] Review database/callback origin guards, secret selection, cookie conditions, concurrency and workflow permissions. Check current Free-plan/capacity constraints. Plan any schema changes separately and maintain backward compatibility with running workers.
-- [ ] Run relevant local checks from the root in the configured environment:
+- [ ] **Record the baseline:** branch, commit, diff, current deployment IDs, environment map, migration state, and pending and active run IDs, without secret values. Freeze the candidate while testing.
+- [ ] **Review the risky parts:** database and callback guards, secret selection, cookie conditions, concurrency and workflow permissions. Check free-plan limits. Plan schema changes separately and keep them compatible with running workers.
+- [ ] **Run the local checks,** building with development credentials only:
 
   ```bash
   python3 -m unittest discover -s tests
@@ -174,65 +183,55 @@ The existing Google and Spotify clients have the exact stable-Preview destinatio
   git diff --check
   ```
 
-  Use the project's Python environment and requirements. Record actual results, versions and omitted checks; do not relabel the earlier actionlint run as including shellcheck/pyflakes. Build with development credentials only. Documentation-only edits need link/command/diff checks, not another media job.
-- [ ] Within the approved deployment scope, build the exact branch with **Preview** configuration. Environment edits affect a new deployment, not an existing immutable one. Confirm READY/source SHA, then assign only the stable Preview alias. Preserve Production.
-- [ ] Check Preview's database/role, `APP_BASE_URL`, `APP_ENVIRONMENT`, explicit `GITHUB_WORKFLOW_REF`, callback secret presence and exact trust. Verify access through Vercel protection, app Google/Spotify sign-in, and authenticated reload without printing tokens.
-- [ ] Ensure the development queue is understood and empty for a one-job test. Submit one short anonymous public URL through normal app intake with playlist creation false and notifications off. Record submission/run IDs and duration. Capacity defaults are not a one-job guarantee: the web default is 10 active runs and slot selection is automatic. The completed 235-second test naturally selected one slot; verify actual slot/counts and use reviewed development-only limits if another source would exceed the intended budget.
-- [ ] Confirm workflow `headSha` equals the frozen candidate, development routing, preflight success and skipped Production cookie steps. Follow bootstrap, recognition, publish, revalidation and finalize. Capture provider failures separately from pipeline state.
-- [ ] Verify the resulting development rows, completed submission/run, final callback status, archive page and reload; ensure the queue drained. Record any external side effects and remove only explicitly disposable fixtures when cleanup is approved.
-- [ ] Before releasing changes to those paths, add bounded discovery, development scheduler and controlled failure/cancellation tests. Exercise long-running renewal or multi-slot behavior when the change depends on it. These remain unverified by the initial process-set test; obtain an explicit risk decision if any required scenario is deferred.
+  On `remote-deployment`, `bash scripts/check.sh` runs the suite CI requires. `preview` doesn't have it; follow its `.github/workflows/shared-recognition-tests.yml` there. Use the project's Python environment. Record results, versions and anything skipped, including whether actionlint ran with shellcheck and pyflakes. Documentation-only edits need link, command and diff checks, not a media job.
+- [ ] **Build the exact commit with Preview settings,** within the approved scope. Confirm READY and the commit, then assign only the Preview alias.
+- [ ] **Check Preview's configuration:** database and role, `APP_BASE_URL`, `APP_ENVIRONMENT`, `GITHUB_WORKFLOW_REF`, callback secret and trust rules. Check access through Vercel protection, Google and Spotify sign-in, and a signed-in reload, without printing tokens.
+- [ ] **Submit one short public link** through the app, with playlists and notifications off. First make sure the development queue is empty and understood. Record the IDs and duration. The defaults don't guarantee a one-job test: 10 runs can be active and lanes are chosen automatically (a 4-minute source gets one). Check the actual counts, and use reviewed development-only limits if a source would exceed the plan.
+- [ ] **Follow the run** through bootstrap, recognition, publish, cache refresh and finalize. Its `headSha` must equal the candidate, routing must be development, and saving cookies must be skipped (preparing them does run on `preview`). Note provider failures separately.
+- [ ] **Verify the result:** development rows, completed submission and run, final callback, the archive page after a reload, and an empty queue. Record side effects, and remove only test data that was explicitly disposable, once cleanup is approved.
+- [ ] **Test the paths a simple run doesn't cover** before releasing changes to them: discovery, the development scheduler, failure and cancellation, and long or multi-lane runs. If one is put off, get an explicit decision on the risk.
 
 ## Checklist: release the reviewed source to Production
 
-This promotes **source code and its compatible configuration**, not development data. Do not assign the Production alias directly to a development-backed build. Vercel's supported Preview-to-Production promotion rebuilds with Production variables; merely assigning an alias is not that operation ([Vercel promotion behavior](https://vercel.com/docs/deployments/promoting-a-deployment)). Prefer the repository's reviewed integration path below.
+A release moves **source code and its compatible configuration**, never development data. Don't point the Production alias at a development-backed build. Vercel's real promotion rebuilds with Production settings, and assigning an alias doesn't ([Vercel docs](https://vercel.com/docs/deployments/promoting-a-deployment)). Prefer the push below.
 
-- [ ] Recheck live heads, rules and release authorization. `remote-deployment` permits authorized non-forced pushes without a mandatory PR or approving GitHub review; force-push and deletion protections remain. Review the final candidate, obtain the applicable release approval and resolve required checks. Do not bypass protections or treat removal of the PR gate as deployment approval.
-- [ ] Rebase/merge against the current integration head and validate the resulting tree. If conflicts or source changes alter the tested candidate, rerun affected checks and Preview tests. Record the final merge SHA/tree and rollback baseline.
-- [ ] Inventory active Production and development jobs. Agree a release window and compatibility plan. Do not rotate credentials/change DB or callback routing beneath active jobs. If the change requires stopping dispatch, use a reviewed reversible intake/dispatch pause; do not disable the shared workflows globally as a Preview-only measure.
-- [ ] Review release triggers before merging: a merge can immediately build the Production web app, new workflow dispatches use the updated branch, and scheduled Actions execute the default-branch scheduler. These do not change atomically. Drain affected work or provide an explicit compatible rollout; do not merge first and investigate the gap later.
-- [ ] Verify existing Production `APP_ENVIRONMENT=production`, app origin, production database roles and `GITHUB_WORKFLOW_REF=remote-deployment`. Keep its callback credential, endpoints, OAuth destinations and data unchanged for this worker patch. Stage any separately authorized migration against the correct branch/role with recovery evidence; never copy/reset Neon development into Production.
-- [ ] Integrate the reviewed and tested source with a normal, non-forced push or an optional PR within the approved release window. Let the `deploy-web` workflow build that source with Production configuration; inspect the resulting READY deployment and Production alias. Do not deploy twice if the push-triggered build already succeeded. A controlled manual release must still use the reviewed source and Production environment.
-- [ ] Verify deployment SHA/tree, app environment/database routing, existing archive/search/sign-in, manual listened mark/remove/reload and error logs. Run one approved bounded normal Production submission when worker behavior changed, check its workflow head/production target and all callbacks, then observe the scheduled production path. A read-only smoke check alone does not validate media work.
-- [ ] Record results, remaining limitations, current source/deployment IDs and recovery owner in the release record/Vault. Resume any paused intake only after routing and callbacks are confirmed. Retain Preview separately; do not delete its branch or trust just because source was merged.
+- [ ] **Recheck** branch heads, rules and authorization. Get Russell's yes for anything on the ask-first list, and resolve required checks. Nothing on GitHub blocks a force push or a branch deletion, so do neither.
+- [ ] **Merge or rebase onto the current head and test the result.** If that changes the tested code, repeat the affected checks. Record the final commit and the rollback baseline.
+- [ ] **List active Production and development jobs,** and agree a release window. Don't rotate credentials or change database or callback routing under running jobs. If dispatch must stop, use a reviewed, reversible pause; don't disable the shared workflows for everyone.
+- [ ] **Plan for parts going live at different times.** A merge can build the web app at once, new runs use the updated branch, and scheduled jobs use the default branch. Drain affected work first or make the change compatible.
+- [ ] **Check Production's configuration:** `APP_ENVIRONMENT=production`, address, database roles and `GITHUB_WORKFLOW_REF=remote-deployment`. Leave credentials, endpoints, OAuth and data alone unless the release is about them. Run an approved migration only on the right branch and role, with recovery evidence.
+- [ ] **Push normally,** or use a pull request. Let `deploy-web` build it, then check that the deployment is READY and has the Production alias. Don't deploy a second time by hand. A manual release must use the same source and Production settings.
+- [ ] **Verify Production:** commit, environment and database routing; archive, search and sign-in; marking a set as listened, removing the mark and reloading; error logs. If the worker changed, run one approved, bounded submission, check its commit, target and callbacks, then watch the scheduled path. Looking at pages alone doesn't test media work.
+- [ ] **Record** results, limits, commit and deployment IDs and who owns recovery in the vault. Resume paused work only after routing and callbacks are confirmed. Keep Preview's branch and trust rules.
 
 ## Checklist: rollback and incident recovery
 
-A Vercel rollback restores web deployment/configuration captured by that build. It does **not** revert Neon rows/migrations, GitHub branch workflow code, repository secrets, scheduled behavior or already-running jobs. Choose web, worker, configuration and data recovery independently, then verify them together.
+**A Vercel rollback restores only the web deployment and its settings.** It doesn't undo database changes, workflow code, repository secrets, scheduled runs or jobs already running. Decide on web, worker, configuration and data separately, then check them together.
 
 ### Preview
 
-1. Stop new Preview intake and inventory pending/active development IDs. Disable only Preview dispatch using a reviewed mechanism. If using an empty Preview `GITHUB_DISPATCH_TOKEN`, build/serve a new Preview deployment for it to take effect; preserve callbacks so existing jobs can finish. Empty dispatch configuration can still leave claimed rows to reconcile, so it is not a complete queue pause. Do not revoke the shared GitHub token or disable shared workflows.
-2. Drain current jobs, or cancel only the identified development jobs with explicit recovery handling. Preserve evidence and reconcile their database status through the app; do not leave leased/claimed rows silently stuck.
-3. Select a previously verified **development-backed** deployment and compatible worker ref, or rebuild a corrected source with development configuration. Recheck SHA/ref, role/origin, callback credential and exact trust. The old PR #28 Preview and temporary holding builds predate this callback isolation; they are not proven worker rollback targets. Do not revive builds that captured the inherited cross-branch owner credential.
-4. Restore only the Preview alias/configuration. Rebuild when environment changes are required. Keep the currently validated stable alias for callbacks until active jobs have drained; coordinate any alias change with their expected app behavior.
-5. Remove newly added development-only secrets/trust only when specifically authorized and no job depends on them. Do not revoke shared providers or delete/reset the development branch as routine rollback. Verify a bounded recovery and drain state before reopening intake.
+1. **Stop new work** with a reviewed mechanism that affects only Preview, and list pending and active development IDs. If you empty Preview's `GITHUB_DISPATCH_TOKEN`, deploy a new Preview build for it to take effect. That isn't a full pause, because claimed rows may still need reconciling. Keep callbacks working so running jobs can finish. Don't revoke the shared GitHub token or disable shared workflows.
+2. **Drain running jobs,** or cancel only the identified development ones. Keep the evidence, reconcile their status through the app, and leave no claimed rows behind.
+3. **Pick a verified, development-backed deployment** and a compatible worker branch, or rebuild corrected source with development settings. Check commit, database role, address, callback secret and trust. Don't use builds from before callback isolation, such as the old PR #28 Preview, temporary holding builds, or any that captured the shared owner credential.
+4. **Restore only the Preview alias and settings,** rebuilding if settings changed. Keep the current alias until running jobs have finished calling back.
+5. **Remove development-only secrets or trust** only with approval and once no job uses them. Never revoke shared providers or reset the development branch as routine rollback. Test recovery before accepting new work.
 
 ### Production
 
-1. Record the incident and exact affected IDs; pause new work through an approved, scoped mechanism if necessary. Preserve live content and auth data.
-2. For a web regression, choose the last compatible deployment that actually served Production and use Vercel's rollback operation. Inspect its captured database/app configuration and migration compatibility first. Do not use a Preview build as a substitute.
-3. For a worker regression, restore reviewed good workflow/code on `remote-deployment` through a normal revert commit and non-forced push, or an optional PR, with the applicable recovery/release approval. A web rollback leaves the branch and cron unchanged. A separately authorized temporary dispatch-ref pin must reference verified production-capable code; it does not move the default-branch scheduled workflow. Account for both paths and active jobs.
-4. Recover schema/content only from a separately reviewed backup/guarded rollback plan. Never reset Production from development or assume deploying old code reverses a migration. Restore secrets only through the approved credential process, without exposing values.
-5. Check Production alias/source, database role and endpoint, dispatch ref, scheduler source, active-job outcomes, app behavior and callback status. Reconcile failed jobs through the Production app; do not rerun pre-split development-target jobs. Document deviations and the source/deployment now serving users.
+1. **Record the incident** and the affected IDs. Pause new work with an approved, narrow mechanism if needed. Protect live content and sign-in data.
+2. **Web problem:** roll back in Vercel to the last compatible deployment that really served Production. Check its database settings and migration compatibility first. Never substitute a Preview build.
+3. **Worker problem:** revert on `remote-deployment` with a normal commit and push, under the applicable approval. A web rollback doesn't change the branch or the schedule. Pinning dispatch to another ref needs its own approval and a verified Production-capable commit, and it doesn't move the scheduled workflow. Account for both, and for running jobs.
+4. **Data problem:** recover only from a reviewed backup or rollback plan. Never reset Production from development, and don't assume old code reverses a migration. Restore secrets only through the approved process.
+5. **Verify** alias, commit, database, dispatch ref, scheduler, running jobs, app behavior and callbacks. Reconcile failed jobs through the Production app. Record what is now serving users.
 
-### Stuck Production set runs (since 2026-12-20)
+### Stuck Production set runs
 
-Before reconciling a stuck run by hand, check whether the automatic recovery in README "Stuck and failed Production sets: automatic recovery" applies: a run at `queued_recognition` with no workflow behind it is requeued by the finalizer, or by the scheduler once its heartbeat is 8 hours old. A run failed at stage `source_unavailable` is not stuck: its source can't be downloaded (offline livestream, age-restricted, copyright-blocked, private, removed, region-blocked); retrying it will fail the same way. Its `process-set` workflow run is green, with a "Source unavailable" notice on the run page. Expired in-flight attempts (`recognition_requires_reconciliation` with `in_flight: true`) still need the guarded manual steps in the vault note "DJ Setlist Generator" (Dec 15).
+| What you see | What to do |
+|---|---|
+| Stage `queued_recognition` with no workflow behind it | Wait. `finalize` requeues it, or the scheduler does once its heartbeat is 8 hours old ([automatic recovery](docs/recognition.md#automatic-recovery)) |
+| Failed at stage `source_unavailable` | Nothing. The source can't be downloaded, and a retry fails the same way. The `process-set` workflow run is green, with a "Source unavailable" notice on its page |
+| `recognition_requires_reconciliation` with `in_flight: true`, long expired | Needs guarded manual steps and Russell's yes: vault note `10 Projects/DJ Setlist Generator.md`, December 15 |
 
-## Deployment authorization
+## Keeping this runbook
 
-This is Russell Algeo's personal project, and he is its only user (see `AGENTS.md`, "Deployment and approvals").
-
-- Agents working for Russell may commit, merge and push to the deploy branch `remote-deployment` and let it deploy, without asking him first.
-- After each push, tell Russell what was pushed: repo, branch, commit and a one-line summary. No approval is needed.
-- Still ask Russell first before:
-  - changing or deleting Production data, including database migrations on the Production Neon branch;
-  - force-pushing or rewriting history;
-  - anything that costs money.
-- Vercel environment variables, aliases/domains, credentials, public posts and other account or security changes are not covered by this permission; ask first, as before.
-- Do not use Vercel Cron for worker orchestration; GitHub Actions owns the 15-minute scheduler and long-running pipeline.
-- Do not pull remote environment values into local files without explicit approval of the destination and secret-handling risk.
-
-## Documentation maintenance
-
-Keep this runbook and the README deployment pointers aligned on both release and Preview branches. Distinguish observed state, historical evidence and planned checks. A documentation push or PR can still trigger Vercel builds; review its base, diff and deployment effects before publishing or merging. Never turn a prior approval stored in a note into standing permission for a future change.
+Keep this file and the README's deployment pointers the same on `remote-deployment` and `preview`. It describes how things work now. Dated releases, test results and evidence go in the vault note. Don't commit credentials, browser sessions, downloaded media or raw logs. Before pushing a documentation change, check what it deploys: anything under `apps/web/` deploys Production.

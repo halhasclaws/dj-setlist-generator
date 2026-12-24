@@ -8,6 +8,11 @@ Data sources:
 - ReccoBeats: BPM/tempo, musical key, energy, danceability (replaces deprecated Spotify audio_features)
 - Discogs: release-level genres, styles, label, full URL
 
+Fills metadata for links already stored and never rematches them: links from before
+link_matching_version 2 stay legacy. Repairing a wrong link needs a separately reviewed,
+targeted re-enrichment, including its Spotify artwork and audio features and the archive
+cache refresh.
+
 Usage:
     python backfill_enrichment.py                   # re-enrich ALL outputs
     python backfill_enrichment.py "Jay Tripwire"    # re-enrich one artist

@@ -109,7 +109,9 @@ def admit_sql():
     """The atomic admission check, mirroring budget_reason(). Built per call so
     it reads WORKFLOW_SECONDS when used: a session length set after import (Hal's
     D06 runner sets it from its hooks) must reach the SQL as well as the Python
-    check, or the two disagree and refused() reports a fence instead of a pause."""
+    check, or the two disagree and refused() reports a fence instead of a pause:
+    RecognitionFence(shared_owner_or_scope_changed), and every lane dies at once
+    as recognition_request_not_authorized."""
     return ("coalesce(({s}->>'review_required')::boolean,false)=false"
             " AND ({s}->>'requests')::int-coalesce(({s}->>'throttle_requests')::int,0)<({s}->>'request_limit')::int"
             f" AND {{now}}+{REQUEST_SECONDS}<({{s}}->>'session_started')::float8+{WORKFLOW_SECONDS}"
@@ -146,6 +148,11 @@ class RecognitionStore:
         Per-window steps use it; reserve() and finish() then change the run's
         counters with one atomic UPDATE (counter_update), so the run row is
         locked only for that statement and the commit.
+
+        Why: with about 14 slots on one run, holding the run row for whole
+        transactions hit lock_timeout/statement_timeout (shared_storage_error);
+        scripts/test-recognition-contention-postgres.py reproduces it. The same
+        code runs on Neon and on the D06 local store, and needs no migration.
         """
         from psycopg import Error
         try:

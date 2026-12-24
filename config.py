@@ -48,10 +48,12 @@ class Config:
     # Recognition Settings
     SEGMENT_DURATION = int(os.getenv('SEGMENT_DURATION', '30'))
     SEGMENT_OVERLAP = int(os.getenv('SEGMENT_OVERLAP', '15'))
+    # Not used: nothing reads this setting.
     MIN_CONFIDENCE_THRESHOLD = int(os.getenv('MIN_CONFIDENCE_THRESHOLD', '8'))
     
     # Crash Recovery Settings
     ENABLE_CHECKPOINTS = os.getenv('ENABLE_CHECKPOINTS', 'true').lower() == 'true'
+    # Not used: nothing reads this setting.
     CHECKPOINT_INTERVAL = int(os.getenv('CHECKPOINT_INTERVAL', '10'))
     
     # Shazam Recognition Settings

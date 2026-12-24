@@ -248,6 +248,8 @@ class MetadataEnricher:
         enriched = {
             'link_matching_version': LINK_MATCHING_VERSION,
             'discogs_matching_version': DISCOGS_MATCHING_VERSION,
+            # 'unverified' until a candidate passes the identity checks. A failed search or a
+            # rejected candidate stays unverified; it never means the track isn't in the catalog.
             'platform_matches': {
                 'spotify': {'status': 'unverified' if self.spotify_enabled else 'disabled'},
                 'youtube': {'status': 'unverified' if self.youtube_enabled else 'disabled'},
@@ -611,6 +613,7 @@ class MetadataEnricher:
             if re.fullmatch(r'[A-Z]{2}[A-Z0-9]{3}[0-9]{7}', normalized_isrc):
                 isrc_results = self.spotify.search(q=f'isrc:{normalized_isrc}', type='track', limit=5)
                 isrc_items = (isrc_results or {}).get('tracks', {}).get('items', [])
+                # Keep only results whose own ISRC is the one searched; isrc: can return others.
                 isrc_items = [item for item in isrc_items
                               if re.sub(r'[^A-Z0-9]', '', str((item.get('external_ids') or {}).get('isrc') or '').upper())
                               == normalized_isrc]

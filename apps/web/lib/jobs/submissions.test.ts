@@ -124,3 +124,17 @@ describe("atomic run cancellation", () => {
   });
 
 });
+
+describe("saved Shazam result counts", () => {
+  it("reads the counts the cleanup copied onto a run", async () => {
+    const { savedSegmentHitRollup } = await import("./submissions");
+    expect(savedSegmentHitRollup("run-1", { segment_hit_rollup: { hit_count: 400, recognized_count: 312 } }))
+      .toEqual({ setRunId: "run-1", hitCount: 400, recognizedCount: 312 });
+  });
+
+  it("returns nothing for a run whose results are still stored", async () => {
+    const { savedSegmentHitRollup } = await import("./submissions");
+    expect(savedSegmentHitRollup("run-1", { recognition_slot_count: 4 })).toBeNull();
+    expect(savedSegmentHitRollup("run-1", null)).toBeNull();
+  });
+});

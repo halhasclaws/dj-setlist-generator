@@ -280,8 +280,22 @@ const detailRunColumns = {
   ...getTableColumns(setRuns),
   sourceMetadata: sql<Record<string, unknown>>`jsonb_strip_nulls(jsonb_build_object(
     'recognition_slot_count', ${setRuns.sourceMetadata}->'recognition_slot_count',
+    'segment_hit_rollup', ${setRuns.sourceMetadata}->'segment_hit_rollup',
     'scheduler_plan', jsonb_strip_nulls(jsonb_build_object('slot_count', ${setRuns.sourceMetadata}->'scheduler_plan'->'slot_count'))
   ))`,
+};
+
+// A published run's Shazam results are deleted a day after it publishes; the
+// cleanup copies their counts onto the run first, so the jobs page keeps them.
+export const savedSegmentHitRollup = (setRunId: string, sourceMetadata: unknown) => {
+  const saved = (sourceMetadata as { segment_hit_rollup?: { hit_count?: unknown; recognized_count?: unknown } } | null)
+    ?.segment_hit_rollup;
+  if (!saved || typeof saved !== "object") return null;
+  return {
+    setRunId,
+    hitCount: Number(saved.hit_count ?? 0),
+    recognizedCount: Number(saved.recognized_count ?? 0),
+  };
 };
 
 export const getSubmissionDetail = async (submissionId: string, actor: SessionActor) => {
@@ -369,7 +383,7 @@ export const getSubmissionDetail = async (submissionId: string, actor: SessionAc
         ? (publishedSetSlugById.get(run.publishedSetId) ?? null)
         : null,
       leaseRollup: leaseRollupsByRun.get(run.id) ?? null,
-      segmentHitRollup: segmentHitsByRun.get(run.id) ?? null,
+      segmentHitRollup: segmentHitsByRun.get(run.id) ?? savedSegmentHitRollup(run.id, run.sourceMetadata),
     })),
     events,
     discoveryCandidates: candidates,

@@ -37,6 +37,27 @@ export const refreshMonthlyWindowBudget = () => {
     : DEFAULT_REFRESH_MONTHLY_WINDOWS;
 };
 
+/**
+ * Neon's free plan also caps storage at 1 GB a branch, and inserts fail past
+ * it. Most of the database is the Shazam results of the last 7 days
+ * (ops.segment_hits, about 3.5 KB a window with its indexes, kept 7 days and
+ * then deleted by the scheduler's cleanup). The refresh (and held retries)
+ * queue nothing while that many windows or more are stored; it picks up again
+ * as older ones expire. Discoveries already queued still finish, so the
+ * stored total can pass the limit by about two discoveries' sets. 100,000
+ * windows is about 350 MB, on about 360 MB for everything else (Dec 2026), and
+ * the Dec 26-27 peak of 171,000 stored windows fit at 958 MB. 0 turns it off.
+ * Manual submissions are never blocked.
+ */
+export const DEFAULT_REFRESH_MAX_STORED_WINDOWS = 100_000;
+export const refreshMaxStoredWindows = () => {
+  const raw = process.env.DISCOVERY_REFRESH_MAX_STORED_WINDOWS;
+  const limit = Number(raw ?? DEFAULT_REFRESH_MAX_STORED_WINDOWS);
+  return raw !== undefined && raw.trim() !== "" && Number.isFinite(limit) && limit >= 0
+    ? Math.floor(limit)
+    : DEFAULT_REFRESH_MAX_STORED_WINDOWS;
+};
+
 export const weeklyRefreshEnabled = () => (process.env.DISCOVERY_WEEKLY_REFRESH ?? "on").toLowerCase() !== "off";
 
 /**
@@ -100,7 +121,12 @@ const heldSubmission = sql.raw(
  * The requester is the latest requester when they are an admin (so the AI
  * review runs on Russell's subscription), else the first admin.
  */
-export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: number, monthlyWindowBudget = 0) => sql`
+export const enqueueWeeklyRefreshQuery = (
+  intervalDays: number,
+  maxActive: number,
+  monthlyWindowBudget = 0,
+  maxStoredWindows = 0,
+) => sql`
   with lock as (
     select pg_try_advisory_xact_lock(hashtext('ops.weekly_artist_refresh')) as ok
   ),
@@ -116,6 +142,9 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
       else 0 end), 0) as n
     from ops.set_runs r
     where r.created_at >= date_trunc('month', now() at time zone 'UTC') at time zone 'UTC'
+  ),
+  stored_windows as (
+    select count(*) as n from ops.segment_hits
   ),
   covered_ids as (
     select distinct r.submission_id from ops.set_runs r where r.status = 'completed'
@@ -141,9 +170,10 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
   ),
   due as (
     select a.*
-    from artists a, lock, active, month_windows
+    from artists a, lock, active, month_windows, stored_windows
     where lock.ok
       and (${monthlyWindowBudget} <= 0 or month_windows.n < ${monthlyWindowBudget})
+      and (${maxStoredWindows} <= 0 or stored_windows.n < ${maxStoredWindows})
       and not a.active
       and a.last_created < now() - make_interval(hours => ${HELD_RETRY_HOURS})
       and (
@@ -180,7 +210,7 @@ export const enqueueWeeklyRefreshes = async (now = new Date(), options: { includ
   const inWindow = refreshWindowMode() === "always" || inWeekendRefreshWindow(now);
   if (!inWindow && !options.includeHeld) return [];
   const days = inWindow ? effectiveRefreshDays() : HELD_ONLY_DAYS;
-  const result = await db.execute(enqueueWeeklyRefreshQuery(days, refreshMaxActive(), refreshMonthlyWindowBudget()));
+  const result = await db.execute(enqueueWeeklyRefreshQuery(days, refreshMaxActive(), refreshMonthlyWindowBudget(), refreshMaxStoredWindows()));
   const queued = result.rows.map((row) => ({
     id: String(row.id),
     artistName: String(row.artist_name),

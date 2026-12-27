@@ -116,7 +116,10 @@ Settings, in the web app's environment:
 | `DISCOVERY_REFRESH_DAYS` | 7 | Used only with `always` |
 | `DISCOVERY_REFRESH_MAX_ACTIVE` | 2 | Public artist discoveries queued or running at once, manual ones included. Manual ones start at once, on any day |
 | `DISCOVERY_WEEKLY_REFRESH` | `on` | `off` turns it off. It also stops the automatic retry of discoveries held because the AI review couldn't run |
+| `DISCOVERY_REFRESH_MAX_STORED_WINDOWS` | 100000 | Storage guard for Neon's free 1 GB a branch. The refresh and held retries queue nothing while `ops.segment_hits` holds this many windows or more, and pick up again as the cleanup deletes hits older than 7 days. Discoveries already queued still finish. `0` turns it off |
 | `DISCOVERY_REFRESH_MONTHLY_WINDOWS` | 300000 | Monthly budget, in recognition windows, for Neon's free transfer. The refresh and held retries queue nothing once the windows of all set runs created this calendar month (UTC), manual ones included, reach it. They start again on the 1st. Manual submissions are never blocked. `0` turns the budget off |
+
+**Two Neon limits, two guards.** Neon's free plan limits transfer (5 GB a month, data the database sends) and storage (1 GB a branch; past it, inserts fail). The monthly window budget is for transfer. The stored-window guard is for storage: the Shazam results of the last 7 days are most of the database (about 3.5 KB a window with indexes), and they take about a week to expire, so a big batch right after another one would fill it. The jobs-page polling fix helps transfer only.
 
 **Monthly budget.** A window costs about 7 to 8 KB of Neon transfer from start to publish, so 300,000 windows is about 2.4 GB of the free 5 GB, leaving room for the site and manual sets. A typical refresh week is a few thousand to a few tens of thousands of windows. The first catch-up weekend in December (Dec 26-27) was about 99,000.
 

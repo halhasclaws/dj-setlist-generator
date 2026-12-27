@@ -92,6 +92,7 @@ export function SubmissionsListClient({
     refreshError,
     lastUpdatedAt,
     isPollingPausedForInactivity,
+    isPollingPausedForIdleUser,
     resumePolling,
   } = usePolledJson<SubmissionListItemDto[]>({
     getActivityToken: getListActivityToken,
@@ -143,14 +144,16 @@ export function SubmissionsListClient({
       <div className={operatorUiStyles.liveMetaRow}>
         <span>
           {submissionsHaveActiveWork(submissions)
-            ? isPollingPausedForInactivity
-              ? "Live updates paused after 5 minutes without new activity"
-              : "Live updates active"
+            ? isPollingPausedForIdleUser
+              ? "Live updates paused while you're away; they resume when you're back"
+              : isPollingPausedForInactivity
+                ? "Live updates paused after 5 minutes without new activity"
+                : "Live updates active"
             : "Snapshot"}
           {" · "}
           {isRefreshing ? "Refreshing…" : `Updated ${formatTimestamp(lastUpdatedAt)}`}
         </span>
-        {submissionsHaveActiveWork(submissions) && isPollingPausedForInactivity ? (
+        {submissionsHaveActiveWork(submissions) && (isPollingPausedForInactivity || isPollingPausedForIdleUser) ? (
           <button
             className={`${operatorUiStyles.button} ${operatorUiStyles.buttonGhost}`}
             onClick={() => void resumePolling()}

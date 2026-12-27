@@ -116,6 +116,9 @@ Settings, in the web app's environment:
 | `DISCOVERY_REFRESH_DAYS` | 7 | Used only with `always` |
 | `DISCOVERY_REFRESH_MAX_ACTIVE` | 2 | Public artist discoveries queued or running at once, manual ones included. Manual ones start at once, on any day |
 | `DISCOVERY_WEEKLY_REFRESH` | `on` | `off` turns it off. It also stops the automatic retry of discoveries held because the AI review couldn't run |
+| `DISCOVERY_REFRESH_MONTHLY_WINDOWS` | 300000 | Monthly budget, in recognition windows, for Neon's free transfer. The refresh and held retries queue nothing once the windows of all set runs created this calendar month (UTC), manual ones included, reach it. They start again on the 1st. Manual submissions are never blocked. `0` turns the budget off |
+
+**Monthly budget.** A window costs about 7 to 8 KB of Neon transfer from start to publish, so 300,000 windows is about 2.4 GB of the free 5 GB, leaving room for the site and manual sets. A typical refresh week is a few thousand to a few tens of thousands of windows. The first catch-up weekend in December (Dec 26-27) was about 99,000.
 
 **Checking published sets with the AI review:** the `review-archive` workflow, started by hand, runs the review over sets already in the archive and saves its verdicts as an artifact. It changes nothing. Removing a set it flags needs Russell's yes.
 
@@ -177,6 +180,9 @@ Neon's Free plan allows 5 GB of transfer a month. It counts every byte the datab
 - `worker.db.connect()` reuses one connection per thread (`ReusableConnection`). A nested call gets its own temporary connection. A connection idle for over 30 s is tested before reuse and replaced if dead. `WORKER_DB_REUSE=off` goes back to one connection per call.
 - Lanes check for cancellation and ownership every `CANCEL_POLL_SECONDS` (default 30) with one small read, so a cancel stops a lane within one window or that interval.
 - Reads fetch only what is used: the recognition state rather than the whole run row, and for publishing only the match list and ISRC (`list_segment_hits`).
+- The jobs pages (`/submissions` and a submission's page) refresh every 5 s while work is running, but only while someone is using the page: after 5 minutes with no mouse, touch, key or focus they pause, and the next input resumes them. Hidden tabs never poll. The submission page reads only each run's slot count from `source_metadata`, not the whole field. Before this, a jobs page left open polled for a whole weekend batch (Dec 26-27, 2026), at about 50 KB a poll for the list and up to about 350 KB for a big submission's page.
+
+**What a set costs** (measured Dec 27, 2026, real PostgreSQL behind a byte-counting relay, same call sequence as a lane, 1.6 Shazam attempts per window): the recognition store sends about 5.8 KB per window, and the publish read about 1 KB, so a typical 400-window set costs about 3 MB. Neon's meter can lag the work by hours, so measure a change over a whole batch, not one set.
 
 Connecting times out after 10 s and is tried 3 times, 2 s then 4 s apart. Keepalives (after 30 s idle, every 10 s, 3 probes) make a dropped connection fail within about a minute instead of leaving a lane silent. These options go to the driver, not the URL, so the development guard's URL check is unaffected.
 

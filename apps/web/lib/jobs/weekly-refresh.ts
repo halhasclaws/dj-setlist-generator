@@ -19,6 +19,24 @@ export const refreshMaxActive = () => {
   return Number.isFinite(max) && max >= 0 ? Math.floor(max) : 2;
 };
 
+/**
+ * Recognition windows (30 s audio slices) the refresh may start in a calendar
+ * month (UTC, Neon's billing month), counted over every set run created that
+ * month, manual ones included. At the budget, the refresh queues nothing until
+ * the 1st; manual submissions still run. Neon's free plan allows 5 GB of data
+ * transfer a month, and one window costs about 7-8 KB of it end to end (Dec
+ * 2026), so the default 300,000 (about 2.4 GB) leaves room for the site and
+ * manual sets. 0 turns the budget off.
+ */
+export const DEFAULT_REFRESH_MONTHLY_WINDOWS = 300_000;
+export const refreshMonthlyWindowBudget = () => {
+  const raw = process.env.DISCOVERY_REFRESH_MONTHLY_WINDOWS;
+  const budget = Number(raw ?? DEFAULT_REFRESH_MONTHLY_WINDOWS);
+  return raw !== undefined && raw.trim() !== "" && Number.isFinite(budget) && budget >= 0
+    ? Math.floor(budget)
+    : DEFAULT_REFRESH_MONTHLY_WINDOWS;
+};
+
 export const weeklyRefreshEnabled = () => (process.env.DISCOVERY_WEEKLY_REFRESH ?? "on").toLowerCase() !== "off";
 
 /**
@@ -82,7 +100,7 @@ const heldSubmission = sql.raw(
  * The requester is the latest requester when they are an admin (so the AI
  * review runs on Russell's subscription), else the first admin.
  */
-export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: number) => sql`
+export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: number, monthlyWindowBudget = 0) => sql`
   with lock as (
     select pg_try_advisory_xact_lock(hashtext('ops.weekly_artist_refresh')) as ok
   ),
@@ -90,6 +108,14 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
     select count(*)::int as n
     from ops.submissions
     where mode = 'artist' and visibility = 'public' and status in ('queued', 'running')
+  ),
+  month_windows as (
+    select coalesce(sum(case
+      when r.source_metadata->'shared_recognition'->'geometry'->>'segment_count' ~ '^[0-9]{1,9}$'
+        then (r.source_metadata->'shared_recognition'->'geometry'->>'segment_count')::bigint
+      else 0 end), 0) as n
+    from ops.set_runs r
+    where r.created_at >= date_trunc('month', now() at time zone 'UTC') at time zone 'UTC'
   ),
   covered_ids as (
     select distinct r.submission_id from ops.set_runs r where r.status = 'completed'
@@ -115,8 +141,9 @@ export const enqueueWeeklyRefreshQuery = (intervalDays: number, maxActive: numbe
   ),
   due as (
     select a.*
-    from artists a, lock, active
+    from artists a, lock, active, month_windows
     where lock.ok
+      and (${monthlyWindowBudget} <= 0 or month_windows.n < ${monthlyWindowBudget})
       and not a.active
       and a.last_created < now() - make_interval(hours => ${HELD_RETRY_HOURS})
       and (
@@ -153,7 +180,7 @@ export const enqueueWeeklyRefreshes = async (now = new Date(), options: { includ
   const inWindow = refreshWindowMode() === "always" || inWeekendRefreshWindow(now);
   if (!inWindow && !options.includeHeld) return [];
   const days = inWindow ? effectiveRefreshDays() : HELD_ONLY_DAYS;
-  const result = await db.execute(enqueueWeeklyRefreshQuery(days, refreshMaxActive()));
+  const result = await db.execute(enqueueWeeklyRefreshQuery(days, refreshMaxActive(), refreshMonthlyWindowBudget()));
   const queued = result.rows.map((row) => ({
     id: String(row.id),
     artistName: String(row.artist_name),

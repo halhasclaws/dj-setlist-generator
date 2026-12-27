@@ -10,7 +10,12 @@ type UsePolledJsonOptions<T> = {
   intervalMs?: number;
   getActivityToken?: (data: T) => string | null;
   inactivityTimeoutMs?: number;
+  userIdleTimeoutMs?: number;
 };
+
+// Input that shows someone is at the page. Polling pauses when there has been
+// none for userIdleTimeoutMs and picks up again at the next one.
+const USER_ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "focus"] as const;
 
 const defaultParseResponse = async <T,>(response: Response) => (await response.json()) as T;
 
@@ -22,8 +27,11 @@ export const usePolledJson = <T,>({
   intervalMs = 5_000,
   getActivityToken,
   inactivityTimeoutMs = 5 * 60_000,
+  userIdleTimeoutMs = 5 * 60_000,
 }: UsePolledJsonOptions<T>) => {
   const [data, setData] = useState(initialData);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(() => new Date().toISOString());
@@ -34,6 +42,13 @@ export const usePolledJson = <T,>({
   const getActivityTokenRef = useRef(getActivityToken);
   const activityTokenRef = useRef<string | null>(getActivityToken?.(initialData) ?? null);
   const lastObservedActivityAtRef = useRef(Date.now());
+  // Every poll reads Neon, and Neon's free plan counts every byte it sends. A
+  // tab left open while a long batch ran kept polling for a whole weekend
+  // (Dec 2026), because job data kept changing; so also stop when nobody is
+  // at the page.
+  const lastUserActivityAtRef = useRef(Date.now());
+  const [isPollingPausedForIdleUser, setIsPollingPausedForIdleUser] = useState(false);
+  const pausedForIdleUserRef = useRef(false);
 
   urlRef.current = url;
   parseResponseRef.current = parseResponse;
@@ -94,6 +109,12 @@ export const usePolledJson = <T,>({
   }, []);
 
   const pauseForInactivityIfNeeded = useCallback(() => {
+    if (Date.now() - lastUserActivityAtRef.current >= userIdleTimeoutMs) {
+      pausedForIdleUserRef.current = true;
+      setIsPollingPausedForIdleUser(true);
+      return true;
+    }
+
     if (!getActivityTokenRef.current) {
       return false;
     }
@@ -104,7 +125,31 @@ export const usePolledJson = <T,>({
 
     setIsPollingPausedForInactivity(true);
     return true;
-  }, [inactivityTimeoutMs]);
+  }, [inactivityTimeoutMs, userIdleTimeoutMs]);
+
+  useEffect(() => {
+    const handleUserActivity = () => {
+      lastUserActivityAtRef.current = Date.now();
+      if (!pausedForIdleUserRef.current) {
+        return;
+      }
+      pausedForIdleUserRef.current = false;
+      setIsPollingPausedForIdleUser(false);
+      if (shouldPollRef.current(dataRef.current)) {
+        void refreshNow();
+      }
+    };
+
+    for (const eventName of USER_ACTIVITY_EVENTS) {
+      window.addEventListener(eventName, handleUserActivity, { passive: true });
+    }
+
+    return () => {
+      for (const eventName of USER_ACTIVITY_EVENTS) {
+        window.removeEventListener(eventName, handleUserActivity);
+      }
+    };
+  }, [refreshNow]);
 
   useEffect(() => {
     if (shouldPollRef.current(data)) {
@@ -115,7 +160,7 @@ export const usePolledJson = <T,>({
   }, [data]);
 
   useEffect(() => {
-    if (!shouldPoll(data) || isPollingPausedForInactivity) {
+    if (!shouldPoll(data) || isPollingPausedForInactivity || isPollingPausedForIdleUser) {
       return;
     }
 
@@ -151,11 +196,22 @@ export const usePolledJson = <T,>({
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", handleVisibility);
     };
-  }, [data, intervalMs, isPollingPausedForInactivity, pauseForInactivityIfNeeded, refreshNow, shouldPoll]);
+  }, [
+    data,
+    intervalMs,
+    isPollingPausedForIdleUser,
+    isPollingPausedForInactivity,
+    pauseForInactivityIfNeeded,
+    refreshNow,
+    shouldPoll,
+  ]);
 
   const resumePolling = useCallback(async () => {
     lastObservedActivityAtRef.current = Date.now();
+    lastUserActivityAtRef.current = Date.now();
+    pausedForIdleUserRef.current = false;
     setIsPollingPausedForInactivity(false);
+    setIsPollingPausedForIdleUser(false);
     await refreshNow();
   }, [refreshNow]);
 
@@ -165,6 +221,7 @@ export const usePolledJson = <T,>({
     refreshError,
     lastUpdatedAt,
     isPollingPausedForInactivity,
+    isPollingPausedForIdleUser,
     refreshNow,
     resumePolling,
     setData,

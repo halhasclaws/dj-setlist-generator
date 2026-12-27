@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { readableSetPredicate, readableSubmissionPredicate } from "@/lib/archive/access-policy";
@@ -272,6 +272,18 @@ export const createSubmission = async (actor: SessionActor, input: CreateSubmiss
   return { submission, warnings };
 };
 
+// The jobs detail page polls this every few seconds while work runs, and Neon's
+// free plan counts every byte it sends. Each run's full source_metadata is
+// about 3 KB (older runs up to 150 KB), and the page uses only its slot count,
+// so only that part is read (Dec 2026).
+const detailRunColumns = {
+  ...getTableColumns(setRuns),
+  sourceMetadata: sql<Record<string, unknown>>`jsonb_strip_nulls(jsonb_build_object(
+    'recognition_slot_count', ${setRuns.sourceMetadata}->'recognition_slot_count',
+    'scheduler_plan', jsonb_strip_nulls(jsonb_build_object('slot_count', ${setRuns.sourceMetadata}->'scheduler_plan'->'slot_count'))
+  ))`,
+};
+
 export const getSubmissionDetail = async (submissionId: string, actor: SessionActor) => {
   const [submission] = await db
     .select()
@@ -285,7 +297,7 @@ export const getSubmissionDetail = async (submissionId: string, actor: SessionAc
 
   const [runs, events, candidates] = await Promise.all([
     db
-      .select()
+      .select(detailRunColumns)
       .from(setRuns)
       .where(eq(setRuns.submissionId, submissionId))
       .orderBy(asc(setRuns.createdAt)),

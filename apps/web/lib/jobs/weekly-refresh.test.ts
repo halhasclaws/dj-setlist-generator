@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({ execute: vi.fn(), event: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({ execute: mocks.execute }) }));
 vi.mock("@/lib/jobs/internal", () => ({ createWorkerEvent: mocks.event }));
-import { effectiveRefreshDays, enqueueWeeklyRefreshQuery, enqueueWeeklyRefreshes, inWeekendRefreshWindow, refreshIntervalDays, refreshMaxActive } from "./weekly-refresh";
+import { effectiveRefreshDays, enqueueWeeklyRefreshQuery, enqueueWeeklyRefreshes, inWeekendRefreshWindow, refreshIntervalDays, refreshMaxActive, refreshMonthlyWindowBudget } from "./weekly-refresh";
 
 // Friday Dec 25, 2026 9 PM PST (inside the window) and Wednesday Dec 23 noon PST (outside).
 const FRIDAY_NIGHT = new Date("2026-12-26T05:00:00Z");
@@ -24,7 +24,7 @@ describe("weekly artist refresh", () => {
     expect(query.sql).toContain("is_admin");
     expect(query.sql).toContain("latest_held");
     expect(query.sql).toContain("like 'Held: AI review unavailable%'");
-    expect(query.params).toEqual([3, 7, 2]);
+    expect(query.params).toEqual([0, 0, 3, 7, 2]);
   });
 
   it("logs one event per queued refresh", async () => {
@@ -76,7 +76,23 @@ describe("weekly artist refresh", () => {
     mocks.execute.mockResolvedValue({ rows: [{ id: "h", artist_name: "DJ Pipe", held_retry: true }] });
     expect(await enqueueWeeklyRefreshes(WEDNESDAY, { includeHeld: true })).toEqual([{ id: "h", artistName: "DJ Pipe" }]);
     const query = new PgDialect().sqlToQuery(mocks.execute.mock.calls[0][0]);
-    expect(query.params).toEqual([3, 36500, 2]);
+    expect(query.params).toEqual([300000, 300000, 3, 36500, 2]);
     expect(mocks.event).toHaveBeenCalledWith(expect.objectContaining({ submissionId: "h", eventType: "submission.review_held_retry" }));
+  });
+
+  it("stops queueing for the month once the month's recognition windows reach the budget", async () => {
+    expect(refreshMonthlyWindowBudget()).toBe(300000);
+    vi.stubEnv("DISCOVERY_REFRESH_MONTHLY_WINDOWS", "0");
+    expect(refreshMonthlyWindowBudget()).toBe(0);
+    vi.stubEnv("DISCOVERY_REFRESH_MONTHLY_WINDOWS", "nope");
+    expect(refreshMonthlyWindowBudget()).toBe(300000);
+    vi.stubEnv("DISCOVERY_REFRESH_MONTHLY_WINDOWS", "120000");
+    mocks.execute.mockResolvedValue({ rows: [] });
+    await enqueueWeeklyRefreshes(FRIDAY_NIGHT);
+    const query = new PgDialect().sqlToQuery(mocks.execute.mock.calls[0][0]);
+    expect(query.sql).toContain("date_trunc('month', now() at time zone 'UTC')");
+    expect(query.sql).toContain("'geometry'->>'segment_count'");
+    expect(query.sql).toContain("month_windows.n <");
+    expect(query.params.slice(0, 2)).toEqual([120000, 120000]);
   });
 });

@@ -81,6 +81,7 @@ export function SubmissionDetailClient({
     lastUpdatedAt,
     refreshNow,
     isPollingPausedForInactivity,
+    isPollingPausedForIdleUser,
     resumePolling,
   } = usePolledJson<SubmissionDetailDto>({
     getActivityToken: (nextDetail) => nextDetail.lastActivityAt,
@@ -139,9 +140,11 @@ export function SubmissionDetailClient({
   };
 
   const updateLabel = detail.hasActiveWork
-    ? isPollingPausedForInactivity
-      ? "Live updates paused after 5 minutes without new activity"
-      : "Live updates active"
+    ? isPollingPausedForIdleUser
+      ? "Live updates paused while you're away; they resume when you're back"
+      : isPollingPausedForInactivity
+        ? "Live updates paused after 5 minutes without new activity"
+        : "Live updates active"
     : "Snapshot";
 
   useEffect(() => {
@@ -211,7 +214,7 @@ export function SubmissionDetailClient({
         <div className={styles.summaryAside}>
           <StatusPill status={detail.submission.status} />
           <div className={styles.summaryActions}>
-            {detail.hasActiveWork && isPollingPausedForInactivity ? (
+            {detail.hasActiveWork && (isPollingPausedForInactivity || isPollingPausedForIdleUser) ? (
               <button
                 className={`${operatorUiStyles.button} ${operatorUiStyles.buttonGhost}`}
                 onClick={() => void resumePolling()}

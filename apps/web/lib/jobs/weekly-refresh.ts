@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { createWorkerEvent } from "@/lib/jobs/internal";
+import { transferPauseActive } from "@/lib/jobs/neon-transfer";
 
 const db = getDb();
 
@@ -203,12 +204,15 @@ export const enqueueWeeklyRefreshQuery = (
 /**
  * Queue due refreshes. Outside the weekend window nothing is queued, except
  * held retries when includeHeld is set (the scheduler sets it; the per-dispatch
- * call doesn't, so it stays free of database work outside the window).
+ * call doesn't, so it stays free of database work outside the window). Nothing
+ * is queued either while Neon's transfer meter is at the pause level
+ * (lib/jobs/neon-transfer.ts).
  */
 export const enqueueWeeklyRefreshes = async (now = new Date(), options: { includeHeld?: boolean } = {}) => {
   if (!weeklyRefreshEnabled()) return [];
   const inWindow = refreshWindowMode() === "always" || inWeekendRefreshWindow(now);
   if (!inWindow && !options.includeHeld) return [];
+  if (await transferPauseActive(now.getTime())) return [];
   const days = inWindow ? effectiveRefreshDays() : HELD_ONLY_DAYS;
   const result = await db.execute(enqueueWeeklyRefreshQuery(days, refreshMaxActive(), refreshMonthlyWindowBudget(), refreshMaxStoredWindows()));
   const queued = result.rows.map((row) => ({

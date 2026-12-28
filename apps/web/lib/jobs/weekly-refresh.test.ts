@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-const mocks = vi.hoisted(() => ({ execute: vi.fn(), event: vi.fn() }));
+const mocks = vi.hoisted(() => ({ execute: vi.fn(), event: vi.fn(), transferPause: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({ execute: mocks.execute }) }));
 vi.mock("@/lib/jobs/internal", () => ({ createWorkerEvent: mocks.event }));
+vi.mock("@/lib/jobs/neon-transfer", () => ({ transferPauseActive: mocks.transferPause }));
 import { effectiveRefreshDays, enqueueWeeklyRefreshQuery, enqueueWeeklyRefreshes, inWeekendRefreshWindow, refreshIntervalDays, refreshMaxActive, refreshMaxStoredWindows, refreshMonthlyWindowBudget } from "./weekly-refresh";
 
 // Friday Dec 25, 2026 9 PM PST (inside the window) and Wednesday Dec 23 noon PST (outside).
@@ -11,7 +12,10 @@ const FRIDAY_NIGHT = new Date("2026-12-26T05:00:00Z");
 const WEDNESDAY = new Date("2026-12-23T20:00:00Z");
 
 describe("weekly artist refresh", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.transferPause.mockResolvedValue(false);
+  });
   afterEach(() => vi.unstubAllEnvs());
 
   it("queues public artist discoveries only for covered, idle, overdue artists within free slots", () => {
@@ -94,6 +98,19 @@ describe("weekly artist refresh", () => {
     expect(query.sql).toContain("'geometry'->>'segment_count'");
     expect(query.sql).toContain("month_windows.n <");
     expect(query.params.slice(0, 2)).toEqual([120000, 120000]);
+  });
+
+  it("queues nothing, held retries included, while Neon's transfer meter is at the pause level", async () => {
+    mocks.transferPause.mockResolvedValue(true);
+    expect(await enqueueWeeklyRefreshes(FRIDAY_NIGHT)).toEqual([]);
+    expect(await enqueueWeeklyRefreshes(WEDNESDAY, { includeHeld: true })).toEqual([]);
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(mocks.transferPause).toHaveBeenCalledWith(FRIDAY_NIGHT.getTime());
+  });
+
+  it("doesn't read the meter outside the window unless the scheduler asks for held retries", async () => {
+    await enqueueWeeklyRefreshes(WEDNESDAY);
+    expect(mocks.transferPause).not.toHaveBeenCalled();
   });
 
   it("waits while the stored Shazam results are near Neon's 1 GB storage cap", async () => {

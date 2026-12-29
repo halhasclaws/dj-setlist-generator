@@ -109,7 +109,7 @@ Settings, output formats, confidence levels and backfill scripts: [docs/cli.md](
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Production and Preview map; release, validation and rollback checklists |
 | [apps/web/README.md](apps/web/README.md) | The web app: local development, new sets inbox, link previews |
 | [AGENTS.md](AGENTS.md) | Rules for agents |
-| Vault `10 Projects/DJ Setlist Generator.md` | History, incidents and decisions |
+| Vault `10 Projects/DJ Setlist Generator/DJ Setlist Generator.md` | History, incidents and decisions |
 
 ## Artist discovery
 

@@ -230,7 +230,7 @@ A release moves **source code and its compatible configuration**, never developm
 |---|---|
 | Stage `queued_recognition` with no workflow behind it | Wait. `finalize` requeues it, or the scheduler does once its heartbeat is 8 hours old ([automatic recovery](docs/recognition.md#automatic-recovery)) |
 | Failed at stage `source_unavailable` | Nothing. The source can't be downloaded, and a retry fails the same way. The `process-set` workflow run is green, with a "Source unavailable" notice on its page |
-| `recognition_requires_reconciliation` with `in_flight: true`, long expired | Needs guarded manual steps and Russell's yes: vault note `10 Projects/DJ Setlist Generator.md`, December 15 |
+| `recognition_requires_reconciliation` with `in_flight: true`, long expired | Needs guarded manual steps and Russell's yes: vault note `10 Projects/DJ Setlist Generator/DJ Setlist Generator.md`, December 15 |
 
 ## Keeping this runbook
 

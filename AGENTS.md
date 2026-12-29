@@ -4,7 +4,7 @@
 
 - See README.md for setup, architecture, and usage.
 - See DEPLOYMENT.md before any deploy or database work.
-- See the vault note 10 Projects/DJ Setlist Generator.md for designs and decisions.
+- See the vault note 10 Projects/DJ Setlist Generator/DJ Setlist Generator.md for designs and decisions.
 
 ## Rules
 

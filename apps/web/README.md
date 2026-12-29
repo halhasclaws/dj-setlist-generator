@@ -48,7 +48,7 @@ pnpm --filter web test
 
 - [Deployment runbook](../../DEPLOYMENT.md): environment variables, Preview access, worker branch routing, release checks and rollback.
 - [Main README](../../README.md) and [AGENTS.md](../../AGENTS.md).
-- Vault `10 Projects/DJ Setlist Generator/DJ Setlist Generator.md`.
+- Vault `20 Projects/DJ Setlist Generator/DJ Setlist Generator.md`.
 
 ## New sets inbox
 
